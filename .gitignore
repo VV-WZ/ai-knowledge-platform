@@ -1,0 +1,80 @@
+# env / secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# private keys / certificates
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+id_rsa*
+id_ed25519*
+
+# local tooling / attachments
+.trae/
+
+# runtime data
+var/
+.tmp-decks/
+.tmp-upstream/
+
+# python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.coverage
+htmlcov/
+
+# python build
+build/
+
+# node
+node_modules/
+.next/
+out/
+dist/
+.turbo/
+*.tsbuildinfo
+pnpm-debug.log*
+npm-debug.log*
+yarn-error.log*
+
+# model weights / large binaries
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.gguf
+*.safetensors
+*.h5
+*.tflite
+*.mlmodel
+/models/
+/weights/
+
+# archives / disk images
+*.zip
+*.7z
+*.tar
+*.tar.gz
+*.tgz
+*.iso
+*.dmg
+
+# os / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# logs
+*.log
+
+# local scratch output
+/16

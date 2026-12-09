@@ -1,0 +1,166 @@
+# Render Blueprint for the knowledge platform.
+#
+# Preconditions (待账号):
+#   * Supabase project with a migrated database and an `app_rw` role.
+#   * Supabase Storage private bucket + S3 access key/secret.
+#   * A Trae Site deployment for apps/web that proxies to this API.
+#
+# Secrets are marked `sync: false`; fill them in the Render dashboard.
+
+envVarGroups:
+  - name: kb-backend
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_BASE_URL
+        sync: false # Trae Site public URL
+      - key: API_BASE_URL
+        sync: false # This Render API public URL
+      - key: SECRET_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false # Trae Site origin, e.g. https://kb.example.com
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: DATABASE_URL
+        sync: false # Supabase owner/direct DSN (psycopg, ?sslmode=require)
+      - key: APP_DATABASE_URL
+        sync: false # app_rw pooled DSN (asyncpg)
+      - key: APP_DB_SSL
+        value: "true"
+      - key: APP_DB_STATEMENT_CACHE_SIZE
+        value: "0"
+      - key: DB_SEARCH_PATH
+        value: public,extensions
+      - key: STORAGE_BACKEND
+        value: s3
+      - key: S3_ENDPOINT
+        sync: false # https://<project-ref>.storage.supabase.co/storage/v1/s3
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: S3_FORCE_PATH_STYLE
+        value: "true"
+      - key: AI_BASE_URL
+        sync: false
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_MODEL
+        sync: false
+      - key: AI_TIMEOUT_SECONDS
+        value: "40"
+      - key: AI_MAX_RETRIES
+        value: "1"
+      - key: EMBEDDING_MODEL
+        value: bge-m3
+      - key: EMBEDDING_DIM
+        value: "1024"
+      - key: MAX_UPLOAD_MB
+        value: "50"
+      - key: WORKSPACE_QUOTA_MB
+        value: "5120"
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "300"
+      - key: PARSE_INLINE_FALLBACK
+        value: "false"
+      - key: SANDBOX_ENABLED
+        value: "false"
+      - key: LOG_LEVEL
+        value: info
+      - key: SENTRY_DSN
+        sync: false
+
+services:
+  - type: redis
+    name: kb-redis
+    plan: starter
+    region: oregon
+    maxmemoryPolicy: noeviction
+    ipAllowList: []
+
+  - type: web
+    name: kb-api
+    runtime: docker
+    plan: standard
+    region: oregon
+    dockerfilePath: ./infra/docker/api.Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    envVars:
+      - fromGroup: kb-backend
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: kb-redis
+          property: connectionString
+
+  - type: worker
+    name: kb-worker
+    runtime: docker
+    plan: standard
+    region: oregon
+    dockerfilePath: ./infra/docker/api.Dockerfile
+    dockerContext: .
+    dockerCommand: arq app.workers.settings.WorkerSettings
+    envVars:
+      - fromGroup: kb-backend
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: kb-redis
+          property: connectionString
+
+  - type: cron
+    name: kb-health-check
+    runtime: docker
+    plan: starter
+    region: oregon
+    schedule: "*/15 * * * *"
+    dockerfilePath: ./infra/docker/api.Dockerfile
+    dockerContext: .
+    dockerCommand: python /app/scripts/maintenance/health_check.py
+    envVars:
+      - fromGroup: kb-backend
+      - key: REPORT_OUTPUT
+        value: stdout
+      - key: HEALTHCHECK_API_URL
+        sync: false
+      - key: HEALTHCHECK_WEB_URL
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: kb-redis
+          property: connectionString
+
+  - type: cron
+    name: kb-unresolved-review
+    runtime: docker
+    plan: starter
+    region: oregon
+    schedule: "0 4 * * *"
+    dockerfilePath: ./infra/docker/api.Dockerfile
+    dockerContext: .
+    # Safe default: search, report and roll back; never changes issue status.
+    dockerCommand: python /app/scripts/maintenance/update_unresolved.py --limit 1 --dry-run
+    envVars:
+      - fromGroup: kb-backend
+      - key: REPORT_OUTPUT
+        value: stdout
+
+  - type: cron
+    name: kb-dataset-sync
+    runtime: docker
+    plan: starter
+    region: oregon
+    schedule: "30 5 * * *"
+    dockerfilePath: ./infra/docker/api.Dockerfile
+    dockerContext: .
+    dockerCommand: python /app/scripts/datasets/sync_huggingface.py --per-modality 2 --overall 5
+    envVars:
+      - fromGroup: kb-backend

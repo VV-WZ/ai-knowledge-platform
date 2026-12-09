@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__DECK_TITLE__</title>
+<style>
+:root{
+  --ink:#0E2A47; --ink3:#274E74; --acc:#C9762B; --acc-w:#FCF3E8;
+  --teal:#2F7A86; --teal-w:#EEF5F6; --gray:#536373; --gray2:#7B8A99;
+  --gray3:#6F8293; --bg:#F4F6F8; --line:#DAE1E7; --white:#fff;
+  --font:"微软雅黑","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#E9EDF1;color:var(--gray);font-family:var(--font);overflow:hidden}
+button{font-family:inherit}
+.app{display:grid;grid-template-columns:250px 1fr;height:100vh}
+.sidebar{background:var(--ink);color:#fff;display:flex;flex-direction:column;min-height:0}
+.brand{padding:22px 20px 14px;border-bottom:1px solid rgba(255,255,255,.12)}
+.brand h1{font-size:17px;margin:0 0 4px;line-height:1.35}
+.brand p{margin:0;font-size:11px;color:#B7C6D4;line-height:1.5}
+.toc{overflow:auto;padding:10px 8px;flex:1}
+.toc button{display:flex;gap:8px;width:100%;text-align:left;background:none;border:0;color:#C6D5E2;padding:8px 10px;border-radius:6px;font-size:12px;line-height:1.35;cursor:pointer}
+.toc button:hover{background:rgba(255,255,255,.08)}
+.toc button.active{background:var(--acc);color:#fff}
+.toc .num{color:var(--acc);font-weight:700;min-width:22px}
+.toc button.active .num{color:#fff}
+.toc .sec{font-weight:700;color:#fff}
+.side-foot{padding:10px 16px;border-top:1px solid rgba(255,255,255,.12);font-size:10px;color:#889CAE;line-height:1.5}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.toolbar{height:48px;display:flex;align-items:center;gap:8px;padding:0 14px;background:#fff;border-bottom:1px solid var(--line)}
+.toolbar .spacer{flex:1}
+.toolbar button{border:1px solid var(--line);background:#fff;color:var(--gray);border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer}
+.toolbar button:hover{border-color:var(--acc);color:var(--acc)}
+.counter{font-size:12px;color:var(--gray2);min-width:70px;text-align:center}
+.stage{flex:1;overflow:auto;padding:22px}
+.slide{background:#fff;max-width:1180px;margin:0 auto;min-height:calc(100vh - 120px);padding:38px 46px 54px;border-radius:10px;box-shadow:0 8px 30px rgba(14,42,71,.08);position:relative;display:none}
+.slide.active{display:block}
+.kicker{display:flex;align-items:center;gap:9px;font-size:11px;font-weight:700;color:var(--gray2);letter-spacing:.02em}
+.kicker::before{content:"";width:10px;height:10px;background:var(--acc);display:inline-block}
+.slide h2{font-size:30px;line-height:1.25;color:var(--ink);margin:10px 0 8px;letter-spacing:-.01em}
+.lead{font-size:14px;line-height:1.65;color:var(--gray3);margin:0 0 18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.grid{display:grid;gap:16px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.kpi{background:var(--bg);padding:20px 20px 18px;border-top:4px solid var(--acc);position:relative}
+.kpi:nth-child(2){border-top-color:var(--teal)}
+.kpi strong{font-size:30px;color:var(--acc);display:block;line-height:1.15}
+.kpi:nth-child(2) strong{color:var(--teal)}
+.kpi span{font-size:11px;color:var(--gray2)}
+.kpi p{margin:8px 0 0;font-size:12px;color:var(--ink);font-weight:700}
+.kpi small{display:block;margin-top:5px;font-size:11px;color:var(--gray3)}
+.cards{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{background:var(--bg);padding:18px 20px;border-left:4px solid var(--acc)}
+.card.teal{border-left-color:var(--teal)}
+.card.ink{border-left-color:var(--ink)}
+.card h3{margin:0 0 8px;color:var(--ink);font-size:14px}
+.card p{margin:0;font-size:12.5px;line-height:1.65;color:var(--gray)}
+.steps{display:grid;grid-template-columns:1.55fr 1fr;gap:24px}
+.step-list{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+.step-list li{position:relative;padding:0 0 22px 24px}
+.step-list li::before{content:"";position:absolute;left:-7px;top:2px;width:12px;height:12px;border-radius:50%;background:var(--acc)}
+.step-list h3{margin:0 0 4px;color:var(--ink);font-size:14px}
+.step-list p{margin:0;font-size:12.5px;line-height:1.6}
+.output{background:var(--bg);border-top:4px solid var(--acc);padding:18px;white-space:pre-line;font-size:12.5px;line-height:1.7}
+.output h3{margin:0 0 8px;color:var(--acc);font-size:12px}
+.tablewrap{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(180px,1fr);gap:22px;align-items:start}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:var(--ink);color:#fff;text-align:left;padding:9px 10px;font-weight:700}
+td{padding:9px 10px;border-bottom:1px solid var(--line)}
+tr:nth-child(even) td{background:var(--bg)}
+td.hot{color:var(--acc);font-weight:700}
+.caption{font-size:11px;color:var(--gray3);margin-top:8px}
+.obs h3{margin:0 0 4px;color:var(--acc);font-size:12px}
+.obs div{margin-bottom:14px}
+.obs p{margin:0;font-size:11.5px;line-height:1.6}
+.figure{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(200px,1fr);gap:24px}
+.figure img{width:100%;height:auto;cursor:zoom-in;border:1px solid var(--line);background:var(--bg)}
+.figure .cap{font-size:11px;color:var(--gray3);margin-top:6px}
+.guide h3{margin:0 0 4px;color:var(--acc);font-size:12.5px}
+.guide p{margin:0 0 14px;font-size:12px;line-height:1.6}
+.note{background:var(--bg);padding:12px 14px;font-size:11.5px;color:var(--gray3);line-height:1.6;margin-top:16px}
+.formula{background:var(--bg);padding:26px 20px;text-align:center;font-size:24px;font-weight:700;color:var(--ink);overflow:auto}
+.symbols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+.symbol{display:flex;gap:14px;align-items:center;border:1px solid var(--line);padding:10px 14px}
+.symbol b{color:var(--acc);font-size:17px;min-width:44px}
+.symbol span{font-size:12px}
+.evals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.eval{background:var(--bg);padding:16px 18px;display:flex;gap:14px}
+.eval.hot{background:var(--acc-w);border-left:4px solid var(--acc)}
+.eval b{font-size:22px;color:var(--acc);line-height:1.1}
+.eval h3{margin:0 0 4px;color:var(--ink);font-size:12.5px}
+.eval p{margin:0;font-size:11.5px;line-height:1.55}
+.bullets{margin:0;padding-left:20px}
+.bullets li{margin-bottom:14px;line-height:1.65;font-size:13px}
+.meta{position:absolute;left:46px;right:46px;bottom:16px;display:flex;justify-content:space-between;font-size:10px;color:var(--gray2);border-top:1px solid var(--line);padding-top:8px}
+.progress{height:3px;background:var(--line)}
+.progress i{display:block;height:100%;background:var(--acc);width:0;transition:width .2s}
+.drawer{position:fixed;right:0;top:0;bottom:0;width:340px;background:#fff;border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(14,42,71,.12);transform:translateX(100%);transition:transform .2s;z-index:20;display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.drawer header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+.drawer header b{color:var(--ink);font-size:13px}
+.drawer header button{border:0;background:none;font-size:18px;cursor:pointer;color:var(--gray2)}
+.drawer .body{padding:14px 16px;overflow:auto;flex:1}
+.drawer h4{margin:0 0 6px;color:var(--ink);font-size:12px}
+.drawer p{font-size:12px;line-height:1.65;color:var(--gray3)}
+.drawer textarea,.drawer input{width:100%;border:1px solid var(--line);border-radius:6px;padding:9px;font-family:inherit;font-size:12px;resize:vertical}
+.drawer textarea{min-height:110px}
+.qa{display:flex;gap:8px;margin-top:8px}
+.qa input{flex:1}
+.qa button{border:0;background:var(--acc);color:#fff;border-radius:6px;padding:0 14px;cursor:pointer}
+.answer{margin-top:10px;font-size:12px;line-height:1.7;color:var(--gray);background:var(--bg);padding:10px;min-height:54px}
+.lightbox{position:fixed;inset:0;background:rgba(14,42,71,.9);display:none;align-items:center;justify-content:center;z-index:30;padding:30px;cursor:zoom-out}
+.lightbox.open{display:flex}
+.lightbox img{max-width:96vw;max-height:92vh;background:#fff}
+.hint{position:fixed;left:266px;bottom:8px;font-size:10px;color:#7B8A99;z-index:5}
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .sidebar{position:fixed;inset:0 auto 0 0;width:250px;z-index:25;transform:translateX(-100%);transition:transform .2s}
+  .sidebar.open{transform:none}
+  .stage{padding:10px}
+  .slide{padding:24px 20px 48px;min-height:auto}
+  .slide h2{font-size:23px}
+  .steps,.tablewrap,.figure{grid-template-columns:1fr}
+  .evals,.symbols{grid-template-columns:1fr}
+  .hint{display:none}
+  .meta{left:20px;right:20px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <h1 id="deckTitle"></h1>
+      <p id="deckSub"></p>
+    </div>
+    <nav class="toc" id="toc" aria-label="目录"></nav>
+    <div class="side-foot">PPT Master · 交互式解读<br>方向键翻页 · F 全屏 · N 批注</div>
+  </aside>
+  <main class="main">
+    <div class="toolbar">
+      <button id="menuBtn" aria-label="切换目录">☰ 目录</button>
+      <button id="prevBtn" aria-label="上一页">← 上一页</button>
+      <span class="counter" id="counter"></span>
+      <button id="nextBtn" aria-label="下一页">下一页 →</button>
+      <span class="spacer"></span>
+      <button id="noteBtn">批注 / 讲稿</button>
+      <button id="fullBtn">全屏</button>
+    </div>
+    <div class="progress"><i id="bar"></i></div>
+    <div class="stage" id="stage"></div>
+  </main>
+</div>
+<aside class="drawer" id="drawer" aria-label="批注与问答">
+  <header><b>本页批注 / 讲稿</b><button id="closeDrawer" aria-label="关闭">×</button></header>
+  <div class="body">
+    <h4>讲稿</h4>
+    <p id="speakerNote">（本页没有讲稿）</p>
+    <h4 style="margin-top:16px">我的批注</h4>
+    <textarea id="annotation" placeholder="只保存在本机浏览器，不会上传"></textarea>
+    <p id="saved" style="font-size:10px;color:var(--gray2)"></p>
+    <h4 style="margin-top:18px">问 AI（当前页）</h4>
+    <div class="qa">
+      <input id="question" placeholder="例如：这个公式的 Δp 是什么？">
+      <button id="askBtn">发送</button>
+    </div>
+    <div class="answer" id="answer">未接入问答服务。宿主网站可实现 <code>window.ExplainerQA.ask()</code>，或用事件 <code>explainer:ask</code> 接管。</div>
+  </div>
+</aside>
+<div class="lightbox" id="lightbox"><img alt="放大图片"></div>
+<div class="hint">← → 翻页 · Home/End 首尾 · F 全屏 · N 批注</div>
+
+<script>
+const DECK = __DECK_JSON__;
+const slides = DECK.slides || [];
+let current = 0;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function renderSlide(spec, i){
+  const title = spec.title || "";
+  if (spec.type === "cover"){
+    return `<article class="slide" data-i="${i}">
+      <div class="kicker">${esc(spec.kicker || DECK.meta.venue || "PAPER READING")}</div>
+      <h2 style="font-size:52px;margin-top:18px">${esc(DECK.meta.title || "")}</h2>
+      <p class="lead" style="font-size:17px;border:0">${esc(DECK.meta.subtitle || "")}</p>
+      <div style="width:90px;height:4px;background:var(--acc);margin:26px 0"></div>
+      <h2 style="font-size:31px">${esc(DECK.meta.zh_title || "")}</h2>
+      <p style="margin-top:60px;color:var(--gray3);font-size:12px">${esc(DECK.meta.authors || "")}</p>
+      ${metaLine(spec, i)}
+    </article>`;
+  }
+  if (spec.type === "section"){
+    return `<article class="slide" data-i="${i}" style="background:var(--ink);color:#fff">
+      <div style="font-size:100px;font-weight:700;color:var(--acc);line-height:1.05;margin-top:40px">${esc(spec.number || String(i+1).padStart(2,"0"))}</div>
+      <h2 style="color:#fff;font-size:38px;margin-top:28px">${esc(title)}</h2>
+      ${spec.lead ? `<p style="color:#C6D5E2;font-size:14px;max-width:760px;line-height:1.7">${esc(spec.lead)}</p>` : ""}
+      <div class="meta" style="color:#C6D5E2;border-color:rgba(255,255,255,.2)"><span>${esc(DECK.meta.footer || "")}</span><span>${String(i+1).padStart(2,"0")}</span></div>
+    </article>`;
+  }
+  let body = "";
+  if (spec.type === "kpi"){
+    body = `<div class="grid kpis">${(spec.kpis||[]).map(k=>`<div class="kpi">
+      <strong>${esc(k.value)}${k.unit?` <span>${esc(k.unit)}</span>`:""}</strong>
+      <p>${esc(k.label||"")}</p>${k.sub?`<small>${esc(k.sub)}</small>`:""}</div>`).join("")}</div>`;
+  } else if (spec.type === "cards"){
+    body = `<div class="grid cards">${(spec.cards||[]).map(c=>`<div class="card ${c.accent==="TEAL"?"teal":c.accent==="INK"?"ink":""}">
+      <h3>${esc(c.title)}</h3><p>${esc(c.body)}</p></div>`).join("")}</div>`;
+  } else if (spec.type === "steps"){
+    body = `<div class="steps"><ol class="step-list">${(spec.steps||[]).map(s=>`<li><h3>${esc(s.head)}</h3><p>${esc(s.body)}</p></li>`).join("")}</ol>
+      ${spec.output?`<aside class="output"><h3>输出 / 代价</h3>${esc(spec.output)}</aside>`:""}</div>`;
+  } else if (spec.type === "table"){
+    const t = spec.table || {};
+    const hs = new Set((t.highlight||[]).map(p=>p.join(",")));
+    body = `<div class="tablewrap"><div><table><thead><tr>${(t.headers||[]).map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead>
+      <tbody>${(t.rows||[]).map((r,ri)=>`<tr>${r.map((c,ci)=>`<td class="${hs.has(ri+","+ci)?"hot":""}">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>
+      ${t.caption?`<div class="caption">${esc(t.caption)}</div>`:""}</div>
+      <div class="obs">${(t.observations||[]).map(o=>`<div><h3>${esc(o.head)}</h3><p>${esc(o.body)}</p></div>`).join("")}</div></div>`;
+  } else if (spec.type === "figure"){
+    body = `<div class="figure"><div><img src="${esc(spec.image)}" alt="${esc(spec.caption||title)}" loading="lazy">
+      ${spec.caption?`<div class="cap">${esc(spec.caption)}</div>`:""}</div>
+      <div class="guide">${(spec.guide||[]).map(g=>`<h3>${esc(g.head)}</h3><p>${esc(g.body)}</p>`).join("")}</div></div>`;
+  } else if (spec.type === "formula"){
+    body = `<div class="formula">${esc(spec.formula)}</div><div class="symbols">${(spec.symbols||[]).map(s=>`<div class="symbol"><b>${esc(s.symbol)}</b><span>${esc(s.meaning)}</span></div>`).join("")}</div>`;
+  } else if (spec.type === "evaluation"){
+    body = `<div class="evals">${(spec.items||[]).map((it,idx)=>`<div class="eval ${idx===spec.highlight?"hot":""}"><b>${String(idx+1).padStart(2,"0")}</b><div><h3>${esc(it.head)}</h3><p>${esc(it.body)}</p></div></div>`).join("")}</div>`;
+  } else if (spec.type === "list"){
+    body = `<ul class="bullets">${(spec.bullets||[]).map(b=>`<li>${esc(b)}</li>`).join("")}</ul>`;
+  }
+  return `<article class="slide" data-i="${i}">
+    <div class="kicker">${esc(spec.kicker||"")}</div>
+    <h2>${esc(title)}</h2>
+    ${spec.lead?`<p class="lead">${esc(spec.lead)}</p>`:""}
+    ${body}
+    ${spec.note?`<div class="note">提醒：${esc(spec.note)}</div>`:""}
+    ${metaLine(spec, i)}
+  </article>`;
+}
+
+function metaLine(spec, i){
+  const src = spec.source || {};
+  const bits = [];
+  if (src.paperSection) bits.push("原文 " + src.paperSection);
+  if (src.page) bits.push("p." + src.page);
+  if (src.url) bits.push("链接");
+  return `<div class="meta"><span>${esc(DECK.meta.footer || "")}${bits.length?" · "+esc(bits.join(" · ")):""}</span><span>${String(i+1).padStart(2,"0")} / ${String(slides.length).padStart(2,"0")}</span></div>`;
+}
+
+function render(){
+  $("#deckTitle").textContent = DECK.meta.title || "解读";
+  $("#deckSub").textContent = DECK.meta.zh_title || DECK.meta.subtitle || "";
+  $("#stage").innerHTML = slides.map(renderSlide).join("");
+  $("#toc").innerHTML = slides.map((s,i)=>{
+    const label = s.type==="cover" ? "封面" : s.type==="section" ? (s.title||"章节") : (s.title || s.type);
+    const sec = s.type==="section";
+    return `<button data-go="${i}" class="${sec?"sec":""}"><span class="num">${String(i+1).padStart(2,"0")}</span><span>${esc(label)}</span></button>`;
+  }).join("");
+  document.querySelectorAll("#toc button").forEach(b=>b.addEventListener("click",()=>go(+b.dataset.go)));
+  document.querySelectorAll(".figure img").forEach(img=>img.addEventListener("click",()=>{
+    $("#lightbox img").src = img.src; $("#lightbox").classList.add("open");
+  }));
+  const hash = parseInt((location.hash||"").replace("#p",""),10);
+  go(Number.isFinite(hash) ? hash-1 : 0, false);
+}
+
+function go(i, push=true){
+  current = Math.max(0, Math.min(slides.length-1, i));
+  document.querySelectorAll(".slide").forEach((el,idx)=>el.classList.toggle("active", idx===current));
+  document.querySelectorAll("#toc button").forEach((b,idx)=>b.classList.toggle("active", idx===current));
+  $("#counter").textContent = `${current+1} / ${slides.length}`;
+  $("#bar").style.width = `${((current+1)/slides.length)*100}%`;
+  if (push) history.replaceState(null,"",`#p${current+1}`);
+  $('#stage').scrollTop = 0;
+  loadNote();
+}
+document.addEventListener("keydown",e=>{
+  if (["INPUT","TEXTAREA"].includes(document.activeElement.tagName)) return;
+  if (e.key==="ArrowRight"||e.key==="PageDown"||e.key===" ") { e.preventDefault(); go(current+1); }
+  if (e.key==="ArrowLeft"||e.key==="PageUp") { e.preventDefault(); go(current-1); }
+  if (e.key==="Home") { e.preventDefault(); go(0); }
+  if (e.key==="End") { e.preventDefault(); go(slides.length-1); }
+  if (e.key==="f"||e.key==="F") toggleFull();
+  if (e.key==="n"||e.key==="N") toggleDrawer(true);
+  if (e.key==="Escape") { $("#lightbox").classList.remove("open"); toggleDrawer(false); }
+});
+function toggleFull(){
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+  else document.exitFullscreen?.();
+}
+function toggleDrawer(open){
+  const d = $("#drawer");
+  if (open === undefined) d.classList.toggle("open");
+  else d.classList.toggle("open", open);
+}
+$("#prevBtn").onclick=()=>go(current-1);
+$("#nextBtn").onclick=()=>go(current+1);
+$("#fullBtn").onclick=toggleFull;
+$("#noteBtn").onclick=()=>toggleDrawer();
+$("#closeDrawer").onclick=()=>toggleDrawer(false);
+$("#menuBtn").onclick=()=>$("#sidebar").classList.toggle("open");
+$("#lightbox").onclick=()=>$("#lightbox").classList.remove("open");
+
+function noteKey(){ return `pptmaster:note:${DECK.meta.title||"deck"}:${current}`; }
+function loadNote(){
+  const spec = slides[current] || {};
+  $("#speakerNote").textContent = spec.speaker_note || "（本页没有讲稿）";
+  $("#annotation").value = localStorage.getItem(noteKey()) || "";
+  $("#saved").textContent = "";
+}
+let t=null;
+$("#annotation").addEventListener("input",()=>{
+  clearTimeout(t);
+  t=setTimeout(()=>{ localStorage.setItem(noteKey(), $("#annotation").value); $("#saved").textContent="已保存到本机"; }, 300);
+});
+$("#askBtn").onclick=async()=>{
+  const q = $("#question").value.trim();
+  if (!q) return;
+  const detail = { slideIndex: current, slide: slides[current], question: q };
+  const answer = $("#answer");
+  answer.textContent = "思考中…";
+  try{
+    if (window.ExplainerQA && typeof window.ExplainerQA.ask === "function"){
+      const r = await window.ExplainerQA.ask(detail);
+      answer.textContent = typeof r === "string" ? r : (r && r.answer) || "没有返回内容";
+    } else {
+      const ev = new CustomEvent("explainer:ask", { detail });
+      document.dispatchEvent(ev);
+      answer.textContent = "已发出 explainer:ask 事件。当前是静态页面，未接入问答后端；宿主网站监听该事件即可返回答案。";
+    }
+  }catch(err){ answer.textContent = "问答失败：" + err; }
+};
+render();
+</script>
+</body>
+</html>

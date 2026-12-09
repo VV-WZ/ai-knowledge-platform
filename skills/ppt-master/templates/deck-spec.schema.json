@@ -1,0 +1,160 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "PPT Master Deck Spec",
+  "description": "本项目 PPT / 网页交互式解读的统一输入格式。所有页面按 slides 顺序生成。",
+  "type": "object",
+  "required": ["meta", "slides"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["title"],
+      "properties": {
+        "title": {"type": "string", "description": "deck 名称 / 封面英文主标题"},
+        "subtitle": {"type": "string", "description": "封面英文全称"},
+        "zh_title": {"type": "string", "description": "封面中文标题"},
+        "venue": {"type": "string", "description": "会议/期刊/场合，例如 ICCV 2025"},
+        "authors": {"type": "string"},
+        "footer": {"type": "string", "description": "页脚左侧文字"},
+        "language": {"type": "string", "default": "zh-CN"},
+        "source": {"type": "string", "description": "原始论文/资料路径或 URL"},
+        "output_basename": {"type": "string", "description": "输出文件基名，不含扩展名"}
+      }
+    },
+    "slides": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/definitions/slide"}
+    }
+  },
+  "definitions": {
+    "slide": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "enum": ["cover", "section", "kpi", "cards", "steps", "table", "figure", "formula", "evaluation", "list"]
+        },
+        "kicker": {"type": "string"},
+        "title": {"type": "string"},
+        "lead": {"type": "string"},
+        "number": {"type": "string", "description": "section 页的大号章节数字，如 01"},
+        "speaker_note": {"type": "string", "description": "讲稿/备注，会写入 PPT notes 与网页问答抽屉"},
+        "source": {
+          "type": "object",
+          "properties": {
+            "paperSection": {"type": "string"},
+            "page": {"type": "integer"},
+            "url": {"type": "string"}
+          }
+        },
+        "kpis": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "required": ["value", "label"],
+            "properties": {
+              "value": {"type": "string"},
+              "unit": {"type": "string"},
+              "label": {"type": "string"},
+              "sub": {"type": "string"}
+            }
+          }
+        },
+        "cards": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["title", "body"],
+            "properties": {
+              "title": {"type": "string"},
+              "body": {"type": "string"},
+              "accent": {"enum": ["ACC", "TEAL", "INK"]}
+            }
+          }
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "required": ["head", "body"],
+            "properties": {
+              "head": {"type": "string"},
+              "body": {"type": "string"}
+            }
+          }
+        },
+        "output": {"type": "string", "description": "steps 页右侧输出/代价面板"},
+        "note": {"type": "string", "description": "页底提醒/限制"},
+        "table": {
+          "type": "object",
+          "required": ["headers", "rows"],
+          "properties": {
+            "headers": {"type": "array", "items": {"type": "string"}},
+            "rows": {"type": "array", "items": {"type": "array", "items": {"type": "string"}}},
+            "highlight": {
+              "type": "array",
+              "items": {"type": "array", "items": {"type": "integer"}},
+              "description": "需要橙色高亮的单元格坐标 [数据行下标(从0开始), 列下标(从0开始)]"
+            },
+            "caption": {"type": "string"},
+            "observations": {
+              "type": "array",
+              "maxItems": 3,
+              "items": {
+                "type": "object",
+                "required": ["head", "body"],
+                "properties": {"head": {"type": "string"}, "body": {"type": "string"}}
+              }
+            }
+          }
+        },
+        "image": {"type": "string", "description": "相对 deck spec 的图片路径"},
+        "caption": {"type": "string"},
+        "guide": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {"head": {"type": "string"}, "body": {"type": "string"}}
+          }
+        },
+        "formula": {"type": "string", "description": "可读文本公式，例如 CPI = 关键帧数 / (总耗时 × APE)"},
+        "symbols": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {"symbol": {"type": "string"}, "meaning": {"type": "string"}}
+          }
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "required": ["head", "body"],
+            "properties": {"head": {"type": "string"}, "body": {"type": "string"}}
+          }
+        },
+        "highlight": {"type": "integer", "description": "evaluation 页需要强调的条目下标（从 0 开始）"},
+        "bullets": {"type": "array", "items": {"type": "string"}},
+        "columns": {"type": "integer", "enum": [1, 2, 3], "default": 2}
+      },
+      "allOf": [
+        {"if": {"properties": {"type": {"const": "kpi"}}}, "then": {"required": ["kpis"]}},
+        {"if": {"properties": {"type": {"const": "cards"}}}, "then": {"required": ["cards"]}},
+        {"if": {"properties": {"type": {"const": "steps"}}}, "then": {"required": ["steps"]}},
+        {"if": {"properties": {"type": {"const": "table"}}}, "then": {"required": ["table"]}},
+        {"if": {"properties": {"type": {"const": "figure"}}}, "then": {"required": ["image"]}},
+        {"if": {"properties": {"type": {"const": "formula"}}}, "then": {"required": ["formula"]}},
+        {"if": {"properties": {"type": {"const": "evaluation"}}}, "then": {"required": ["items"]}},
+        {"if": {"properties": {"type": {"const": "list"}}}, "then": {"required": ["bullets"]}}
+      ]
+    }
+  }
+}

@@ -1,0 +1,273 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------------------------------------------------------------- tokens
+ * 墨与信号 / Ink & Signal
+ * 亮色 Paper 为默认；[data-theme="dark"] 切换 Night Lab。
+ * Tailwind 通过 --*-rgb 变量获得 alpha 支持，CSS 直接使用 --* 颜色值。
+ */
+:root {
+  --paper: #f7f4ec;
+  --paper-rgb: 247 244 236;
+  --surface: #ffffff;
+  --surface-rgb: 255 255 255;
+  --surface-hover: #faf7f0;
+  --surface-hover-rgb: 250 247 240;
+  --ink: #101826;
+  --ink-rgb: 16 24 38;
+  --muted: #6b7280;
+  --muted-rgb: 107 114 128;
+  --faint: #9ca3af;
+  --faint-rgb: 156 163 175;
+  --line: #ddd8cc;
+  --line-rgb: 221 216 204;
+  --line-strong: #c4bfaf;
+  --line-strong-rgb: 196 191 175;
+
+  --signal: #2a9d8f;
+  --signal-rgb: 42 157 143;
+  --amber: #d99a4e;
+  --amber-rgb: 217 154 78;
+  --cinnabar: #c8554d;
+  --cinnabar-rgb: 200 85 77;
+  --iris: #6474c9;
+  --iris-rgb: 100 116 201;
+  --sage: #8fb572;
+  --sage-rgb: 143 181 114;
+
+  --chart-1: #2a9d8f;
+  --chart-1-rgb: 42 157 143;
+  --chart-2: #6474c9;
+  --chart-2-rgb: 100 116 201;
+  --chart-3: #d99a4e;
+  --chart-3-rgb: 217 154 78;
+  --chart-4: #8fb572;
+  --chart-4-rgb: 143 181 114;
+  --chart-5: #c8554d;
+  --chart-5-rgb: 200 85 77;
+  --chart-6: #a080c8;
+  --chart-6-rgb: 160 128 200;
+  --chart-7: #6b7280;
+  --chart-7-rgb: 107 114 128;
+
+  --font-cn-body: "Noto Sans SC", "Source Han Sans SC", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  --font-cn-display: "Noto Serif SC", "Source Han Serif SC", "Songti SC",
+    "SimSun", serif;
+  --font-latn: "Inter", "Geist", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Geist Mono", "JetBrains Mono", "Cascadia Code", Consolas,
+    monospace;
+
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --paper: #0b1118;
+  --paper-rgb: 11 17 24;
+  --surface: #121b26;
+  --surface-rgb: 18 27 38;
+  --surface-hover: #1a2431;
+  --surface-hover-rgb: 26 36 49;
+  --ink: #e9e4d8;
+  --ink-rgb: 233 228 216;
+  --muted: #9ca3af;
+  --muted-rgb: 156 163 175;
+  --faint: #6b7280;
+  --faint-rgb: 107 114 128;
+  --line: #263241;
+  --line-rgb: 38 50 65;
+  --line-strong: #3d4a5c;
+  --line-strong-rgb: 61 74 92;
+
+  --signal: #4fd1c5;
+  --signal-rgb: 79 209 197;
+  --amber: #f2b872;
+  --amber-rgb: 242 184 114;
+  --cinnabar: #f07a70;
+  --cinnabar-rgb: 240 122 112;
+  --iris: #8b9af0;
+  --iris-rgb: 139 154 240;
+  --sage: #a7c485;
+  --sage-rgb: 167 196 133;
+
+  --chart-1: #4fd1c5;
+  --chart-1-rgb: 79 209 197;
+  --chart-2: #8b9af0;
+  --chart-2-rgb: 139 154 240;
+  --chart-3: #f2b872;
+  --chart-3-rgb: 242 184 114;
+  --chart-4: #a7c485;
+  --chart-4-rgb: 167 196 133;
+  --chart-5: #f07a70;
+  --chart-5-rgb: 240 122 112;
+  --chart-6: #c4a8e8;
+  --chart-6-rgb: 196 168 232;
+  --chart-7: #9ca3af;
+  --chart-7-rgb: 156 163 175;
+
+  color-scheme: dark;
+}
+
+/* Focus：跟随系统高对比偏好，不使用独立设置项。 */
+@media (prefers-contrast: more) {
+  :root {
+    --paper: #ffffff;
+    --paper-rgb: 255 255 255;
+    --ink: #000000;
+    --ink-rgb: 0 0 0;
+    --muted: #333333;
+    --muted-rgb: 51 51 51;
+    --faint: #555555;
+    --faint-rgb: 85 85 85;
+    --line: #000000;
+    --line-rgb: 0 0 0;
+    --line-strong: #000000;
+    --line-strong-rgb: 0 0 0;
+  }
+}
+
+@layer base {
+  * {
+    border-color: rgb(var(--line-rgb));
+  }
+
+  html {
+    min-height: 100%;
+    background: rgb(var(--paper-rgb));
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: rgb(var(--paper-rgb));
+    background-image:
+      radial-gradient(
+        1100px 520px at 8% -12%,
+        rgb(var(--signal-rgb) / 0.07),
+        transparent 62%
+      ),
+      radial-gradient(
+        900px 480px at 100% 0%,
+        rgb(var(--amber-rgb) / 0.05),
+        transparent 58%
+      ),
+      linear-gradient(
+        to right,
+        rgb(var(--line-rgb) / 0.16) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        rgb(var(--line-rgb) / 0.16) 1px,
+        transparent 1px
+      );
+    background-size: auto, auto, 48px 48px, 48px 48px;
+    color: rgb(var(--ink-rgb));
+    font-family: var(--font-cn-body);
+    font-size: 15px;
+    line-height: 25px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: rgb(var(--signal-rgb) / 0.22);
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--signal-rgb));
+    outline-offset: 2px;
+  }
+
+  @media (prefers-contrast: more) {
+    * {
+      border-width: 2px;
+    }
+  }
+}
+
+@layer components {
+  .mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .paper-card {
+    background: rgb(var(--surface-rgb));
+    border: 1px solid rgb(var(--line-rgb));
+    border-radius: 12px;
+  }
+
+  .shimmer {
+    position: relative;
+    overflow: hidden;
+    background: rgb(var(--line-rgb) / 0.35);
+  }
+
+  .shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgb(var(--surface-rgb) / 0.65),
+      transparent
+    );
+    animation: shimmer 1.6s linear infinite;
+  }
+
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--line-strong-rgb)) transparent;
+  }
+
+  .scroll-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .scroll-thin::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: rgb(var(--line-strong-rgb));
+  }
+
+  .focus-ring:focus-visible {
+    outline: 2px solid rgb(var(--signal-rgb));
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

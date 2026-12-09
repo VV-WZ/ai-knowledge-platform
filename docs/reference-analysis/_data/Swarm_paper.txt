@@ -1,0 +1,1249 @@
+3388                                                                                                           IEEE TRANSACTIONS ON ROBOTICS, VOL. 42, 2026
+
+
+
+
+              Visibility-Aware Cooperative Tracking With
+              Decentralized LiDAR-Based Aerial Swarms
+   Longji Yin , Yunfan Ren , Fangcheng Zhu , Member, IEEE, Liuyu Shi , Graduate Student Member, IEEE,
+    Fanze Kong , Benxu Tang , Wenyi Liu , Graduate Student Member, IEEE, Ximin Lyu , Member, IEEE,
+                                  and Fu Zhang , Senior Member, IEEE
+
+
+   Abstract—Autonomous aerial tracking with drones offers
+vast potential for surveillance, cinematography, and industrial
+inspection. While single-drone tracking has been extensively
+studied, swarm-based target tracking remains underexplored
+despite its advantages in distributed perception, fault tolerance,
+and multidirectional coverage. In this article, we propose a
+decentralized a decentralized swarm tracking framework based
+on Light Detection and Ranging (LiDAR) sensors that enables
+visibility-aware cooperative tracking in complex environments. To
+address visibility, we introduce a novel spherical signed distance
+field (SSDF)-based metric for 3-D environmental occlusion
+representation, coupled with an algorithm that enables real-time
+onboard SSDF updating. A general field-of-view alignment cost
+supporting heterogeneous LiDAR configurations is proposed for
+consistent target observation. Swarm coordination is enhanced
+through costs that enforce inter-robot clearance, prevent mutual
+occlusions, and facilitate 3-D multidirectional target encirclement                Fig. 1. Swarm of four autonomous drones is cooperatively tracking a human
+via a novel electrostatic-potential-inspired distribution metric.                  runner using heterogeneous LiDAR configurations. The LiDAR setup consists
+These are integrated into a hierarchical planner combining a kino-                 of one upward-facing Mid360 LiDAR (marked by blue dashed lines), one
+dynamic front-end searcher with a spatiotemporal SE(3) back-end                    downward-facing Mid360 LiDAR (green dashed lines), and two Avia LiDARs
+optimizer. The proposed approach is thoroughly evaluated through                   (red dashed lines). The swarm forms a 3-D distribution to track the target,
+                                                                                   with each tracker positioned optimally to suit its FOV settings. The video is
+comprehensive benchmark comparisons and ablation studies.
+                                                                                   at https://www.youtube.com/watch?v=lTPE_JnsTPI.
+Deployed on heterogeneous LiDAR swarms, the fully decentralized
+system supports collaborative perception, distributed planning,
+and dynamic reconfigurability. Validated through extensive
+real-world experiments in cluttered outdoor environments, the pro-                 now extensively applied in fields ranging from cinematogra-
+posed system demonstrates robust cooperative tracking of dynamic
+targets (drones, humans) while achieving visibility maintenance.                   phy to surveillance and industrial inspection. While substan-
+                                                                                   tial progress has been made in single-AAV tracking, swarm-
+   Index Terms—Aerial swarms, decentralized trajectory optimi-                     based aerial tracking remains underexplored. Cooperative AAV
+zation, motion planning, multi-UAV tracking.
+                                                                                   swarms surpass individual trackers by exploiting distributed per-
+                                                                                   ception, fault-tolerant redundancy, and multidirectional target
+                                                                                   coverage—features unattainable in single-AAV paradigms. In
+                            I. INTRODUCTION                                        this work, we bridge this gap by introducing a new framework
+                                                                                   for visibility-aware target tracking with a cooperative team of
+        UTONOMOUS aerial tracking with Autonomous aerial
+A       tracking with autonomous aerial vehicles (AAVs) is
+                                                                                   decentralized AAVs.
+                                                                                      Effective aerial tracking with autonomous swarms primar-
+                                                                                   ily relies on three criteria: visibility, coordination, and de-
+                                                                                   ployability. Visibility demands persistent sensor-based obser-
+   Received 23 February 2026; revised 1 June 2026; accepted 21 July 2026.          vation of the target during flight. Coordination requires the
+Date of publication 12 August 2026; date of current version 2 September 2026.      swarm to track cooperatively without impeding teammate per-
+(Corresponding author: Fu Zhang.)
+   Longji Yin, Yunfan Ren, Fangcheng Zhu, Liuyu Shi, Fanze Kong, Benxu             formance. Deployability necessitates a complete and scalable
+Tang, Wenyi Liu, and Fu Zhang are with the Department of Mechanical En-            decentralized system integration for real-world deployment.
+gineering, The University of Hong Kong, Hong Kong 999077, China (e-mail:           However, existing frameworks that effectively fulfill all three
+fuzhang@hku.hk).
+   Ximin Lyu is with the School of Intelligent System Engineering, Sun Yat-sen     criteria are still lacking. Key technical challenges are outlined
+University, Shenzhen 510275, China.                                                as follows.
+   Code is available online at: https://github.com/hku-mars/Swarm-Tracker.            The first challenge lies in designing accurate metrics to
+   This article has supplementary downloadable material available at
+https://doi.org/10.1109/TRO.2026.3723180, provided by the authors.                 quantify visibility conditions in target tracking tasks. Line-of-
+   Digital Object Identifier 10.1109/TRO.2026.3723180                              sight (LOS) visibility is a well-established criterion in aerial
+      1941-0468 © 2026 IEEE. All rights reserved, including rights for text and data mining, and training of artificial intelligence and similar technologies.
+Personal use is permitted, but republication/redistribution requires IEEE permission. See https://www.ieee.org/publications/rights/index.html for more information.
+
+
+        Authorized licensed use limited to: Nan Tong University. Downloaded on December 05,2026 at 06:39:40 UTC from IEEE Xplore. Restrictions apply.
+YIN et al.: VISIBILITY-AWARE COOPERATIVE TRACKING WITH DECENTRALIZED LiDAR-BASED AERIAL SWARMS                                                         3389
+
+
+
+tracking [1], [2], [3], [4], [5], [6], [7], [8], requiring 1) an               SSDF update algorithm exploiting the monotonic property of
+obstacle-free LOS between tracker and target, and 2) LOS align-                LOS visibility. To ensure FOV alignments, we formulate a uni-
+ment within the tracker’s field-of-view (FOV). While various                   fied FOV constraint supporting heterogeneous FOV settings. To
+LOS-based visibility cost formulations have been proposed,                     enable 3-D multidirectional target encirclement, we draw inspi-
+existing solutions still exhibit notable deficiencies. The first               ration from Thomson’s classical electron distribution problem,
+LOS requisite needs a robust metric formulation to penalize                    novelly framing the optimal swarm distribution as electrostatic
+occlusion and steer the LOS away from obstructed areas, but                    potential minimization for the first time in multi-AAV tracking.
+existing solutions are constrained by limitations, such as non-                Additional metrics for the tracking distance, obstacle avoidance,
+differentiable formulations [1], [2], inflexible dependencies on               dynamic feasibility, mutual occlusion avoidance, and interagent
+specific FOV shapes [3], [4], [5], and oversimplified 2-D occlu-               collision avoidance are also formulated to assess the tracking
+sion models [6], [7], [8]. For the FOV requisite, many studies                 motion.
+enforce fixed tracker-target altitude alignment [9], [10], [11], a                To translate the proposed metrics into tracking motions, we
+heuristic that disregards the 3-D FOV geometries and wastes                    present a hierarchical trajectory generation framework consist-
+the tracker’s vertical agility. Current swarm tracking works [9],              ing of a front-end kinodynamic searcher and a back-end spa-
+[10], [11], [12], [13], [14] rarely consider the heterogeneous                 tiotemporal optimizer. Both stages incorporate the metrics into
+FOV configurations’ impact on swarm spatial distribution for                   their respective formulations. To handle the newly introduced
+target perception. Our work addresses these gaps through a novel               higher order constraints, such as FOV alignment, the back-end
+SSDF-based visibility representation along with a unified FOV                  performs SE(3) full-state optimization. Yaw trajectory is also
+cost supporting heterogeneous sensor configurations.                           jointly formulated into the back-end to support varied FOV con-
+   The second challenge is coordinating the swarm’s spatial dis-               figurations. At the system level, we present a fully decentralized
+tribution for effective 3-D target tracking. Existing multi-AAV                swarm architecture integrating localization, mapping, planning,
+tracking frameworks [9], [10], [11], [15], [16], [17] mainly                   and control modules. Trajectory synchronization, collaborative
+adopt simplistic 2-D equidistant leader–follower formations                    target estimation, and map sharing are implemented across the
+that severely waste the swarm’s 3-D maneuverability. However,                  swarm to enable tight coordination and collective perception. We
+the swarm needs to optimize its 3-D spatial distribution to                    validate the system through comparative simulation benchmarks
+achieve multidirectional target coverage, which can mitigate                   and extensive real-world experiments in complex unknown out-
+single-direction occlusions, support target measurement fusion                 door environments, demonstrating visibility-aware cooperative
+from diverse perspectives, and grant each tracker a larger angular             tracking of passive dynamic targets (drones, human runners)
+space to respond to adverse situations. This multidirectional                  with heterogeneous LiDAR FOVs (see Fig. 1 for the LiDAR
+approach can also maximize the utility of heterogeneous sensors                configuration) and dynamic swarm reconfigurability.
+by positioning agents at vantage points suited to their FOV                       The contributions of this article are summarized as follows.
+modalities. We address this gap by proposing a novel 3-D                          1) An SSDF-based 3-D occlusion representation is intro-
+multidirectional tracker distribution formulation. In addition,                       duced for aerial tracking, with a proposed 3-D SSDF up-
+swarm coordination also requires preventing mutual LOS oc-                            date algorithm for real-time onboard SSDF computation.
+clusion among teammates and ensuring interagent safety during                     2) Differentiable visibility metrics are developed, including
+cooperative tracking.                                                                 an SSDF-based occlusion penalty and a general FOV
+   The third challenge is the system-level integration of a decen-                    alignment cost supporting heterogeneous FOV settings.
+tralized swarm tracking system. A multi-AAV tracking system                       3) A 3-D swarm distribution metric is formulated for cooper-
+should be capable of coordinated planning under a decentralized                       ative aerial tracking, based on the electrostatic Thomson’s
+architecture, avoiding single points of failure inherent in central-                  problem and enabling 3-D multidirectional target encir-
+ized designs. Moreover, capabilities including shared estimation                      clement.
+of passive dynamic targets and online map synchronization are                     4) A complete decentralized multi-AAV tracking system is
+essential for practical applicability in unknown complex outdoor                      presented, integrating a two-stage planning framework (a
+environments. Support for heterogeneous FOV configurations is                         kinodynamic front-end searcher and an SE(3) back-end
+also an important consideration for multi-AAV tracking systems.                       optimizer), shared target estimation, map synchronization,
+However, existing work [9], [10], [11], [12], [13], [14], [15],                       and dynamic reconfigurability. The system is validated
+[16], [17] that demonstrates all these integrated capabilities in                     through extensive real-world experiments in complex out-
+real-world outdoor scenarios is still lacking.                                        door environments, and the source code is publicly re-
+   Based on the above analysis, we propose a complete swarm                           leased.
+tracking system that addresses all the outlined challenges. To                    The rest of this article is organized as follows. Section II
+resolve the LOS visibility challenge, we novelly adapt the SSDF,               reviews related works and Section III provides the system
+a spatial representation originally used for graphical render-                 overview and preliminaries. Section IV introduces the SSDF-
+ing [18], [19], [20], [21], into a differentiable visibility model             based visibility model and update algorithms. Planning metrics
+tailored for aerial tracking, encoding the 3-D environmental                   are formulated in Section V, followed by front-end and back-end
+occlusion around the target. To the best of authors’ knowledge,                introduction in Sections VI and VII. Benchmark and experi-
+this is the first application of SSDF in robotic planning. To                  mental results are presented in Sections VIII and IX. Finally,
+support high-frequency onboard computation, we devise an                       Section X concludes this article.
+
+       Authorized licensed use limited to: Nan Tong University. Downloaded on December 05,2026 at 06:39:40 UTC from IEEE Xplore. Restrictions apply.
+3390                                                                                                         IEEE TRANSACTIONS ON ROBOTICS, VOL. 42, 2026
+
+
+
+                        II. RELATED WORKS                                       is prone to failure in cluttered environments and susceptible to
+                                                                                node failures.
+A. Single-AAV Target Tracking
+                                                                                    Multirobot multitarget tracking (MR-MTT) has received in-
+   Several earlier studies [22], [23] treat vision-based aerial                 creasing attention. Schlotfeldt et al. [29] proposed anytime
+tracking as a local control problem, but struggle to account                    decentralized planning with distributed information gathering.
+for visibility constraints or plan for future target motions. Han               Ramachandran et al. [30] addressed visual sensor degradation
+et al. [24] proposed an optimization-based tracking planner con-                via communication topology reconfiguration. Li et al. [31], [32]
+sisting of a spatiotemporal optimizer and kinodynamic searcher,                 proposed chance-constrained optimization for sensing and com-
+but they only focus on maintaining tracking distance while                      munication failures. Yu et al. [33] developed federated learning
+neglecting visibility. Penin et al. [25] formulated a nonlinear                 with altitude-based normalization. While these MR-MTT works
+MPC penalizing occlusion, but assume ellipsoid-shaped obsta-                    focus on coverage and estimation accuracy across multiple tar-
+cles. Bonatti et al. [26] developed an aerial cinematography                    gets, our work targets the persistent visibility of a single target
+framework considering LOS visibility, but ignored the sensor’s                  through occlusion-aware cooperative planning.
+FOV geometry. Wang et al. [3] designed an occlusion cost that                       More recently, Yin et al. [10] proposed a decentralized swarm
+penalizes obstacle-FOV intersections. However, the proposed                     tracking framework. However, several limitations remain. First,
+constraint is too strict to be satisfied in dense spaces. Besides,              they adopt the 2-D sector-based visibility metric from Ji et al. [6],
+their cost is specifically formulated for conic FOVs and not                    which cannot handle 3-D occlusion; our SSDF-based method
+compatible with omnidirectional sensors like 360◦ LiDARs, as                    addresses this limitation. Second, their framework lacks ex-
+the obstacle-intersection area can always exist in the omnidirec-               plicit FOV modeling and rigidly aligns the tracker and target
+tional view. Jeon et al. [2] presented an Euclidean signed distance             at the same altitude, making it incompatible with FOV-limited
+field (ESDF)-based visibility metric, assessing the occlusion by                LiDARs; our framework models generic 3-D FOV constraints.
+evaluating the minimum ESDF value along the LOS, but it lacks                   Moreover, similar to other multi-AAV tracking works [9], [11],
+differentiability for back-end optimization. Zhou et al. [7] mod-               [15], [16], Yin et al. suggested a 2-D equidistant formation to
+eled visibility-awareness as a control barrier function constraint              encircle the target. However, such formations underutilize the
+using the signed distance to the occluded FOV, enabling reactive                3-D maneuverability of UAVs and may conflict with other track-
+pursuit-evasion control under occlusion. Ji et al. [6] generated                ing requirements. To address this, we propose an electrostatic-
+2-D sector-shaped visible regions by ray-casting, but these 2-D                 potential-inspired 3-D distribution metric for the coordination.
+sectors represent visibility only at a specific height, which is                For the optimization, Yin et al. [10] lack SE(3) ability and ter-
+unable to facilitate 3-D occlusion avoidance. In addition, the                  minal state optimization, and does not formulate yaw trajectory
+seed for building visibility sectors must be in visible areas,                  into the back-end. At the integration level, the trackers in [10]
+unable to guide trackers when already occluded. To system-                      rely on target communication for target state acquisition, making
+atically address these limitations, we adopt SSDFs [18], [19],                  it applicable only to communicative targets. Our system demon-
+[20], [27] to encode 3-D spatial visibility around the target.                  strates tracking of noncooperative passive targets with a more
+Our formulation is differentiable, independent of FOV type, and                 complete decentralized architecture with team data sharing.
+models full 3-D visibility without seed restrictions.
+                                                                                           III. SYSTEM OVERVIEW AND PRELIMINARIES
+                                                                                A. System Overview
+B. Multiple-AAV Target Tracking
+                                                                                   We begin by stating the cooperative target tracking problem.
+   Motion planning for multi-AAV target tracking has gained
+                                                                                Consider a decentralized swarm of N AAVs tracking a passive
+growing interest [9], [10], [11], [12], [13], [14], [17], [28]. Zhou
+                                                                                target in an unknown cluttered environment. Each AAV i is
+et al. [9] presented a swarm using a fixed 2-D leader–follower
+                                                                                equipped with a LiDAR sensor, and the swarm communicates
+formation, sharing target position to enhance occlusion resis-
+                                                                                via a wireless network to exchange trajectories, map updates,
+tance. Tallamraju et al. [17] employed a 2-D equidistant forma-
+                                                                                and target observations. Each AAV i has access to its ego-state
+tion with MPC for formation control and obstacle avoidance.
+                                                                                estimate xi from onboard LiDAR-inertial odometry, a local
+While the authors in [9] and [17] share target observations to
+                                                                                occupancy map Mi , fused target states xξ , and teammates’
+endure occlusion, they lack strategies to proactively mitigate vis-
+                                                                                broadcast trajectories {pj (t)}j=i . The objective is to compute,
+ibility loss. Nageli et al. [28] proposed an MPC-based framework
+                                                                                for each AAV i, a trajectory pi (t) : [0, Tp ] → R3 that solves
+using horizon planes to separate visible and invisible regions, but
+assume ellipsoidal obstacles. Lee et al. [11] employed 2-D inter-
+                                                                                                    min J (pi , xξ , Mi , {pj }j=i )                  (1)
+visibility cells to prevent occlusion, but only consider visibility at                              pi (t)
+the front-end with pure path smoothing in the back-end, leading
+to potential constraint violations. Bucker et al. [14] used discrete            where J encapsulates the visibility-aware tracking objectives
+cells with occlusion scores and a centralized greedy algorithm,                 and swarm coordination costs discussed in Section I, subject to
+but the predefined priority can result in suboptimal outcomes. Ho               safety and dynamic feasibility constraints. The formulation of J
+et al. [13] proposed a 2-D formation rotating around the target                 and the planning framework to solve this problem are the main
+using centralized dynamic programming, but the fixed formation                  contributions, detailed in Sections IV–VII.
+
+       Authorized licensed use limited to: Nan Tong University. Downloaded on December 05,2026 at 06:39:40 UTC from IEEE Xplore. Restrictions apply.
+YIN et al.: VISIBILITY-AWARE COOPERATIVE TRACKING WITH DECENTRALIZED LiDAR-BASED AERIAL SWARMS                                                                 3391
+
+
+
+
+Fig. 2. Overview of our decentralized swarm tracking system, including decentralized swarm localization, shared mapping, collaborative target estimation,
+onboard control, and motion planning modules. A hierarchical planner is designed to generate optimal trajectories for swarm tracking. All critical data is exchanged
+between swarm members via a UDP-based wireless network. The newly added or improved blocks are marked by cyan dashed curves.
+
+
+
+
+   Underpinning this planning solution is a decentralized tightly-                 markers are attached to the target, allowing us to filter out target
+integrated swarm system that provides each AAV with the                            points based on reflectivity information.
+necessary information, as illustrated in Fig. 2. Each drone                           In this work, the target is modeled as a kinematic point. The
+runs Swarm-LIO [34] for self-localization and mutual state                         target state vector x = [pT , vT ]T ∈ R6 , consisting of position
+estimation, with all shared data spatiotemporally aligned using                    and velocity, is estimated using a constant-velocity error-state
+calibrated swarm extrinsics and time offsets. The following three                  Kalman filter (ESKF). The motion model is
+types of information are exchanged among teammates:                                                                                      
+   1) planned trajectories for coordination;                                                                                 I3 Δt · I3
+                                                                                              xk+1 = Fxk + wk , F =                                 (2)
+   2) local map updates [35], [36] for collective environmental                                                              03     I3
+      perception; and
+   3) target measurements for multisource state estimation.                        where wk is the process noise. Each drone runs its own ESKF
+   More implementation details are presented in Section IX-A.                      and detects the target position independently. The measure-
+   Given the information from the system, we solve the trajectory                  ments are shared among teammates, and each drone sequentially
+generation in a hierarchical manner. The prediction module first                   fuses the measurements (ego and received) using the standard
+extrapolates future target positions from the fused target states.                 ESKF update equations. This decentralized fusion scheme en-
+An SSDF is then built at each predicted target position to model                   sures that each drone benefits from multiviewpoint observations
+3-D occlusion and enable visibility-awareness (see Section IV).                    while maintaining autonomy. The unimodal Kalman filter can-
+With the tracking objectives in J collectively formulated, we                      not represent multiple hypotheses during prolonged occlusion;
+employ a kinodynamic searcher to expand motion primitives and                      however, our system actively prevents such scenarios through
+select an optimal path (see Section VI), used for safe corridor                    visibility-aware planning and decentralized fusion, making the
+generation and back-end trajectory initialization. The trajec-                     ESKF sufficient in practice.
+tory’s spatial and temporal profiles are then optimized by the
+back-end to maximize tracking performance (see Section VII).                       C. Target Motion Prediction
+This planning process cycles periodically with a receding hori-
+                                                                                      The prediction module takes the target state from the ESKF
+zon, and the generated trajectories are executed via a model
+                                                                                   as input and generates a sequence of future positions {ξ k } via
+predictive controller [37].
+                                                                                   constant-velocity linear extrapolation: ξ k = p + v · k · δT , for
+                                                                                   0 ≤ k ≤ Np , where δT is the time step and Np is the number of
+                                                                                   prediction steps. The predicted sequence is denoted as
+B. Target State Estimation
+                                                                                                     Qtarget = {ξ k ∈ R3 | 0 ≤ k ≤ Np }                         (3)
+  The target is detected using LiDAR point clouds. Follow-
+ing [34], we employ Euclidean clustering to process the target                     and tk = k · δT denotes the timestamp of the kth predicted
+points, and the centroid of the clustered points serves as the tar-                position ξk . Note that pure linear extrapolation may result
+get position measurement. In our experiments, high-reflectivity                    in obstacle-colliding predictions. In such cases, a remedial
+
+         Authorized licensed use limited to: Nan Tong University. Downloaded on December 05,2026 at 06:39:40 UTC from IEEE Xplore. Restrictions apply.
+3392                                                                                                        IEEE TRANSACTIONS ON ROBOTICS, VOL. 42, 2026
+
+
+
+
+                                                                                      Algorithm 1: Visibility Map Update.
+                                                                                      Notation: the grid map C and cells c in C; the visibility map
+                                                                                        V discretized by latitude θi , longitude φj , and radial
+                                                                                        distance rk ; the index of closest occluded radial distance
+                                                                                        kmin [i, j] for direction (θi , φj ); The resolution Nr of the
+                                                                                        radial dimension r; An auxiliary array S of length Nr ;
+                                                                                      Ensure: the visibility map V is updated;
+                                                                                          1: Initialize: kmin ← (Nr − 1),
+                                                                                       2: for each c in C do
+                                                                                       3:      if cell c is occupied then
+                                                                                       4:         [θi , φj , rk ]S ← ToSphericalCoordinate(c);
+Fig. 3. (a) Illustration of the spherical discretization and the definition of the     5:         if kmin [i, j] > k then
+visibility map. A map cell is flagged as occluded if obstacles block the LOS.
+(b) Illustration of the monotonic property used in visibility maps. Along the          6:            kmin [i, j] ← k ;
+direction (0, φ) in the figure, an obstacle blockage is at radius rmin . Then, all     7:         end if
+grids with radii larger than rmin can be directly set as occluded.                     8:      end if
+                                                                                       9: end for
+                                                                                      10: for each direction (θi , φj ) in V do
+primitive-based method from [4], [6] is then applied, select-                         11:      h ← kmin [i, j];
+ing collision-free primitives with minimal control effort as the                      12:      setOcclusion(V, h);
+target prediction. The predicted sequence Qtarget provides target                     13:      S[h].PUSH((θi , φj ));
+information for the visibility-aware planning framework, which                        14: end for
+we detail in the subsequent sections.
+
+              IV. SPHERICAL SIGNED DISTANCE FIELD                                    occupancy map C around the target within radius rmax and record
+   We introduce a novel visibility-aware approach for target                         the smallest kmin for every direction. All grids with radial index
+tracking that utilizes the SSDFs. Traditionally applied as a                         k > kmin are directly set as occluded by setOcclusion(). The
+visibility model for spatial shading in computer graphics [18],                      auxiliary array S in Line 13 is prepared for the further updates
+[19], [20], SSDFs inherently align with visibility problems                          in Section IV-C.
+through their radial environmental representation centered at
+the focal point (the target). Lines of sight emanating from the                      B. 2-D Spherical Distance Transform
+target partition the space into visible and occluded sectors. At                        In this section, we introduce how to update a 2-D SSDF from
+a specified tracking distance (radius), the degree of occlusion                      a 2-D visibility map parameterized by θ and φ. A 2-D visibility
+can be indicated by the signed spherical distance from the                           map layer Vr is extracted from the 3-D map V by fixing the
+tracker’s position to the closest visible sector boundaries. This                    radial dimension to a specific r, describing the visibility of all
+section details our efficient SSDF updating method for real-time                     directions at radius r. Given two directions v(θ, φ) and u(θ , φ )
+visibility-aware planning.                                                           on Vr , their angular distance is given by the spherical law of
+                                                                                     cosines
+A. Visibility Map Update
+                                                                                      L{v, u} = cos-1 ( cos θ cos θ + sin θ sin θ cos |φ − φ | ). (4)
+   To construct an SSDF around the target, we first propose to
+spherically parameterize the 3-D space and update a binary                           A 2-D spherical distance field Dr is a more informative visibility
+visibility map from the occupancy data. The visibility map,                          model based on Vr , where for a queried direction v, it stores
+denoted as V, is a 3-D grid where each cell has a binary state: a                    a signed angular distance to the direction’s closest visibility
+state of 1 means it is visible, while 0 signifies its occlusion from                 boundary. According to [18], [19], [20], it is defined as
+the target. The visibility map is discretized into a spherical grid                                     ⎧
+                                                                                                        ⎨+ min L{u, v}, Vr (v) = 1
+defined by θ (polar/latitudinal angle), φ (azimuthal/longitudinal                                           Vr (u)=0
+                                                                                             Dr (v) =                                               (5)
+angle), and r (radial distance), with the target position as the                                        ⎩− min L{u, v}, Vr (v) = 0
+                                                                                                              Vr (u)=1
+grid’s origin. Here, θi , φj , and rk represent the respective indices
+of these parameters. Fig. 3(a) shows the spherical grid. LOS                         where u is a direction vector. By definition, SSDFs can quantify
+visibility has a useful property: for a given direction, visibility                  the degree of occlusion using the distance value, enabling track-
+deteriorates monotonically as the radial distance r increases.                       ers to query the minimum angular distance required to escape
+If the LOS along the direction (θ, φ) is first blocked by an                         occluded regions. Fig. 4(a) and (b) illustrates the definition, and
+obstacle located at [ θ, φ, rmin ]S , then all positions [ θ, φ, r]S                 Fig. 4(c) shows the 2-D θ−φ grid for discrete distance transform.
+with r > rmin are also occluded. Fig. 3(b) shows this property.                      Unlike 2-D ESDFs [38], [39], the non-Euclidean and asymmet-
+We use [·]S to denote the spherical coordinates. Exploiting this                     ric nature of the θ−φ grid in SSDF prevents direct application
+property, we update V by identifying the closest occluded radius                     of standard dimensionality-reduction algorithms. However, as
+kmin for each direction (θi , φj ). In Algorithm 1, we traverse the                  shown in [20], SSDFs can be correctly updated by scanning
+
+        Authorized licensed use limited to: Nan Tong University. Downloaded on December 05,2026 at 06:39:40 UTC from IEEE Xplore. Restrictions apply.
+YIN et al.: VISIBILITY-AWARE COOPERATIVE TRACKING WITH DECENTRALIZED LiDAR-BASED AERIAL SWARMS                                                           3393
+
+
+
+
+                                                                                      Algorithm 2: Latitudinal Scan.
+                                                                                      Notation: the visibility map Vr discretized by latitude θi
+                                                                                        and longitude φj ; The latitudinal resolution Nθ and the
+                                                                                        longitudinal resolution Nφ ; An auxiliary direction h;
+                                                                                      Ensure: the array g is correctly updated;
+                                                                                       1: Initialize: g ← N U LL,
+                                                                                       2: for i = 0 to Nθ − 1 do
+                                                                                       3:     for j = 0 to Nφ − 1 do
+                                                                                       4:       if Vr (θi , φj ) is visible then
+                                                                                       5:          g[i, j] ← (θi , φj );
+                                                                                       6:       else
+                                                                                       7:          g[i, j] ← g[i, j − 1];
+                                                                                       8:       end if
+                                                                                       9:     end for
+                                                                                      10:     h ← g[i, Nφ − 1];
+                                                                                      11:     for j = Nφ − 1 to 0 do
+                                                                                      12:       if L{g[i, j], (θi , φj )} < L{h, (θi , φj )} then
+Fig. 4. Illustrations of the SSDF definition. (a) On the surface of a unit sphere,
+an occluded area is shadowed by an obstacle. For two queried directions va            13:          h ← g[i, j];
+and vb , the black dashed curves on the sphere indicate the directions’ spherical     14:       end if
+signed distances (SSD) to the closest visibility boundary. (b) Top-down view          15:       g[i, j] ← h;
+of figure (a). (c) Corresponding occluded cells on the discretized 2-D θ-φ grid.
+The red dashed curves indicate the SSDF values of the queried directions va           16:     end for
+and vb on the discrete grid.                                                          17: end for
+
+
+                                                                                     where P = sin θ1 cos(φ1 − φ0 ), Q = sin θ2 cos(φ2 − φ0 ), and
+                                                                                     R = cos θ2 − cos θ1 . In Algorithm 3, the function resetAux-
+by reducing dimensions in a specific order: first latitudes, then                    iliaryArrays() clears the values in auxiliary arrays v and z
+longitudes.                                                                          and resets them for processing the subsequent longitude col-
+   We provide an overview of the algorithm in [20] for clarity,                      umn. The array B[i, j] records the final closest visibility
+which is a spherical version of [38] following a certain scan-                       boundary, and the spherical distance transform is Dr (θi , φj ) =
+ning order. By definition in (5), updating the spherical distance                    L{(θi , φj ), B[i, j]}. For further procedure details, readers can
+transform needs to find the closest visibility boundary for all the                  refer to [20], [38]. The L1 -then-L2 order arises from the spher-
+discretized directions v(θi , φj ). The process takes two phases.                    ical law of cosines (4): at a fixed latitude, the distance reduces
+In the first phase (Algorithm 2), for each latitude θi , we find                     to a 1-D function of |φ − φ | amenable to an L1 -style scan,
+each direction’s closest longitudinal visibility boundary φcls  j that               while across latitudes it exhibits the single-intersection property
+minimizes the objective L{(θi , φj ), (θi , φclsj  )}. This  is a 1-D                requiring an L2 -style scan. Reversing this order breaks the
+distance transform, which can be updated by a variant of the                         algorithm’s correctness. A complete derivation is provided in
+L1 -distance transform [38]. The array g[i, j] in Algorithm 2                        Section S-I of the Supplementary Material.1
+records the closest boundary direction (θi , φcls   j ) for each φj ,                   During target tracking, trackers should maintain LOS visi-
+initialized as NULL (infinite distance point).                                       bility to the target. In visible regions where Vr = 1, the LOS
+   After deriving φcls j in the first phase, the second phase up-                    visibility constraints are already satisfied. Thus, in practice, we
+dates the other dimension, θi , to minimize the angular distance                     can solely focus on updating the distance fields of invisible areas.
+objective in (4). To achieve this, we conduct a variant of the                       The updated spherical distances are then used to penalize the
+L2 -distance transform scanning in [38] along each longitude                         tracker’s trajectories within these occluded regions, preventing
+φj , as detailed in Algorithm 3. While the distance objective L                      visibility loss. The necessary angular clearance around the in-
+is not strictly an L2 -distance, it shares the same single intersec-                 visible area can be achieved by inflating the occluded grid when
+tion property [20], enabling the variant L2 -distance algorithm                      updating the visibility map V. Thus, under this updating rule,
+from [38] to be applied. For two candidate boundaries v1 (θ1 , φ1 )                  the definition in (5) is reformulated as
+and v2 (θ2 , φ2 ) at a given longitude φ0 , there exists a unique lati-                                   ⎧
+tude θ0 where L{v1 , v0 } = L{v2 , v0 }. This single intersection                                         ⎨0,                      Vr (v) = 1
+                                                                                               Dr (v) =                                               (7)
+latitude is computed by                                                                                   ⎩− min L{u, v}, Vr (v) = 0.
+                                                                                                              Vr (u)=1
+
+                         ⎧                                                           Using this definition, the update can be applied exclusively to the
+                         ⎪
+                         ⎪π/2,                             P =Q                      occluded areas, reducing the computation by skipping updates
+                         ⎨
+       Θ(v1 , v2 , φ0 ) = tan-1 ( P R
+                                    −Q ),                   P −Q ≥ 0
+                                                              R
+                                                                              (6)
+                         ⎪
+                         ⎪                                                            1 [Online]. Available: https://github.com/hku-mars/Swarm-Tracker/blob/
+                         ⎩ -1 R
+                          tan ( P −Q ) + π,                 P −Q < 0
+                                                              R
+                                                                                     master/documents/supplementary_materials.pdf
+
+
+         Authorized licensed use limited to: Nan Tong University. Downloaded on December 05,2026 at 06:39:40 UTC from IEEE Xplore. Restrictions apply.
+3394                                                                                                         IEEE TRANSACTIONS ON ROBOTICS, VOL. 42, 2026
+
+
+
+
+ Algorithm 3: Longitudinal Scan.
+ Notation: the visibility map Vr discretized by latitude θi
+   and longitude φj ; The latitudinal resolution Nθ and the
+   longitudinal resolution Nφ ; Two auxiliary arrays v and z;
+   The array B[i, j] recording closest visibility boundaries.
+ Ensure: the closest boundary D is correctly updated;
+  1: for j = 0 to Nφ − 1 do
+  2:     n ← 0;
+  3:     v[0] ← 0;
+  4:     z[0] ← −∞;
+  5:     z[1] ← +∞;                                                             Fig. 5. Illustration of the incremental SSDF update strategy on a 2-D visibility
+                                                                                map. The SSDF is updated layer by layer, starting from the outermost 1-D
+  6:     for i = 1 to Nθ − 1 do                                                 visibility layer at r6 to the innermost layer at r1 . Proceeding to each layer, only
+  7:       h ← Θ( g[i, j], g[ v[n], j], j);                                     the newly visible cells (in red boxes) and value-changed cells (in blue boxes)
+  8:       while h ≤ z[n] do                                                    are identified and updated to compute the SSDF. In this example, only two cells
+                                                                                in blue boxes require new value calculations throughout the update.
+  9:         n ← n − 1;
+ 10:         h ← Θ( g[i, j], g[ v[n], j], j);
+ 11:       end while
+ 12:       n ← n + 1;                                                              Drawing inspiration from incremental updates for ES-
+ 13:       v[n] ← i;                                                            DFs [40], [41], [42], [43], we instead propose an incremental
+ 14:       z[n] ← h;                                                            strategy for 3-D SSDF computation leveraging the monotonic
+ 15:       z[n + 1] ← +∞;                                                       property from Section IV-A: along each direction (θi , φj ), vis-
+ 16:     end for                                                                ibility is nonincreasing as the radial distance rk increases. So
+ 17:     n←0                                                                    when rk decreases from rmax , each inner layer contains at least
+ 18:     for i = 0 to Nθ − 1 do                                                 as many visible grids as the previous outer layer. We first update
+ 19:       while z[n + 1] < i do                                                the outermost layer Vrmax at radial index k = Nr − 1 using the
+ 20:         n←n+1                                                              two-phase algorithm. For each subsequent inner layer, we only
+ 21:       end while                                                            insert the newly visible grids into the SSDF of the previous
+ 22:       B[i, j] ← g[ v[n], j];                                               layer, avoiding a full recomputation. This process continues
+ 23:     end for                                                                sequentially until the innermost layer at k = 0 is completed.
+ 24:     resetAuxiliaryArrays();                                                Fig. 5 illustrates this incremental strategy.
+ 25: end for                                                                       We adopt the breadth-first-search (BFS)-based incremental
+                                                                                insertion from paper [40] to implement this strategy. The newly
+                                                                                visible directions at each layer have been collected in the
+for visible directions where Vr = 1. Although the spherical                     auxiliary array S from Algorithm 1, where S[k] contains all
+distance in (7) is truncated compared to the original definition                directions whose state changes from occluded to visible at the
+in (5), we still refer to the updated distance field Dr as the                  kth layer. In Algorithm 4, each newly visible direction in S[k]
+SSDF to maintain consistency with the terminology in computer                   is initialized with zero distance and its own boundary, then BFS
+graphics literature. Throughout the remainder of this article,                  propagates updates to neighboring grids by comparing distances.
+SSDF refers to this truncated formulation.                                      Two arrays, B[i, j] and D[i, j], record each grid’s closest visibil-
+                                                                                ity boundary and spherical distance. By sequentially applying
+                                                                                Algorithm 4 from the (Nr − 2)th layer to the innermost one,
+C. Incremental 3-D SSDF Update
+                                                                                the entire 3-D SSDF D(p) is completed. The accuracy of this
+   In Section IV-B, we introduced the two-phase algorithm for                   incremental approach is validated in Section VIII-E. Fig. 6
+updating the SSDF Dr of a 2-D visibility map Vr , where Vr                      shows an example of the updated SSDF.
+is a single layer extracted from the 3-D visibility map V at
+fixed radial distance r. Our next goal is to update the complete                D. SSDFs Update on Target Prediction
+SSDF D for the entire map V, enabling the trackers to query
+the 3-D visibility by D(p). D(p) is defined by the value of the                    The last subsections (Sec. IV-B and Sec. IV-C) outlined the
+corresponding 2-D SSDF layer at rp                                              procedures to update an SSDF around a target in 3-D spaces.
+                                                                                To ensure SSDF-based visibility constraints throughout the
+                           D(p) = Drp (vp )                              (8)    tracking, we update SSDFs at every future position ξ k of the
+                                                                                predicted target sequence Qtarget in (3). As the computations
+where p ∈ R3 is the queried position, rp is the radial distance                 for these Np SSDFs are independent, they are updated in
+at position p, and vp is the direction vector at p. A brute-force               parallel, keeping the overall computation efficient. To enable
+updating approach is repetitively applying the two-phase algo-                  gradient-based optimization with SSDFs, we employ the widely
+rithm to every radial layer rk , which could be computationally                 adopted the interpolation technique [40], [44] on the SSDF
+expensive when the resolution of rk is high.                                    grid and compute the gradients analytically via differentiation
+
+       Authorized licensed use limited to: Nan Tong University. Downloaded on December 05,2026 at 06:39:40 UTC from IEEE Xplore. Restrictions apply.
+YIN et al.: VISIBILITY-AWARE COOPERATIVE TRACKING WITH DECENTRALIZED LiDAR-BASED AERIAL SWARMS                                                           3395
+
+
+
+                                                                                  states, upon which the SSDF is built. The proposed SSDF con-
+                                                                                  struction has a complexity of O(Nθ Nφ + Nchange log Nchange ),
+                                                                                  where Nθ and Nφ are the angular grid resolutions and Nchange
+                                                                                  is the number of cells whose visibility states change across
+                                                                                  radial layers. Detailed analysis is provided in Section S-II of
+                                                                                  Supplementary Material.
+
+                                                                                     V. VISIBILITY-AWARE COOPERATIVE SWARM TRACKING
+                                                                                     This section introduces the cost functions modeling the
+                                                                                  swarm tracking requirements: avoiding environmental occlu-
+                                                                                  sions, maintaining tracking distance, keeping the target within
+                                                                                  the sensor’s FOV, and coordinating trackers to prevent mutual
+Fig. 6. Example of the SSDF computed for an occluded scene. (a) SSDF values       occlusion while utilizing the surrounding space. These costs are
+on the outermost spherical surface. (b) Horizontal cross-section of the updated   used in both the front-end search and back-end optimization.
+SSDF at the X−Y plane.
+                                                                                  In what follows, the ego drone (the ith in the swarm of N
+                                                                                  drones) has position p ∈ R3 , pj denotes the position of the jth
+                                                                                  teammate, and ξ ∈ R3 denotes the target position.
+ Algorithm 4: Incremental SSDF Update.
+ Notation: insertQueue as the queue for SSDF inserting; k                         A. Environmental Occlusion Cost
+   is the radial index of the current SSDF layer to update;                          This cost Jvis is introduced to preserve the target’s LOS
+   The array B[i, j] records grid (θi , φj )’s closest visibility                 visibility against static obstacle occlusions. The occlusion re-
+   boundary; The array D[i, j] records the spherical distance                     lationships in the environment w.r.t. the target are encoded by
+   transform at (θi , φj ); Arrays B and D are initialized by                     an SSDF introduced in Section IV. The environmental occlusion
+   the results of the previous (k + 1)th layer;                                   cost at position p is designed as
+ Ensure: the SSDF of the k th layer is updated;
+  1: Initialize: insertQueue ← Empty;                                                                           Jvis = −D(p).                             (9)
+  2: for each newly visible direction (θi , φj ) in S[k] do                       As stated in Section IV, D(p) returns the angular distance to the
+  3:     B[i, j] ← (θi , φj );                                                    closest visibility boundary around p if it is occluded, otherwise
+  4:     D[i, j] ← 0;                                                             D(p) returns zero. Both the front-end searching and back-end
+  5:     insertQueue.PUSH((θi , φj ));                                            optimization use this cost to impose penalties on the occluded
+  6: end for                                                                      areas, thereby preventing visibility loss. To conduct numerical
+  7: while insertQueue not empty do                                               optimization with Jvis , we derive the cost gradient as
+  8:     (θi , φj ) ← insertQueue.FRONT();
+  9:     insertQueue.POP();                                                                                 ∂Jvis /∂p = −∇D(p)                           (10)
+ 10:     for each neighbor (θm , φn ) of (θi , φj ) do
+                                                                                  where ∇D(p) is the interpolated gradient of SSDF at point p.
+ 11:        if L{B[i, j], (θm , φn )} < D[m, n] then
+ 12:           B[m, n] ← B[i, j];
+                                                                                  B. FOV Cost
+ 13:           D[m, n] ← L{B[i, j], (θm , φn )};
+ 14:           insertQueue.PUSH((θm , φn ));                                         The FOV cost ensures that the target remains within the
+ 15:        end if                                                                LiDAR’s sensing range. Transforming the target position w ξ
+ 16:     end for                                                                  from the world frame to the LiDAR frame yields
+ 17: end while                                                                                       l
+                                                                                                         ξ = bw R(bw q) (w ξ − p) − lb t                 (11)
+                                                                                  where bw q is the rotation quaternion, bw R is the corresponding
+                                                                                  rotation matrix, and lb t is the LiDAR-body translation. In our
+of the trilinear interpolation formula. Although the spherical
+                                                                                  system configuration, the rotation between the body frame and
+coordinate system is curvilinear, at sufficiently high resolutions
+                                                                                  the LiDAR frame is identity.
+this linear approximation remains accurate while maintaining
+                                                                                     The cost formulation Jfov consists of vertical and horizontal
+computational efficiency. The application of SSDF for visibility-
+                                                                                  parts. For sensors with horizontally omnidirectional but verti-
+aware planning is detailed in Section V.
+                                                                                  cally limited FOV (e.g., MID360), only the vertical FOV requires
+   Remark: Ray-tracing provides binary visibility (visible or
+                                                                                  regulation. Given l ξ = [xl , yl , zl ]T and vertical FOV θvrt , we
+occluded), whereas SSDF provides a continuous spherical dis-
+                                                                                  define an auxiliary point on the vertical FOV bisector
+tance to the visibility boundary, paralleling the relationship                                                   
+between occupancy query and ESDF in obstacle avoidance. The                                       pc = [xl , yl , x2l + yl2 · tan θctr ]          (12)
+SSDF’s differentiability enables gradient-based optimization,
+which ray-tracing cannot support. In our pipeline, the visibility                 where θctr is the angle between the vertical FOV bisector and
+map (see Section IV-A) produces ray-tracing-equivalent binary                     the horizon level. As shown in Fig. 7(c), to contain the target in
+
+         Authorized licensed use limited to: Nan Tong University. Downloaded on December 05,2026 at 06:39:40 UTC from IEEE Xplore. Restrictions apply.
+3396                                                                                                       IEEE TRANSACTIONS ON ROBOTICS, VOL. 42, 2026
+
+
+
+                                                                                   bound penalty given the LiDAR’s long sensing range. Un-
+                                                                                   like [9], [10] that rigidly align the tracker and target altitudes
+                                                                                   for FOV compliance, our 3-D formulation, combined with the
+                                                                                   explicit FOV cost (see Section V-B), allows flexible altitude
+                                                                                   adjustment.
+
+                                                                                   D. Teammate Occlusion Cost
+                                                                                      To prevent teammates from blocking each other’s LOS to the
+                                                                                   target, trackers must maintain a minimum angular clearance θc
+                                                                                   relative to the target. Let ηij = cos ∠(pi − ξ, pj − ξ) denote
+                                                                                   the cosine of the angular separation between teammate at pj
+                                                                                   and the ego drone at pi , where ∠ denotes the angle between
+                                                                                   two vectors. When ηij > cos θc , we impose an occlusion cost
+                                                                                   to repulse the tracker away from teammate j, and the total cost
+                                                                                   over all teammates is
+                                                                                                                N
+Fig. 7. (a) Overview of the Mid360 FOV. (b) Overview of the Avia FOV.
+(c) Vertical cross-section of the Mid360 FOV, with the angular bisector marked                      Jtoc =              (ηij − cos θc )3 .             (18)
+by the green arrow. To meet the FOV constraint, the angle ψvrt should be less                                j=1,j=i
+than θvrt /2. (d) Horizontal cross-section of the Avia FOV, where the angle ψhrz
+is expected to be zero to align with the target.
+                                                                                   E. Swarm Distribution Cost
+                                                                                      Beyond maintaining the minimum angular clearance θc , track-
+vertical FOV, the cost penalizes configurations where the angle                    ers should achieve uniform 3-D multidirectional target coverage.
+ψvrt between l ξ and pc exceeds θvrt /2                                            This equidistant distribution provides each tracker with maxi-
+                                                                                   mum angular space to respond to occlusions or collisions, and
+                                   θvrt       l
+                                                  ξ · pc
+                     Jfov
+                       vrt
+                           = cos        −                .                (13)     maximizes the diversity of LiDAR measurement angles for more
+                                    2         lξ      pc                           complete target point clouds. While the optimal angular spacing
+   For sensors with conic FOVs (e.g., Avia), an additional hor-                    in 2-D is simply 2π/N for N drones, the 3-D case is nontrivial.
+izontal cost should be imposed to align the drone’s heading                        In this context, we introduce a new formulation for this 3-D
+toward the target. The horizontal angle ψhrz between the target                    scenario.
+and the heading axis in Fig. 7(d) is expected to be zero. Thus,                       Inspired by the Thomson problem [45], we notice that our
+the horizontal cost can be given as                                                desired equidistant target encirclement resembles its optimal
+                                                                                   configuration. The Thomson problem determines the minimum
+                                     xl
+                    Jfov
+                      hrz
+                          =1−                .             (14)                    electrostatic potential energy configuration of N electrons on a
+                                     2
+                                    xl + yl2                                       unit sphere repelling via Coulomb force, which naturally yields
+Since l ξ depends on both position p and attitude q, Jfov is an                    our desired distancing feature. Thus, we transform the distribu-
+                                                                                   tion requirement into minimizing the swarm’s total electrostatic
+SE(3) cost. The gradients are
+                                                                                   potential energy. We adopt a logarithmic variant of the original
+                ∂Jfov   ∂ l ξ ∂Jfov ∂ l ξ                                          Thomson problem as our cost formulation, which is from the
+                      =            ,      = −bw RT                        (15)
+                 ∂p     ∂p ∂ l ξ     ∂p                                            seventh of the 18 unsolved mathematics problems proposed by
+                                               −1
+                                                                                   Steve Smale—“distribution of points on the 2-sphere”[46]. The
+                ∂Jfov         ∂ l ξ ∂Jfov                                          distribution cost for the ith drone is then designed as
+                       =                                                  (16)
+                ∂ bw q        ∂ bw q ∂ l ξ
+                                                                                                               N
+                                                                                                                                   1
+where (·)−1 denotes quaternion inversion.                                                         Jfrm =               ke log                          (19)
+                                                                                                                                pi − pj
+                                                                                                            j=1,j=i
+C. Tracking Distance Cost
+                                                                                   where ke is an energy constant. A uniform multidirectional dis-
+  Let d denote the Euclidean tracker-target distance, and dlb ,                    tribution could minimize this logarithmic potential energy objec-
+dub be the desired lower and upper bounds. The cost is                             tive. Fig. 8 illustrates the model and compares the proposed 3-D
+                   ⎧                                                               distribution with the conventional planar formation. Compared
+                   ⎪
+                   ⎪ 5 (dlb − d)3 ,   d < dlb
+                   ⎨                                                               to the 2-D square formation, the proposed distribution achieves
+           Jdis = 0,                  dlb ≤ d ≤ dub      (17)                      a 109.5◦ angle between teammate lines of sight, offering greater
+                   ⎪
+                   ⎪
+                   ⎩                                                               angular space for each tracker and increased diversity in viewing
+                     (d − dub )2 / 2, d > dub
+                                                                                   angles. This proposed cost describes the ideal distribution. How-
+where the coefficients (5 and 1/2) follow [10], enforcing a                        ever, in practical tracking, the FOV configurations in the swarm
+stronger lower bound penalty for safety and a milder upper                         may not always allow for achieving the ideal distribution, but
+
+       Authorized licensed use limited to: Nan Tong University. Downloaded on December 05,2026 at 06:39:40 UTC from IEEE Xplore. Restrictions apply.
+YIN et al.: VISIBILITY-AWARE COOPERATIVE TRACKING WITH DECENTRALIZED LiDAR-BASED AERIAL SWARMS                                                                3397
+
+
+
+
+Fig. 8. Distributions of a four-drone swarm on a sphere centered at the
+target. (a) Conventional 2-D equidistant distribution that confines all drones in
+a plane. (b) 3-D uniform encirclement distribution. Surrounding the target as a     Fig. 9. Illustration of the primitive selection mechanism in our task-oriented
+nucleus, the drones are modeled as electrons repelling each other with Coulomb’s    kinodynamic searcher. Primitives b and d are rejected by inter-AAV safety
+forces FCoul , forming an optimal tetrahedral configuration to minimize total       check and obstacle check, respectively. Primitives a and e are penalized due to
+electrostatic potential energy.                                                     inter-AAV occlusion and environmental occlusion, respectively.
+
+the planner strives to optimize the distribution cost within the
+                                                                                    The primitive expansion uses the double-integrator dynamics.
+FOV constraints.
+                                                                                    After each expansion, nodes are pruned by checking obstacle
+                                                                                    avoidance, dynamic feasibility, and intervehicle safety. For in-
+F. Other Costs                                                                      tervehicle safety, a node is considered safe if its distances to all
+   We employ safe flight corridors for obstacle avoidance, con-                     teammate positions (queried on broadcast trajectories) exceed a
+straining each trajectory within polyhedral corridors via Jobs =                    clearance rs . Fig. 9 shows examples of primitive rejection.
+Ac p − bc , where Ac and bc are from the H-representation.
+For dynamic feasibility, we limit the velocity, acceleration, and
+angular velocity amplitudes in the same form, e.g., Jdyn    vel
+                                                                =                   B. Cost Functions
+     2    2
+ v − vmax . For intervehicle collision avoidance, each pair of                         After the expansion and rejection process, every remaining
+drones maintains a distance clearance rs via the reciprocal cost                    node xk is assigned a cost gk as a coarse assessment of its track-
+                                                                                    ing quality with target ξ k . We evaluate the performance of each
+             Jswm
+               j
+                  = max{rs2 − E1/2 (pi − pj ) 2 , 0}                       (20)
+                                                                                    node in terms of obstacle occlusion Jvis , tracking distance Jdis ,
+where E = diag(1, 1, 1/ce ) with ce > 1 defines an ellipsoidal                      teammate occlusion Jtoc , and swarm distribution Jfrm . Existing
+metric [9] enforcing larger vertical clearance to mitigate down-                    works [10], [13] penalize occlusion using voxel occupancy along
+wash. The total cost Jswm is summed over all teammates.                             the LOS, which is not a proper measure of occlusion severity.
+                                                                                    The severity should be characterized by the difficulty of escaping
+                    VI. KINODYNAMIC SEARCHING                                       the invisible area, captured by the angular distance to the closest
+                                                                                    visibility boundary in SSDFs. We, thus, use Jvis to penalize
+   Our kinodynamic front-end generates a reference path by ex-                      occlusion. Synthesizing all the terms, we have the node cost gk
+panding motion primitives in a discretized control space. Unlike                    as
+traditional hybrid A* searchers [44], [47], [48] that prioritize
+minimizing control effort along the path, our method scores each
+primitive based on the tracking performance metrics defined                                            gn = [Jvis , Jdis , Jtoc , Jfrm ] · w                 (21)
+in the previous section, ensuring high consistency between the
+front-end and the overall task objectives. Readers unfamiliar                       where w is the weight vector. The searching terminates when one
+with primitive-based motion planning are referred to [10], [44],                    primitive reaches the target prediction horizon Tp , determining
+[47], [48] for a comprehensive background.                                          the final path. We utilize the remaining expansion time hn =
+                                                                                    Tp − tk as a heuristic to speed up the searching process.
+A. Primitive Expansion and Rejection
+   The state x ∈ R6 of the tracker drone includes its position                      C. Flight Corridor Generation
+p = [px , py , pz ]T and velocity v = [vx , vy , vz ]T . Acceleration
+                                                                                       After finding the minimum-cost path, an efficient method
+is used as the control input for each dimension, and the input
+                                                                                    in [49] is applied to generate a safe flight corridor of connected
+space is discretized as ud = {−amax , 0, amax }, where amax is the
+                                                                                    polyhedra along the path, each polyhedron is denoted as
+acceleration limit. This results in 33 = 27 possible control inputs
+ud ∈ R3 per expansion. In the front-end, motion primitives for
+the tracker drone are expanded directly using the prediction                                             P = {x ∈ R3 | Ac x ≤ bc }.                          (22)
+interval δT of Qtarget in (3), ensuring that the timestamp tk of
+each new node xk aligns with the stamp of target prediction ξ k .                   The corridors will be used as the safe constraints.
+
+         Authorized licensed use limited to: Nan Tong University. Downloaded on December 05,2026 at 06:39:40 UTC from IEEE Xplore. Restrictions apply.
+3398                                                                                                       IEEE TRANSACTIONS ON ROBOTICS, VOL. 42, 2026
+
+
+
+       VII. SPATIOTEMPORAL TRAJECTORY OPTIMIZATION                              where tj = (j/κi )Ti is the relative time on the ith piece and ω̄j
+                                                                                follows the trapezoidal rule. The continuous penalties include
+A. Trajectory Optimization Problem Formulation
+                                                                                obstacle avoidance Jobs , dynamic feasibility Jdyn , and swarm
+   In this work, we adopt the MINCO trajectory represen-                        reciprocal clearance Jswm
+tation [50], a minimum control effort polynomial trajectory
+class, for spatiotemporal trajectory optimization. An M -piece                                       JG = λG [Jobs , Jdyn , Jswm ]T                    (25)
+trajectory p(t) is compactly parameterized by intermediate                      where λG is the penalty weight vector. Among these, Jobs
+waypoints  = ( 1 , . . . , M −1 ) ∈ Rm(M −1) and time alloca-                  and Jdyn depend solely on the ego drone’s states, with gra-
+tion T = (T1 , . . . , TM )T ∈ RM >0 , with total duration TΣ =                 dients following the chain rule on MINCO [50]. The swarm
+   M
+   i=1 Ti . Here, p(t) denotes the time-parameterized trajectory
+                                                                                                        φ
+                                                                                clearance constraint Jswm  (pi (tj ), pφ (τ )) additionally involves
+for the positional state. The polynomial coefficients c are deter-              teammate positions pφ (τ ) queried at the absolute timestamp
+mined by the mapping c = C(, T) from MINCO [50]. While                         τ = i−1l=1 Tl + (j/κi )Ti , which introduces extra gradient de-
+the cost function is naturally defined over c, this mapping enables             pendence on the preceding piece durations Tl through the
+cost optimization over the compact parameters (, T), with                      absolute-to-relative time mapping.
+gradients computed via chain rule.
+   The MINCO-based trajectory optimization minimizes control                    C. Discrete Absolute-Time Penalty
+effort while satisfying tracking constraints. Using the penalty
+method, the problem is formulated as                                               The discrete penalty JD assesses tracking-related constraints
+                                                                                at absolute timestamps tk aligned with predictions
+              TΣ                          TΣ
+                      (s)     2                                                                                  Np
+       min          p (t)          dt +          JG dt +         JH    (23)
+       ,T                                                                                              JD =           δT · JH (tk )                   (26)
+             0                         0               t∈T
+                      JE                                                                                         k=1
+
+                                                                                where δT and Np are the prediction interval and horizon. JH
+where JE is the control effort objective, JG penalizes con-                     includes all tracking constraints from Sections V-A–V-E
+straints that must hold continuously over the entire trajectory
+(e.g., obstacle avoidance, dynamic feasibility, interagent colli-                              JH = λH [Jvis , Jfov , Jdis , Jtoc , Jfrm ]T .          (27)
+sion avoidance), and JH penalizes tracking-related constraints                  The single-AAV tracking constraints Jvis , Jfov , and Jdis depend
+enforced at the target’s predicted timestamps T (e.g., visibility,              on the ego state only. Assume that tk is located on the ith
+FOV alignment, swarm distribution).                                             piece of the trajectory, then the corresponding relative time tr
+   The total duration TΣ is fixed to the prediction horizon Tp via              of tk on the ith piece becomes tr = tk − i−1    l=1 Tl , where Tl
+variable substitution (see Section VII-D), aligning the terminal                denotes the preceding piece duration. The formulation of t here
+state with the target’s last predicted position. Unlike typical                 brings in gradient dependence on all Tl with 1 ≤ l ≤ i. For the
+hierarchical tracking planners that fix the terminal position to                swarm constraints Jtoc and Jfrm , both the ego and teammate
+the front-end path, we treat the terminal states (except velocity)              trajectories are queried at the same fixed absolute time tk , so
+as optimization variables, with tracking constraints applied via                the teammate positions remain constant throughout optimization
+JH at t = TΣ . In this work, we adopt TMINCO
+                                           s=4
+                                                  trajectories (i.e.,           and introduce no extra gradient terms.
+7-degree polynomials) to represent the drone position. For cases
+requiring yaw planning, such as the Avia tracker, a TMINCO    s=2
+                                                                                D. Temporal Constraint Elimination
+trajectory (i.e., a 3-degree polynomial) is used to represent
+the drone’s yaw angle. The position and yaw trajectories are                       We eliminate the fixed-duration equality constraint by substi-
+jointly optimized upon the cost objectives in (23). The positional              tuting ι = (ι1 , . . . , ιM ) ∈ RM for the time allocation [50]
+trajectories are initialized using the path obtained from the                                                                            M −1
+front-end kinodynamic searching, the yaw angles are initially set                                        eι i
+                                                                                          Ti =            M −1 ιj
+                                                                                                                    Tp , TM = Tp −              Tj .   (28)
+to head toward the target positions, and the initial piece duration                              1+       j=1 e                           j=1
+Ti = Tp /M .
+                                                                                With ι, the constraint TΣ = Tp is satisfied by default. Since Tp
+                                                                                is constant, the terminal penalty JH at t = TΣ has no temporal
+B. Continuous Relative-Time Penalty                                             dependence, so its temporal gradients at TΣ vanish.
+   Denote the continuous penalty as JC . The continuous penalty                    Remark: Our planner employs a penalty method with dis-
+JC enforces constraints evaluated along the entire trajectory.                  cretized front-end, which is suboptimal compared to global
+Using constraint transcription [51], penalties are numerically                  optimization approaches. This prioritizes real-time performance
+integrated by sampling each trajectory piece with the trapezoidal               for onboard replanning on resource-constrained platforms.
+rule
+                                                                                               VIII. SIMULATION AND BENCHMARK
+                              M           κ
+                                    Ti i
+                     JC =                  ω̄j JG (tj )                (24)       In this section, we conduct extensive comparative studies to
+                               i
+                                    κi j=0                                      validate the performance of our swarm tracking planner. All
+
+
+       Authorized licensed use limited to: Nan Tong University. Downloaded on December 05,2026 at 06:39:40 UTC from IEEE Xplore. Restrictions apply.
+YIN et al.: VISIBILITY-AWARE COOPERATIVE TRACKING WITH DECENTRALIZED LiDAR-BASED AERIAL SWARMS                                                            3399
+
+
+
+
+                                                                                  Fig. 11. Histograms of swarm-wide cumulative target loss duration with
+                                                                                  breakdowns by failure types (target velocity = 2.5 m/s). Left: Histograms for
+                                                                                  the Forest map; Right: Histograms for the Walls map.
+
+
+                                                                                     The results are summarized in Table I to state the significance
+Fig. 10. (a) Forest map used in the general benchmark. (b) Walls map.             of bold values in table I. Our method outperforms other works
+(c) Illustration of the tracker drone with a regular upward-facing Mid360 LiDAR
+unit. (d) Illustration of the tracker drone with an inverted downward-facing      in terms of ϑavg , ϑwst , and γvis in all cases with satisfactory
+Mid360 LiDAR unit.                                                                distances davg . Notably, Zhou’s and Ho’s methods occasion-
+                                                                                  ally yield zero swarm visibility in worst-case scenarios, which
+simulations in this section are run on an Intel Core i9-12900 K                   could be fatal in real-world tracking applications. Significant
+CPU with an NVIDIA GeForce RTX 3070Ti GPU.                                        performance degradation is observed in the three benchmarked
+                                                                                  planners when the target speed increases from 1.0 to 2.5 m/s.
+A. General Benchmark of Swarm Tracking Planners                                   Fig. 11 presents the cumulative target loss duration across all
+                                                                                  swarm trackers in the high-speed scenarios, along with its break-
+   To demonstrate the advantages of our method, benchmark                         down by specific failure reasons. The results in Table I also
+comparisons are conducted against other cutting-edge swarm                        indicate worse tracking performance in the Walls environment
+tracking works. The proposed planner is compared with Zhou’s                      compared to the Forest map, attributed to challenges, such as
+work [9], Ho’s work [13], and Yin’s work [10]. Zhou et al. [9]                    difficult occlusion recovery from wall-shaped structures, in-
+is included as a representative visibility-unaware baseline to                    creased vertical obstacle complexity, and greater target velocity
+demonstrate the importance of visibility-aware planning, as it                    fluctuations in the scenario. Importantly, our planner maintains
+utilizes a predefined constant leader–follower formation with-                    near-complete swarm visibility (> 99%) across all test con-
+out considering target visibility. Ho’s planner [13] and Yin’s                    ditions, demonstrating its adaptability to the tested cluttered
+planner [10] actively consider the target visibility. Ho et al. [13]              environments, varied FOV configurations, and different target
+used a centralized dynamic programming to search the                              velocities.
+occlusion-free formation configuration for the swarm. Yin
+et al. [10] build the planar visible sectors to avoid environmental
+                                                                                  B. Case Study of Swarm Tracking Planners
+occlusion. Planners are fine-tuned to their best performance.
+   To compare the planners fairly, we simulate four swarms, each                     This section presents a case study comparing the methods.
+with four trackers, chasing an identical target drone. Each swarm                 We establish a test map with diverse obstacle conditions (sparse
+runs one benchmarked planner on two dense random maps:                            clutter, dense clutter, vertical structures, and narrow passages).
+Forest [see Fig. 10(a)] and Walls [see Fig. 10(b)]. Two target                    A four-drone swarm with upward-facing LiDARs tracks the
+velocity modes are tested: slow (1.0 m/s) and fast (2.5 m/s).                     target through the environment. Fig. 12 illustrates the map and
+We also design two swarm configurations with different FOV                        tracking behaviors, with green arrows indicating visible LOS
+settings: group A uses four upward-facing Mid360 LiDARs                           and red arrows indicating visibility loss.
+[see Fig. 10(c)], while group B uses two upward-facing and two                       In the sparse area, the Zhou’s method loses visibility due to its
+downward-facing Mid360 LiDARs [see Fig. 10(d)]. Testing is                        simple constant leader–follower formation strategy, while other
+limited to horizontally omnidirectional FOVs due to the lack of                   methods can avoid occlusion by adjusting the swarm. In the
+yaw planning in other benchmarked planners.                                       dense area, only our method maintains full visibility. The Ho’s
+   The tracking performance is evaluated over four metrics                        method loses visibility as it cannot find occlusion-free rotation
+from [10]. A tracker is considered losing the target if the LOS is                angles for its rigid square formation under dense clutter, and
+blocked by obstacles or teammates, the target exits the FOV, or                   Yin’s 2-D costs lack sufficient flexibility. For vertical obstacles,
+the tracking distance becomes too close. The swarm visibility                     Yin’s planner cannot timely avoid Z-axis occlusion since its
+ϑ(t) counts the number of trackers not losing the target at time t.               visible sectors only consider 2-D visibility at a fixed height. Our
+                                                         T
+Based on this, we define: average visibility ϑavg = T1b 0 b ϑ(t)dt                SSDF framework encodes visibility in full 3-D space, enabling
+over the task duration Tb , worst-case visibility ϑwrst as the mini-              prompt LOS adjustment against 3-D occlusion. In narrow pas-
+mum ϑ(t) over the task, full-visibility ratio γvis as the fraction of             sages, the other planners degrade due to the maneuverability
+time when all trackers observe the target, and average tracking                   limitations of 2-D motion constraints, whereas our method can
+distance davg averaged in the same manner as ϑavg . Each test case                coordinate the swarm at different heights, exploiting vertical
+undergoes four independent trials, and the trial with the highest                 space for full-visibility tracking with FOV compliance even in
+ϑavg is selected as the benchmark.                                                confined scenes.
+         Authorized licensed use limited to: Nan Tong University. Downloaded on December 05,2026 at 06:39:40 UTC from IEEE Xplore. Restrictions apply.
+3400                                                                                                            IEEE TRANSACTIONS ON ROBOTICS, VOL. 42, 2026
+
+
+
+                                                                         TABLE I
+                                                   VISIBILITY-AWARE SWARM TRACKING BENCHMARK RESULTS
+
+
+
+
+Fig. 12. Tracking performance in the case study. Top: The orange trajectory is executed by the target. Four areas, 1 – 4 , are highlighted, featuring Sparse clutter,
+dense clutter, vertical structures, and narrow passages. Rows 1 – 4 : Snapshots of swarm tracking in areas 1 – 4 . (a)–(c) Swarm behavior of the proposed method.
+Benchmark results are shown in (d)–(f). The LiDAR FOVs’ vertical cross-sections are depicted as gray sectors.
+
+
+C. Ablation Study                                                                   metric with the voxel-occupancy-based metric. Our full pro-
+   We conduct ablation studies to validate the proposed modules                     posed planner and Yin et al. [10] (the best-performing com-
+and costs. The w/o KinoSearch variant replaces the kinodynamic                      pared method) serve as the baseline. All variants are tested in
+                                                                                    random Forest maps with five tree density levels from sparse
+front-end with a vanilla A* searcher from [6]. The w/o Visibility
+variant removes all SSDF-based occlusion costs, and the w/o                         (1/32 tree/m2 ) to dense (1/9 tree/m2 ). Each cylindrical tree has
+                                                                                    a height of 4 m and a diameter of 1 m, and the drone collision
+Formation variant removes the 3-D swarm distribution costs.
+                                                                                    radius is set to 0.3 m. Five trackers with upward-facing Mid360
+The w/ voxel-occ variant replaces the SSDF-based occlusion
+                                                                                    LiDARs pursue a target moving up to 1.4 m/s.
+        Authorized licensed use limited to: Nan Tong University. Downloaded on December 05,2026 at 06:39:40 UTC from IEEE Xplore. Restrictions apply.
+YIN et al.: VISIBILITY-AWARE COOPERATIVE TRACKING WITH DECENTRALIZED LiDAR-BASED AERIAL SWARMS                                                                     3401
+
+
+
+
+Fig. 13. Ablation study results. Top-left: The average visibility (ϑavg ) profiles
+across all variants. Top-right: The full visibility ratio (γvis ) profiles across all
+variants. Bottom: The target loss duration histograms recording the test cases in
+the densest map (1/9 tree/m2 ).
+
+
+   The ablation results are shown in Fig. 13, which also de-                            Fig. 14. Results of the swarm size study. (a) and (b) Top-down and side
+picts the visibility loss duration in the densest map. The A*                           views of the proposed 8-drone tracking behavior, highlighting adaptive occlusion
+searching in the variant w/o KinoSearch merely minimizes                                avoidance with a 3-D polyhedral swarm distribution. (c) and (d) Top-down and
+                                                                                        side views of the baseline tracking behavior, showing the failure to sustain
+the path distance while disregarding other task requirements,                           full swarm visibility. (e) Full-visibility time ratio as the swarm scales up.
+thereby rendering low-performance path topologies that over-                            (f) Computation time per replanning cycle as the swarm scales up.
+burden the back-end optimizer. Without the information from
+SSDFs, the variant w/o Visibility becomes highly vulnerable
+to occlusions. The variant w/ voxel-occ suffers from occlusion
+due to the metric limitation. While the variant w/o Forma-
+tion leverages the kinodynamic searcher and SSDFs to reduce
+obstacle occlusions, the lack of swarm distribution guidance
+makes trackers prone to clustering behind the target in highly
+constrained scenes, inducing the risks of mutual occlusion. In
+contrast, the Proposed employs the distribution costs in both
+front-end and back-end to effectively mitigate the intervehi-
+cle interference, hence greatly enhancing the swarm visibility                          Fig. 15. Top-down views of the test scenes used in the SSDF updating study,
+in dense areas. Through component ablation, we validate the                             along with cross-sections of the updated SSDFs at a height of zero.
+contribution of the proposed modules and costs in ensuring the
+                                                                                        a 3-D polyhedral formation where downward-facing drones
+framework’s overall performance. Using the same test settings,
+                                                                                        establish the upper facet and upward-facing drones form the
+we further evaluate the tracking performance with limited-FOV
+                                                                                        lower facet. This distribution fully leverages the free space for
+Avia LiDARs. The results are provided in Section S-IV of the
+                                                                                        occlusion-averse maneuvering. Conversely, the Yin’s method
+Supplementary Material.
+                                                                                        exhibits inefficient spatial utilization and visibility degradation
+                                                                                        as the swarm scales up, due to its 2-D motion constraints
+D. Study on Swarm Size                                                                  and lack of FOV modeling. Both methods maintain <16 ms
+   In this section, we conduct a scalability analysis of the pro-                       replanning time [see Fig. 14(f)] thanks to the decentralized
+posed planner, investigating the impact of increasing swarm                             architectures, with ours 4–5 ms slower due to the SE(3)back-
+size on both tracking performance and computational overhead.                           end optimization. As the swarm size grows from 2 to 10, our
+Yin’s work serves as the baseline. Five swarms of 2 to 10                               γvis degrades by only −0.97% per drone, versus −9.44% per
+drones are simulated, with half equipped with upward Mid360                             drone for the Yin’s method, demonstrating nearly 10× better
+LiDARs and half with downward ones. Fig. 14(a)–(d) visualizes                           scalability.
+the tracking behaviors of the eight-drone swarm, while (e)
+and (f) record the full-visibility ratio and average replanning                         E. Study on SSDF Updating Method
+time. As depicted in Fig. 14(a) and (b), with the proposed                                 We compare the performance of our incremental SSDF
+FOV costs and spatial distribution costs, our planner can co-                           update strategy (see Section IV-C) against the brute-force
+ordinate the swarm to exploit vertical airspace while ensuring                          traversal approach. The brute-force traversal method iterates
+strict FOV compliance. The drones adaptively configure into                             along the radial dimension in spherical coordinates (θ−φ−r),
+         Authorized licensed use limited to: Nan Tong University. Downloaded on December 05,2026 at 06:39:40 UTC from IEEE Xplore. Restrictions apply.
+3402                                                                                                          IEEE TRANSACTIONS ON ROBOTICS, VOL. 42, 2026
+
+
+
+
+Fig. 16. Four drones cooperatively track a flying target drone (up to 3 m/s) in a forest. (a) Pink curve depicts the target route from Point 1 to Point 2, and the
+blue curve shows the return route. Four keyframes from b to e are selected for further illustration. (b)–(e) Each keyframe includes a snapshot with a 360◦ camera
+image (top) and an RViz visualization (bottom). Two tree obstacles, labeled Tree1 and Tree2, along with their corresponding SSDFs, are highlighted to demonstrate
+occlusion avoidance. The heterogeneous drone FOVs are also visualized to illustrate the FOV compliance.
+
+
+                              TABLE II                                                                          TABLE III
+                    SSDF UPDATE BENCHMARK RESULTS                                               COST WEIGHTING ABLATION RESULTS (ϑAVG / γVIS )
+
+
+
+
+repetitively applying the 2-D SSDF updating process [20] F. Cost Weighting Ablation
+to each θ−φ layer at every radial discretization r. As in-                         The planner involves multiple cost terms combined through
+troduced in Section IV-C, our incremental method strategi- weight vectors λH and λG in Section VII, following a hierar-
+cally leverages the monotonic properties of occlusion across chical priority: safety and feasibility constraints (Jobs , Jdyn ,
+adjacent 2-D SSDF layers to reduce the overall update Jswm , Jdis ) have the highest weights; visibility constraints (Jvis ,
+operations.                                                                      Jfov , Jtoc ) have moderate weights; and the formation constraint
+   We construct three scenes with increasing obstacle density, (Jfrm ) has the lowest weight. To assess weight sensitivity, we
+parameterizing the SSDF with a 5 m radial boundary, 0.1 m ra- scale three key tracking cost terms (Jfov , Jvis , Jfrm ) by factors
+dial resolution, and 0.1 rad angular resolution. Fig. 15 shows the of ×0.01, ×0.1, ×0.5, and ×2 relative to the de-
+scenes and SSDF cross-sections. The brute-force method [20] fault (×1), tested in the 1/14 tree/m2 scene from Sec-
+provides ground truth values. As shown in Table II, the pro- tion VIII-C. The default achieves ϑavg = 4.97 and γvis =
+posed method achieves significantly faster update time (<4 ms 97.6%. As shown in Table III, reducing the weights be-
+versus >12 ms) with negligible cumulative error, confirming the low the default leads to degradation, while increasing them
+efficiency and accuracy of the incremental strategy for real-time yields marginal improvements, indicating a well-balanced
+replanning.                                                                      default.
+       Authorized licensed use limited to: Nan Tong University. Downloaded on December 05,2026 at 06:39:40 UTC from IEEE Xplore. Restrictions apply.
+YIN et al.: VISIBILITY-AWARE COOPERATIVE TRACKING WITH DECENTRALIZED LiDAR-BASED AERIAL SWARMS                                                                  3403
+
+
+
+
+Fig. 17. Four drones cooperatively track a human runner as the target. (a) White curve depicts the runner’s route. Three keyframes along the path are highlighted
+by the adjacent image snapshots, and two spots, labeled b and c, are marked for detailed illustration in (b) and (c). (b) Composite image captures the swarm flexibly
+compressing its tracking distribution as the target runs through a gate at spot b. (c) Series of 360◦ camera snapshots shows the swarm rotating the distribution to
+prevent occlusion as the target walks through the pillar obstacles at spot c.
+
+
+                  IX. REAL WORLD EXPERIMENTS                                        15 Hz, with planned trajectories immediately shared for coor-
+                                                                                    dination. All modules run onboard in real time. The video link2
+A. System Setup and Implementation Details
+                                                                                    shows the real-world experiments.
+   We integrate the proposed framework with a decentral-
+ized LiDAR-based aerial swarm system. The swarm system                              B. Swarm Tracking in Dense Forest
+is composed of autonomous drones with heterogeneous Li-
+DAR configurations, including upward-facing Mid360 LiDAR,                              To validate the real-world performance of our method, we
+downward-facing Mid360 LiDAR, and Avia LiDAR. Each drone                            test the tracking system in an unknown dense forest. A het-
+is equipped with a PixHawk flight controller and an onboard                         erogeneous LiDAR-based swarm (one upward-facing Mid360,
+computer, the Intel NUC with an i7-12700 CPU. The entire                            one downward-facing Mid360, and two Avia LiDARs) is de-
+swarm is localized using a decentralized swarm LiDAR-inertial                       ployed. The swarm tracks a manually triggered target drone
+odometry (Swarm-LIO) [34], which provides 100 Hz state esti-                        flying through the forest with a velocity up to 3 m/s. The
+mation and 25 Hz point clouds for each tracker. All drones are                      prediction horizon of the target motion is 1.8 s. The target
+controlled by an on-manifold MPC [37]. The drones communi-                          flies from Point 1 to Point 2 in Fig. 16(a) and returns via a
+cate via a user datagram protocol (UDP) wireless network. The                       distinct route. Throughout the flight, our decentralized swarm
+targets are passive, exchanging no information with the trackers.                   performs visibility-aware tracking without collisions or occlu-
+Target measurement and state estimation follow Section III-B,                       sions, recorded by an Insta360 camera on the target drone. Four
+with high-reflectivity markers attached to the targets for detec-                   snapshots [see Fig. 16(b)–(e)] illustrate how the trackers adjust
+tion. Target observations are shared among teammates via UDP                        the swarm distribution to avoid LOS blockages by Tree1 and
+for decentralized fusion. ROG-Map [35] is used for occupancy                        Tree2, leveraging the SSDFs for occlusion avoidance. Driven by
+grid mapping. For limited-FOV sensors (e.g., Avia LiDARs),                          the joint costs, the swarm self-organizes into a tetrahedral distri-
+we employ a bandwidth-efficient map synchronization frame-                          bution while ensuring FOV compliance. Table IV summarizes
+work [36] that encodes newly updated voxels into compressed                         the average onboard computation time for each stage: SSDF
+chunks shared via UDP. Receivers spatiotemporally align and                         update (tSSDF ), front-end searching (tsearch ), corridor generation
+merge the data into their local maps, allowing Avia-equipped                        (tSFC ), and back-end optimization (toptimize ). Drones with Avia
+drones to maintain environmental awareness beyond their native
+FOV while orienting sensors toward the target. Our planner
+solves SE(3) trajectory optimization using LBFGS-lite [50] at                         2 [Online]. Available: https://www.youtube.com/watch?v=lTPE_JnsTPI
+
+
+         Authorized licensed use limited to: Nan Tong University. Downloaded on December 05,2026 at 06:39:40 UTC from IEEE Xplore. Restrictions apply.
+3404                                                                                                              IEEE TRANSACTIONS ON ROBOTICS, VOL. 42, 2026
+
+
+
+
+Fig. 18. Swarm tracking experiment with dynamic joining and leaving. (a) White curve shows the target drone’s route. Four areas, labeled as P1 to P4 , are
+marked for further illustration in the following subfigures. (b)–(e) As the target enters area P1 , the swarm of AAV1-3 detects the target, starts cooperative tracking,
+and forms a regular triangle distribution. (f)–(i) In P2 , AAV4 detects the target and initially performs solo tracking in (f) and (g). After the online calibration is
+complete in (h), AAV4 joins the swarm and then forms a tetrahedron encirclement with its teammates. (j) and (k) In P3 , the swarm reconfigures the distribution
+from a tetrahedron to a regular triangle after AAV2 drops out. (l) and (m) in P4 , the swarm transitions to collinear encirclement after AAV3 leaves.
+                            TABLE IV                                                 the scenario and target route. Fig. 17(b) is a composite image
+          AVERAGE ONBOARD COMPUTATION TIME (MILLISECONDS)
+                                                                                     recording the swarm motion when the target runs through a gate.
+                                                                                     To preserve target visibility, the trackers flexibly compress the
+                                                                                     swarm distribution to traverse the constrained gateway and then
+                                                                                     elastically resume the tetrahedron tracking formation in open
+                                                                                     space, demonstrating swarm adaptability. Fig. 17(c) presents
+                                                                                     Insta360 snapshots when the target walks through pillar obsta-
+                                                                                     cles. Driven by SSDFs, the swarm rotates the distribution to
+LiDARs exhibit longer runtime due to the joint yaw trajectory                        avoid occlusions. Full visibility throughout walking and run-
+optimization.                                                                        ning phases confirms the system’s reactive adaptation to target
+                                                                                     velocity changes.
+C. Cooperative Human Runner Tracking                                                 D. Swarm Tracking With Dynamic Joining and Leaving
+  To further validate our method’s practicality, we deploy the                          To demonstrate dynamic swarm reconfigurability, we conduct
+swarm system to track a human runner. The runner transitions                         an experiment where teammates join and leave during live
+between walking (∼ 1 m/s) and running (∼ 2.5 m/s). The swarm                         target tracking. A quadrotor marked by high-reflectivity tapes
+uses the same LiDAR setup as Section IX-B. The runner wears a                        serves as the target, pursued by four drones (AAV1-4) with
+high-reflectivity vest for fast LiDAR detection. Fig. 17(a) shows                    heterogeneous LiDARs: AAV1 and AAV4 (upward Mid360),
+        Authorized licensed use limited to: Nan Tong University. Downloaded on December 05,2026 at 06:39:40 UTC from IEEE Xplore. Restrictions apply.
+YIN et al.: VISIBILITY-AWARE COOPERATIVE TRACKING WITH DECENTRALIZED LiDAR-BASED AERIAL SWARMS                                                               3405
+
+
+
+                           TABLE V                                             can become inaccurate under aggressive maneuvers, and the
+          AVERAGE PER-DRONE COMMUNICATION BANDWIDTH
+                                                                               unimodal Kalman filter cannot represent multiple hypotheses
+                                                                               during prolonged occlusion. Communication losses may affect
+                                                                               swarm coordination. In addition, while the planning framework
+                                                                               is sensor-agnostic, the current LiDAR-based implementation
+                                                                               relies on high-reflectivity markers for target detection. Future
+                                                                               work will explore learning-based target motion prediction for
+                                                                               aggressive maneuvers, formal verification for stronger constraint
+                                                                               guarantees, robust communication protocols for larger swarm
+                                                                               scales, nonadditive visibility-weighted swarm distribution for-
+                                                                               mulations that unify occlusion avoidance and spatial coordina-
+                                                                               tion, uncertainty-aware planning that incorporates target esti-
+AAV2 (downward Mid360), and AAV3 (Avia). Fig. 18 records
+                                                                               mation covariance, and adaptation to vision-based sensing with
+the tracking mission.
+                                                                               pyramidal camera frustums.
+   AAV1-3 complete swarm initialization [34] in area P1 to form
+a three-drone swarm, while AAV4 starts as an isolated agent in
+area P2 . When the target enters P1 , AAV1 first detects it and
+immediately shares its measurements with AAV2 and AAV3
+via UDP, enabling coordinated tracking despite their FOV lim-                                                      REFERENCES
+itations [see Fig. 18(b) and (c)]. Driven by the distribution cost,             [1] B. F. Jeon and H. J. Kim, “Online trajectory generation of a MAV for
+the three drones form a triangular encirclement [see Fig. 18(d)                     chasing a moving target in 3D dense environments,” in Proc. IEEE/RSJ
+                                                                                    Int. Conf. Intell. Robots Syst., 2019, pp. 1115–1121.
+and (e)]. As the target enters P2 , AAV4 detects it and begins solo             [2] B. Jeon, Y. Lee, and H. J. Kim, “Integrated motion planner for real-time
+tracking, treating other drones as dynamic obstacles since its                      aerial videography with a drone in a dense environment,” in Proc. IEEE
+extrinsic transformations are not yet calibrated with the swarm                     Int. Conf. Robot. Autom., 2020, pp. 1243–1249.
+                                                                                [3] Q. Wang, Y. Gao, J. Ji, C. Xu, and F. Gao, “Visibility-aware trajectory
+[see Fig. 18(g)]. Once the Swarm-LIO module completes online                        optimization with application to aerial tracking,” in Proc. IEEE/RSJ Int.
+initialization, AAV4 joins the swarm and the four drones form                       Conf. Intell. Robots Syst., 2021, pp. 5249–5256.
+a tetrahedron distribution [see Fig. 18(h) and (i)]. In area P3 ,               [4] Y. Gao et al., “Adaptive tracking and perching for quadrotor in dynamic
+                                                                                    scenarios,” IEEE Trans. Robot., vol. 40, pp. 499–519, 2024.
+AAV2 is deliberately terminated to emulate agent failure. The                   [5] Y. Lin, Y. Liu, D. Wang, and H. Lu, “Eva-tracker: ESDF-update-free,
+system adaptively reconfigures into a triangle formation [see                       visibility-aware planning with target reacquisition for robust aerial track-
+Fig. 18(j) and (k)]. In area P4 , AAV3 is further dropped, and                      ing,” 2026, arXiv:2602.12549.
+                                                                                [6] J. Ji, N. Pan, C. Xu, and F. Gao, “Elastic Tracker: A spatio-temporal
+the remaining two trackers form a collinear encirclement [see                       trajectory planner for flexible aerial tracking,” in Proc. Int. Conf. Robot.
+Fig. 18(l) and (m)]. In the experiment, our swarm maintains unin-                   Autom., 2022, pp. 47–53.
+terrupted target tracking during dynamic membership changes,                    [7] M. Zhou et al., “Control strategies for pursuit-evasion under occlusion
+                                                                                    using visibility and safety barrier functions,” in Proc. IEEE Int. Conf.
+demonstrating the system’s decentralized swarm reconfigurabil-                      Robot. Autom., 2025, pp. 12863–12869.
+ity. The inherent scalability of the proposed swarm tracking costs              [8] Q. Ren et al., “Intention-aware planner for robust and safe aerial tracking,”
+enables automatic adaptation to swarm-size variations without                       in Proc. IEEE/RSJ Int. Conf. Intell. Robots Syst., 2024, pp. 8153–8160.
+                                                                                [9] X. Zhou et al., “Swarm of micro flying robots in the wild,” Sci. Robot.,
+any hardcoded rules. The dropouts further verify the system’s                       vol. 7, no. 66, 2022, Art. no. eabm5954.
+robustness and fault tolerance.                                                [10] L. Yin, F. Zhu, Y. Ren, F. Kong, and F. Zhang, “Decentralized swarm
+                                                                                    trajectory generation for LiDAR-based aerial tracking in cluttered en-
+                                                                                    vironments,” in Proc. IEEE/RSJ Int. Conf. Intell. Robots Syst., 2023,
+E. Communication Bandwidth                                                          pp. 9285–9292.
+                                                                               [11] Y. Lee, J. Park, and H. J. Kim, “DMVC-tracker: Distributed multi-agent
+   Table V summarizes the average per-drone bandwidth of three                      trajectory planning for target tracking using dynamic buffered Voronoi and
+data types across all real-world experiments. Our system adopts                     inter-visibility cells,” IEEE Robot. Automat. Lett., vol. 10, no. 5, pp. 4842–
+                                                                                    4849, 2025.
+a fully connected unicast topology as required by the data sharing             [12] K. Rao, H. Yan, H. Ren, T. Chen, and Y. Zhang, “Air shepherd: Trajectory
+framework, where each drone transmits data individually to                          prediction-based target localization and circumnavigation in cluttered
+every teammate.                                                                     environments,” IEEE Trans. Autom. Sci. Eng., vol. 22, pp. 13953–13967,
+                                                                                    2025.
+                                                                               [13] C. Ho, A. Jong, H. Freeman, R. Rao, R. Bonatti, and S. Scherer, “3D
+                                                                                    human reconstruction in the wild with collaborative aerial cameras,” in
+                          X. CONCLUSION                                             Proc. IEEE/RSJ Int. Conf. Intell. Robots Syst., 2021, pp. 5263–5269.
+   This article presented a visibility-aware cooperative track-                [14] A. Bucker, R. Bonatti, and S. Scherer, “Do you see what i see? Coordi-
+                                                                                    nating multiple aerial cameras for robot cinematography,” in Proc,. IEEE
+ing system for decentralized LiDAR-based swarms, featuring                          Int. Conf. Robot. Autom., 2021, pp. 7972–7979.
+SSDF-based occlusion representation, differentiable FOV and                    [15] X. Liu, K. Liu, T. Hu, and Q. Zhang, “Formation control for moving
+swarm distribution metrics, and a two-stage planning frame-                         target enclosing via relative localization,” in Proc. 62nd IEEE Conf. Decis.
+                                                                                    Control, 2023, pp. 1400–1405.
+work. Real-world and simulation experiments validated robust                   [16] X. Liu, D. Zhang, Q. Zhang, and T. Hu, “Formation control for enclosing
+swarm tracking performance in complex environments.                                 and tracking via relative localization,” IEEE Trans. Aerosp. Electron. Syst.,
+   Several limitations remain. Visibility and formation con-                        vol. 61, no. 4, pp. 10558–10569, Aug. 2025.
+                                                                               [17] R. Tallamraju et al., “Active perception based formation control for multi-
+straints are enforced as soft objectives and may be temporarily                     ple aerial vehicles,” IEEE Robot. Autom. Lett., vol. 4, no. 4, pp. 4491–4498,
+violated in dense scenes. The constant-velocity target prediction                   Oct. 2019.
+
+
+       Authorized licensed use limited to: Nan Tong University. Downloaded on December 05,2026 at 06:39:40 UTC from IEEE Xplore. Restrictions apply.
+3406                                                                                                             IEEE TRANSACTIONS ON ROBOTICS, VOL. 42, 2026
+
+
+
+[18] J. Wang, P. Ren, M. Gong, J. Snyder, and B. Guo, “All-frequency rendering       [42] Y. Pan, Y. Kompis, L. Bartolomei, R. Mascaro, C. Stachniss, and M. Chli,
+     of dynamic, spatially-varying reflectance,” in Proc. ACM SIGGRAPH Asia               “Voxfield: Non-projective signed distance fields for online planning and
+     Papers Conf., 2009, pp. 1–10.                                                        3D reconstruction,” in Proc. IEEE/RSJ Int. Conf. Intell. Robots Syst., 2022,
+[19] R. Wang et al., “Analytic double product integrals for all-frequency re-             pp. 5331–5338.
+     lighting,” IEEE Trans. Vis. Comput. Graph., vol. 19, no. 7, pp. 1133–1142,      [43] D. Zhu et al., “VDB-EDT: An efficient Euclidean distance transform
+     Jul. 2013.                                                                           algorithm based on VDB data structure,” 2021, arXiv:2105.04419.
+[20] R. Wang, M. Pan, X. Han, W. Chen, and H. Bao, “Parallel and adaptive            [44] B. Zhou, F. Gao, L. Wang, C. Liu, and S. Shen, “Robust and efficient
+     visibility sampling for rendering dynamic scenes with spatially varying              quadrotor trajectory generation for fast autonomous flight,” IEEE Robot.
+     reflectance,” Comput. Graph., vol. 38, pp. 374–381, 2014.                            Autom. Lett., vol. 4, no. 4, pp. 3529–3536, Oct. 2019.
+[21] K. Iwasaki, K. Mizutani, Y. Dobasbi, and T. Nisbita, “Interactive cloth ren-    [45] J. Tomson, “On the structure of the atom: An investigation of the stability
+     dering of microcylinder appearance model under environment lighting,”                and periods of osciletion of a number of corpuscles arranged at equal
+     in Proc. Conf. Comput. Graph. Forum, 2014, pp. 333–340.                              intervals around the circumference of a circle; with application of the
+[22] A. G. Kendall, N. N. Salvapantula, and K. A. Stol, “On-board object                  results to the theory atomic structure,” Philos. Mag. Ser., vol. 6, no. 7,
+     tracking control of a quadcopter with monocular vision,” in Proc. Int.               1904, Art. no. 237.
+     Conf. Unmanned Aircr. Syst., 2014, pp. 404–411.                                 [46] S. Smale, “Mathematical problems for the next century,” Math. In-
+[23] H. Cheng, L. Lin, Z. Zheng, Y. Guan, and Z. Liu, “An autonomous vision-              telligencer, vol. 20, pp. 7–15, 1998. [Online]. Available: https://api.
+     based target tracking system for rotorcraft unmanned aerial vehicles,” in            semanticscholar.org/CorpusID:1331144
+     Proc. IEEE/RSJ Int. Conf. Intell. Robots Syst., 2017, pp. 1732–1738.            [47] D. Dolgov, S. Thrun, M. Montemerlo, and J. Diebel, “Practical search tech-
+[24] Z. Han, R. Zhang, N. Pan, C. Xu, and F. Gao, “Fast-tracker: A robust aerial          niques in path planning for autonomous driving,” Ann Arbor, vol. 1001,
+     system for tracking agile target in cluttered environments,” in Proc. IEEE           no. 48105, pp. 18–80, 2008.
+     Int. Conf. Robot. Autom., 2021, pp. 328–334.                                    [48] S. Liu, N. Atanasov, K. Mohta, and V. Kumar, “Search-based motion
+[25] B. Penin, P. R. Giordano, and F. Chaumette, “Vision-based reactive plan-             planning for quadrotors using linear quadratic minimum time control,” in
+     ning for aggressive target tracking while avoiding collisions and occlu-             Proc. IEEE/RSJ Int. Conf. Intell. robots Syst., 2017, pp. 2872–2879.
+     sions,” IEEE Robot. Autom. Lett., vol. 3, no. 4, pp. 3725–3732, Oct. 2018.      [49] S. Liu et al., “Planning dynamically feasible trajectories for quadrotors
+[26] R. Bonatti et al., “Autonomous aerial cinematography in unstructured en-             using safe flight corridors in 3-D complex environments,” IEEE Robot.
+     vironments with learned artistic decision-making,” J. Field Robot., vol. 37,         Autom. Lett., vol. 2, no. 3, pp. 1688–1695, Jul. 2017.
+     no. 4, pp. 606–641, 2020.                                                       [50] Z. Wang, X. Zhou, C. Xu, and F. Gao, “Geometrically constrained trajec-
+[27] T. Michikawa and H. Suzuki, “Spherical distance transforms,” in Proc. Int.           tory optimization for multicopters,” IEEE Trans. Robot., vol. 38, no. 5,
+     Conf. Comput. Sci. Appl., 2008, pp. 405–412.                                         pp. 3259–3278, Oct. 2022.
+[28] T. Nägeli, L. Meier, A. Domahidi, J. Alonso-Mora, and O. Hilliges, “Real-       [51] K. L. Teo, V. Rehbock, and L. S. Jennings, “A new computational algorithm
+     time planning for automated multi-view drone cinematography,” ACM                    for functional inequality constrained optimization problems,” Automatica,
+     Trans. Graph., vol. 36, no. 4, pp. 1–10, 2017.                                       vol. 29, no. 3, pp. 789–792, 1993.
+[29] B. Schlotfeldt, D. Thakur, N. Atanasov, V. Kumar, and G. J. Pappas, “Any-
+     time planning for decentralized multirobot active information gathering,”
+     IEEE Robot. Autom. Lett., vol. 3, no. 2, pp. 1025–1032, Apr. 2018.                                        Longji Yin received the B.Eng. degree in automa-
+[30] R. K. Ramachandran, N. Fronda, J. A. Preiss, Z. Dai, and G. S. Sukhatme,                                  tion and the B.A. degree in English literature from
+     “Resilient multi-robot multi-target tracking,” IEEE Trans. Autom. Sci.                                    Zhejiang University, Zhejiang, China, in 2019 and
+     Eng., vol. 21, no. 3, pp. 4311–4327, Jul. 2024.                                                           the M.Sc. degree in robotics from the Johns Hopkins
+[31] P. Li, Y. Wu, J. Liu, G. S. Sukhatme, V. Kumar, and L. Zhou, “Re-                                         University, Baltimore, MD, USA, in 2021. He is cur-
+     silient multi-robot target tracking with sensing and communication danger                                 rently working toward the Ph.D. degree in mechanical
+     zones,” in Proc. IEEE/RSJ Int. Conf. Intell. Robots Syst., 2025, pp. 3573–                                engineering with the University of Hong Kong, Hong
+     3580.                                                                                                     Kong SAR, China.
+[32] P. Li, J. Liu, Y. Wu, and L. Zhou, “Failure-aware multi-robot coordination                                   His research interests include localization, motion
+     for resilient and adaptive target tracking,” IEEE Trans. Autom. Sci. Eng.,                                planning, and control for autonomous aerial systems.
+     vol. 23, pp. 4023–4038, 2026.                                                                                Dr. Yin was the recipient of the Best Overall and
+[33] X. Yu, Y. Wu, K. Mao, Y. Tian, V. Kumar, and T. Rosing,                         the Best Student Paper Award at IEEE/RSJ International Conference on Intel-
+     “DroneFL: Federated learning for multi-UAV visual target tracking,” 2025,       ligent Robots and Systems (IROS) 2023. He is currently a reviewer of leading
+     arXiv:2509.21523.                                                               conferences and journals, including IEEE TRANSACTIONS ON ROBOTICS, IEEE
+[34] F. Zhu et al., “Swarm-LIO2: Decentralized, efficient LiDAR-Inertial             TRANSACTIONS ON AUTOMATION SCIENCE AND ENGINEERING, IEEE TRANS-
+     odometry for UAV swarms,” IEEE Trans. Robot., vol. 41, pp. 960–981,             ACTIONS ON INDUSTRIAL ELECTRONICS, IEEE ROBOTICS AND AUTOMATION
+     2024, doi: 10.1109/TRO.2024.3522155.                                            LETTERS, IEEE/ASME TRANSACTIONS ON MECHATRONICS, IROS, and IEEE
+[35] Y. Ren, Y. Cai, F. Zhu, S. Liang, and F. Zhang, “ROG-Map: An effi-              International Conference on Robotics and Automation.
+     cient robocentric occupancy grid map for large-scene and high-resolution
+     LiDAR-based motion planning,” in Proc. IEEE/RSJ Int. Conf. Intell.                                         Yunfan Ren received the B.Eng. degree in automa-
+     Robots Syst., 2024, pp. 8119–8125.                                                                         tion from the Harbin Institute of Technology, Harbin,
+[36] L. Shi et al., “Real-time bandwidth-efficient occupancy grid map syn-                                      China, in 2021 and the Ph.D. degree in robotics from
+     chronization for multi-robot systems,” in Proc. IEEE/RSJ Int. Conf. Intell.                                The University of Hong Kong, Hong Kong, China, in
+     Robots Syst., 2024, pp. 8489–8496.                                                                         2025, under the supervision of Prof. Fu Zhang and
+[37] G. Lu, W. Xu, and F. Zhang, “On-manifold model predictive control for                                      Prof. James Lam.
+     trajectory tracking on robotic systems,” IEEE Trans. Ind. Electron., vol. 70,                                 He was a Postdoctoral Researcher with the
+     no. 9, pp. 9192–9202, Sep. 2023.                                                                           Robotics and Perception Group, University of Zurich,
+[38] P. F. Felzenszwalb and D. P. Huttenlocher, “Distance transforms of sampled                                 Zurich, Switzerland, working with Prof. Davide
+     functions,” Theory Comput., vol. 8, no. 1, pp. 415–428, 2012.                                              Scaramuzza. He is currently an Associate Professor
+[39] A. Meijster, J. B. Roerdink, and W. H. Hesselink, “A general algorithm                                     with the College of Computer Science and Tech-
+     for computing distance transforms in linear time,” in Math. Morphology          nology, Tongji University, Shanghai, China. His research interests include
+     and its Appl. to Image and Signal Process.. Berlin, Germany: Springer,          autonomous aerial robots, embodied intelligence, robot learning, and world
+     2000, pp. 331–340.                                                              models, with a focus on closing the perception–planning–control–learning loop
+[40] L. Han, F. Gao, B. Zhou, and S. Shen, “FIESTA: Fast incremen-                   for reliable autonomy in complex physical environments. He has authored or
+     tal Euclidean distance fields for online motion planning of aerial              coauthored more than 30 papers in leading venues, including Science Robotics,
+     robots,” in Proc. IEEE/RSJ Int. Conf. Intell. Robots Syst., 2019,               Nature Communications, IEEE TRANSACTIONS ON ROBOTICS (TRO), Inter-
+     pp. 4423–4430.                                                                  national Journal of Research and Review (IJRR), Royal Statistical Society
+[41] H. Oleynikova, Z. Taylor, M. Fehr, R. Siegwart, and J. Nieto, “Voxblox:         (RSS), IEEE International Conference on Robotics and Automation (ICRA), and
+     Incremental 3D Euclidean signed distance fields for on-board MAV plan-          IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS).
+     ning,” in Proc. IEEE/RSJ Int. Conf. Intell. Robots Syst., 2017, pp. 1366–          Dr. Ren was selected as an RSS Pioneer in 2025 and was the recipient of best
+     1373.                                                                           paper awards or best paper finalist honors from TRO, IJRR, ICRA, and IROS.
+
+
+
+        Authorized licensed use limited to: Nan Tong University. Downloaded on December 05,2026 at 06:39:40 UTC from IEEE Xplore. Restrictions apply.
+YIN et al.: VISIBILITY-AWARE COOPERATIVE TRACKING WITH DECENTRALIZED LiDAR-BASED AERIAL SWARMS                                                               3407
+
+
+
+                         Fangcheng Zhu (Member, IEEE) received the B.E.                                      Wenyi Liu (Graduate Student Member, IEEE) re-
+                         degree in automation from the School of Mechan-                                     ceived the B.Eng. degree in communication engineer-
+                         ical Engineering and Automation, Harbin Institute                                   ing from the Harbin Institute of Technology (Shen-
+                         of Technology, Shenzhen, China, in 2021 and the                                     zhen), Shenzhen, China, in 2022. He is currently
+                         Ph.D. degree in mechanical engineering from the                                     working toward the Ph.D. degree in mechanical en-
+                         Department of Mechanical Engineering, University                                    gineering with the Department of Mechanical Engi-
+                         of Hong Kong (HKU), Hong Kong, China, in 2025.                                      neering, The University of Hong Kong, Hong Kong.
+                            He is currently an Algorithm Engineer with
+                         Meituan Drone, Shenzhen, China. His research in-
+                         terests include embodied intelligence, spatial in-
+                         telligence, simultaneous localization and mapping
+(SLAM), sensor calibration, and aerial swarm systems.
+
+
+                         Liuyu Shi (Graduate Student Member, IEEE) re-
+                         ceived the B.Eng. degree in automation from the
+                         Harbin Institute of Technology, Harbin, China, in                                  Ximin Lyu (Member, IEEE) received the B.Eng. and
+                         2023. She is currently working toward the Ph.D.                                    M.Phil. degrees in aircraft manufacturing from the
+                         degree in robotics with the Department of Mechanical                               Harbin Institute of Technology, Harbin, China, in
+                         Engineering, The University of Hong Kong, Hong                                     2012 and 2014, respectively and the Ph.D. degree in
+                         Kong.                                                                              electronic and computer engineering from the Hong
+                            Her research interests include planning and control,                            Kong University of Science and Technology, Hong
+                         field robotics, and aerial manipulation.                                           Kong, China, in 2019.
+                                                                                                               In 2018, he was a Senior Flight Control Researcher
+                                                                                                            with Da Jiang Innovation (DJI) Technology Com-
+                                                                                                            pany, Shenzhen, China. Since 2021, he has been an
+                                                                                                            Associate Professor with the Department of Intel-
+                         Fanze Kong received the B.S. degree in flight vehicle     ligent Systems Engineering, Sun Yat-Sen University, Shenzhen, China. His
+                         design and engineering from the Harbin Institute of       research interests encompass robotics and controls, with a specific focus on
+                         Technology, Harbin, China, in 2020 and the Ph.D. de-      UAV/UGV design, control, and planning.
+                         gree in mechanical engineering from the Department
+                         of the University of Hong Kong, Hong Kong, China,
+                         in 2025.
+                            His research interests include UAV design and
+                         swarm HAVE autonomous navigation.
+
+
+                                                                                                             Fu Zhang (Senior Member, IEEE) received the B.E.
+                                                                                                             degree in automation from the University of Science
+                                                                                                             and Technology of China, Hefei, China, in 2011 and
+                                                                                                             the Ph.D. degree in controls from the University of
+                          Benxu Tang received the B.Eng. degree in automa-                                   California at Berkeley, Berkeley, CA, USA, in 2015.
+                          tion from the School of Mechanical Engineering and                                    In 2018, he joined the Department of Mechanical
+                          Automation, Harbin Institute of Technology, Shen-                                  Engineering, University of Hong Kong, Hong Kong,
+                          zhen, China, in 2022. He is currently working toward                               as an Assistant Professor and became an Associate
+                          the Ph.D. degree in robotics with the Department                                   Professor in 2024. His current research interests in-
+                          of Mechanical Engineering, The University of Hong                                  clude robotics and controls, with a focus on au-
+                          Kong, Hong Kong.                                                                   tonomous aerial vehicle design, navigation, control,
+                             His research interests include efficient mapping      and light-detection-and-ranging-based simultaneous localization and mapping.
+                          techniques, autonomous navigation and exploration.
+                             Mr. Tang was the recipient of the Honorable Men-
+                          tion for the International Journal of Research and
+Review Paper of the Season Award (Q3 2026). He is also a reviewer for
+leading conferences and journals, including IEEE ROBOTICS AND AUTOMATION
+LETTERS, IEEE/ASME TRANSACTIONS ON MECHATRONICS, IROS, and IEEE
+International Conference on Robotics and Automation.
+
+
+
+
+         Authorized licensed use limited to: Nan Tong University. Downloaded on December 05,2026 at 06:39:40 UTC from IEEE Xplore. Restrictions apply.
+

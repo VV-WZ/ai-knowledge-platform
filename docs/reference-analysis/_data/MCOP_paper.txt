@@ -1,0 +1,729 @@
+                           This ICCV paper is the Open Access version, provided by the Computer Vision Foundation.
+                                         Except for this watermark, it is identical to the accepted version;
+                                   the final published version of the proceedings is available on IEEE Xplore.
+
+
+
+
+                     MCOP: Multi-UAV Collaborative Occupancy Prediction
+
+             Zefu Lin1,2,3 Wenbo Chen2,3 Xiaojuan Jin2,3 Yuran Yang5,6 Lue Fan2,3
+                        Yixin Zhang6 Yufeng Zhang1 Zhaoxiang Zhang1,2,3,4 *
+                            1
+                              University of Chinese Academy of Sciences (UCAS)
+                     2
+                       Institute of Automation, Chinese Academy of Sciences (CASIA)
+                              3
+                                New Laboratory of Pattern Recognition (NLPR)
+               4
+                 State Key Laboratory of Multimodal Artificial Intelligence Systems (MAIS)
+                  5
+                    Beijing University of Posts and Telecommunications (BUPT) 6 Tencent
+              {linzefu2022,wenbo.chen,xiaojuan.jin,lue.fan,zhaoxiang.zhang}@ia.ac.cn
+
+
+
+                            Abstract                                                                         2D-2D Collaboration
+                                                                                 2D Encoder
+Unmanned Aerial Vehicle (UAV) swarm systems necessitate                                                        Feature
+efficient collaborative perception mechanisms for diverse                                                      Fusion
+operational scenarios. Current Bird’s Eye View (BEV)-                            2D Encoder
+
+based approaches exhibit two main limitations: bounding-
+                                                                                                             3D-3D Collaboration
+box representations fail to capture complete semantic and
+                                                                                 3D Encoder
+geometric information of the scene, and their performance
+significantly degrades when encountering undefined or oc-                                                      Feature
+cluded objects. To address these limitations, we propose a                                                     Fusion
+                                                                                 3D Encoder
+novel multi-UAV collaborative occupancy prediction frame-
+work. Our framework effectively preserves 3D spatial struc-
+tures and semantics through integrating a Spatial-Aware                                                                       MCOP
+Feature Encoder and Cross-Agent Feature Integration. To
+                                                                                 3D Encoder
+enhance efficiency, we further introduce Altitude-Aware
+                                                                                                               Feature
+Feature Reduction to compactly represent scene informa-                                                        Fusion
+tion, along with a Dual-Mask Perceptual Guidance mech-                           3D Encoder
+anism to adaptively select features and reduce communica-
+                                                                                                             FASTER⚡
+tion overhead. Due to the absence of suitable benchmark                                 Compress
+
+datasets, we extend three datasets for evaluation: two vir-
+tual datasets (Air-to-Pred-Occ and UAV3D-Occ) and one                Figure 1. Comparison of Multi-UAV collaborative occupancy
+real-world dataset (GauUScene-Occ). Experiments results              prediction and other collaborative methods. 2D-to-2D method
+demonstrate that our method achieves state-of-the-art ac-            lacks height information and cannot effectively reconstruct the 3D
+curacy, significantly outperforming existing collaborative           details of the scene. 3D-to-3D method requires transmitting high-
+methods while reducing communication overhead to only                dimensional occupancy features, which demands high bandwidth
+a fraction of previous approaches.                                   and affects real-time performance. MCOP compresses occupancy
+                                                                     features, balancing transmission rate and prediction quality.
+
+1. Introduction                                                      view and susceptibility to occlusions. To address these chal-
+                                                                     lenges, multi-UAV collaborative perception has emerged as
+Unmanned Aerial Vehicles (UAVs) are increasingly used in             a promising solution by integrating observations from mul-
+applications such as smart cities [1], traffic management,           tiple viewpoints to enhance scene understanding.
+and emergency response [9]. These applications require                   Current multi-UAV perception systems typically project
+advanced environmental perception capabilities that single-          image features into a unified Bird’s-Eye-View (BEV) coor-
+UAV systems inherently lack due to their limited field of            dinate system for 3D object detection [6, 32, 38, 44]. While
+  * Corresponding author                                             effective for identifying specific objects, these approaches
+
+
+
+                                                               27242
+fail to capture the rich geometric and semantic details of the        Because 3D occupancy labeling is expensive, no public
+environment, such as irregularly shaped obstacles or par-         dataset currently supports multi-UAV collaborative seman-
+tially occluded structures. Furthermore, BEV-based fea-           tic occupancy prediction. To address this gap, we extend
+tures lack altitude information, which is particularly cru-       three datasets for our evaluation: two CARLA-based vir-
+cial for UAVs due to their reliance on 3D spatial aware-          tual datasets, Air-to-Pred-Occ [35] and UAV3D-Occ [42],
+ness. To overcome these limitations, recent research has          and one real-world dataset, GauUScene-Occ [39]. We en-
+explored the use of 3D occupancy prediction [30], which           rich each with 3D occupancy annotations, thereby filling a
+represents the environment as a voxel grid encoding both          crucial gap in UAV collaborative perception research. In-
+occupancy status and semantic categories. Unlike bounding         spired by [30], we employ a streamlined method to derive
+box-based methods, occupancy prediction provides a com-           suitable occupancy ground truth for these aerial scenarios.
+prehensive understanding of the 3D scene, including free              Experimental results demonstrate that collaborative per-
+space, occupied regions, and undefined obstacles. How-            ception consistently outperforms single-UAV perception
+ever, extending occupancy prediction to multi-UAV collab-         in semantic occupancy prediction, benefiting from en-
+orative scenarios introduces a new set of challenges. UAVs        hanced spatial coverage and information sharing. Compar-
+typically operate at altitudes 10× higher than ground-based       ative analysis with adapted autonomous driving approaches
+autonomous vehicles, requiring them to perceive a broader         BEVDet [14] and PanoOcc [34] shows that our method
+range of scenes—from ground surfaces to buildings and             achieves higher mIoU on all evaluated datasets with sig-
+aerial objects. This significantly expands the feature space      nificantly reduced communication overhead (0.23 MB vs.
+for occupancy representation, making real-time processing         17.50 MB and 19.14 MB, respectively).
+and communication infeasible with existing methods [29].          Contributions Our key contributions are:
+   In this paper, we propose Multi-UAV Collaborative Oc-          • Occupancy-Based Multi-UAV Perception Framework.
+cupancy Prediction (MCOP), a vision-centric framework                To our knowledge, we propose the first collaborative oc-
+designed to address the unique challenges of UAV-based 3D            cupancy prediction framework for multi-UAV systems.
+scene understanding. Our approach leverages the rich ge-             Our method addresses key limitations of BEV-based ap-
+ometric and semantic information provided by occupancy               proaches by effectively preserving rich semantic and ge-
+prediction while overcoming the computational and com-               ometric information including occluded objects.
+munication bottlenecks associated with multi-UAV collab-          • High-Efficiency Collaboration Strategy.            Altitude-
+oration. The core of MCOP lies in its novel visual feature           Aware Reduction and Dual-Mask Perceptual Guidance
+representation and fusion mechanisms, which are specif-              significantly lower communication overhead while pre-
+ically designed for UAV viewpoints. First, we introduce              serving essential 3D features, thus supporting real-time
+the Spatial-Aware Feature Encoder, which transforms RGB              collaboration among UAVs.
+images into 3D occupancy features using a combination of          • Enriched Collaborative Datasets. We extend three
+Voxel-Image Attention and Cross-Voxel Attention. This en-            datasets with occupancy annotations, offering a new
+coder effectively captures detailed scene geometry and se-           benchmark for multi-UAV semantic occupancy predic-
+mantics without relying on depth sensors, making it suit-            tion and fostering further exploration in aerial 3D percep-
+able for resource-constrained UAV platforms. To address              tion research.
+the high-dimensionality of occupancy features, we propose
+Altitude-Aware Reduction, a compression mechanism that               2. Related Work
+retains critical height information while reducing feature di-
+                                                                     2.1. Collaborative Prediction
+mensions. This is achieved by encoding vertical pillars into
+2D BEV representations, significantly reducing commu-                In multi-agent systems, sharing information across per-
+nication overhead without sacrificing perceptual accuracy.           ception nodes (vehicles, infrastructure, etc.) effectively
+Furthermore, we develop Dual-Mask Perceptual Guidance,               expands a node’s field of view and mitigates occlusion-
+a dynamic feature selection mechanism that identifies and            induced degradation [1, 26]. In large-scale scenarios, col-
+transmits only the most relevant visual information across           laborative perception significantly improves detection accu-
+UAVs. By leveraging support masks (high-confidence re-               racy and robustness over individual perception [10].
+gions) and request masks (low-confidence regions), this                  Collaboration strategies are typically categorized as
+module minimizes redundant data transmission while en-               early, intermediate, or late, based on the fusion stage of
+suring robust perception in occluded or complex scenes.              sensing modalities [35]. Early collaboration fuses raw data
+Finally, the Cross-Agent Feature Integration module fuses            at the input layer [2], maximizing shared content but requir-
+local and received features into a unified 3D occupancy rep-         ing high bandwidth. Late collaboration merges target pre-
+resentation, enabling comprehensive scene understanding              dictions at the output [6], conserving bandwidth but often
+across multiple UAVs.                                                amplifying accumulated noise. Intermediate collaboration,
+
+
+
+                                                             27243
+focusing on feature-level fusion [31], achieves a balanced      rative strategies—such as leveraging uncertainty or visibil-
+trade-off between communication cost and accuracy [37].         ity masks to reduce redundant transmissions—can still de-
+   Information-sharing strategies differ among nodes.           liver a refined, complete representation of the environment.
+Some methods share all data to maximize coverage, at the
+cost of bandwidth. To reduce redundancy, dynamic commu-         3. Methodology
+nication strategies like Who2com [22] and When2com [21]
+use attention or scheduling to determine optimal commu-         Our MCOP framework consists of four key modules,
+nication timing and partners. Where2comm [12] further           namely Spatial-Aware Feature Encoder, Altitude-Aware
+selects informative local features based on regional uncer-     Reduction, Dual-Mask Perceptual Guidance and Cross-
+tainty.                                                         Agent Feature Integration. It achieves efficient inter-UAV
+   Feature fusion began with simple operations [45]. F-         collaborative prediction with minimal accuracy cost by
+Cooper [5] uses element-wise max for voxel-level fu-            transmitting encoded spatial-aware occupancy features.
+sion; CoHFF [29] incorporates similarity-based weight-          3.1. Problem Setup
+ing to exploit complementary, low-confidence features.
+V2VNet [33] applies a variational graph network, while         In the multi-UAV collaborative 3D occupancy prediction
+DiscoNet [16] introduces matrix-valued weights for fine-       task, we define the UAV network by a global communi-
+grained attention. Recent transformer-based models such        cation network, represented as an undirected graph G =
+as V2X-ViT [41] and CoBEVT [40] use multi-agent atten-         (X , L), where X = {X1 , X2 , . . . , Xn } denotes all UAVs,
+tion for multi-camera fusion. CoCa3D [13] enhances depth       and L = {Lij | i, j ∈ [1, n]} where Lij denotes the com-
+prediction using uncertainty to improve cross-view fusion.     munication links between UAV Xi and Xj . For each UAV
+However, these methods mainly target 2D feature fusion;        Xi , the set of connected UAVs is represented as Ni =
+moving to 3D requires additional mechanisms to preserve        {Xj | Lij ∈ L, j ∈ [1, k]}, where Ni denotes all the UAVs
+real-time performance.                                         directly communicating with UAV Xi . UAV Xi takes RGB
+                                                               images Ii ∈ RH×W ×3 as input, and outputs 3D occupancy
+2.2. Occupancy Prediction                                      prediction O ∈ RX×Y ×Z with certain semantic categories,
+                                                               and X, Y , Z are dimensions of 3D occupancy voxel space.
+Unlike detection-based methods, occupancy prediction es-
+                                                               Inspired by [29], the optimization problem is defined as fol-
+timates the semantic state of each voxel. Reconstructing 3D
+                                                               lows
+scenes from visual input demands complete geometry and
+semantic reasoning, posing challenges due to high dimen-                    X
+                                                                                    g Φθ (Ii , {Fj→i | Xj ∈ Ni }), Oigt ,
+                                                                                                                       
+sionality and data sparsity [3, 25, 36, 43, 45].                     max
+                                                                      θ,F
+                                                                            Xi ∈X
+    To mitigate 2D-to-3D projection uncertainty, FB-                                                X      X
+BEV [19] uses both forward and backward projections and                                      s.t.                  |Fj→i | ≤ B,   (1)
+applies depth-consistency weighting. Addressing height-                                             Xi ∈X Xj ∈Ni
+information loss in standard BEV projection, the TPV fam-
+ily [15, 28] exploits three complementary viewpoints (top,      where Φθ represents the model parameterized by θ, Fj→i
+front, side). Alternatively, some methods directly process      denotes the features transmitted from UAV Xj to UAV Xi ,
+3D features. MiLO [24] uses 3D ResNet [11] and FPN [20],        and g(·, ·) represents the function to evaluate the predicted
+PanoOcc [34] merges spatiotemporal voxel queries for de-        occupancy against the ground truth Oigt . B denotes the dy-
+tailed 3D information. Voxformer [17] employs sparse            namic communication volume constraint, which may vary
+voxel queries to index 2D features via camera projection.       depending on hardware conditions. The optimization ob-
+COTR [23] leverages geometry priors and explicit–implicit       jective is to maximize the overall perception effectiveness
+transforms to reduce voxel sparsity.                            within the communication upper bound B ∈ R+ .
+    The primary challenge lies in effectively learning high-
+                                                                   3.2. Overall Architecture
+dimensional and sparse 3D features. Methods based on
+BEV, TPV, or direct 3D operations each address the core            This section introduces the overall architecture of MCOP.
+issue of representation sparsity and depth inference from          As illustrated in Fig. 2, each UAV independently takes
+a different angle. This becomes especially difficult when          RGB images as input and uses Spatial-Aware Feature En-
+aligning multi-view 2D inputs with 3D space in large-scale         coder 3.3, which includes an image backbone and an Oc-
+or dynamic settings. In multi-UAV cooperative percep-              cupancy Encoder, to generate 3D occupancy features. To
+tion, for example, frequent viewpoint shifts, larger fea-          minimize the data required for collaborative communica-
+ture dimensions, and greater motion variability make sta-          tion, these 3D occupancy features are compressed into 2D
+ble feature extraction and alignment even more demanding.          BEV features via the Altitude-Aware Reduction 3.4. It en-
+Nonetheless, coupling occupancy prediction with collabo-           codes features based on effective spatial information, thus
+
+
+
+                                                           27244
+                                   Occ      �����                         �����
+                                 Encoder
+      ��������                              �×�×�                               �×�×1                                           ������
+                                                                                                                                 ���
+
+
+
+                                                                                                                                                         ��� ����
+                                                          Compress
+                      �����                                Encoder                        Broadcast                    �×�×�
+
+
+
+
+                                                                               Return
+
+
+
+
+                                                                                                        Return
+                                                                                                                            Compress                   Occ Head
+                                 �×�×�×�                        Ego
+                                                                                                                             Decoder
+                                 �×�×�×�                   Connected
+                                                                                                                       ������
+                                                                                                                        ���
+                                                                                                                                                 �����
+                                                                                                                                                ����
+                                                          Compress
+                   {1,2,...,�}
+                 ����                                      Encoder
+                                                                                          �1���
+                                                                       �2���
+                                            {1,2,...,�}
+                                           ����                                                                           �×�×�×�                  �×�×�×�
+      ��������
+                                   Occ                                      �
+                                                                           ����                         Communicate
+                                 Encoder                                                                   Graph
+                                           �×�×�                                                                                                         Fusion
+                                                                                                                           �����
+
+            SAFE                                          AAR                             DMPG                                           CAFI
+
+Figure 2. The overall framework of MCOP. Each UAV uses an image backbone to extract multi-scale features, which are processed by
+the Spatial-Aware Feature Encoder (SAFE) to generate 3D occupancy features. The Altitude-Aware Reduction (AAR) compresses these
+3D features into compact 2D BEV representation for efficient communication. Dual-Mask Perceptual Guidance (DMPG) coordinates
+the sharing of relevant information among UAVs based on perception quality. The Cross-Agent Feature Integration (CAFI) module
+fuses local and received features into unified 3D representation. Finally, the Occ Head predicts 3D occupancy segmentation, resulting in
+comprehensive environmental perception among UAVs.
+
+reducing bandwidth requirements. Up to this stage, each                                 3.3. Spatial-Aware Feature Encoder
+UAV operates independently without interaction.                                         For input RGB images, we first use pretrained backbone
+                                                                                        network (e.g. ResNet [11]) to extract image features.
+   In the Dual-Mask Perceptual Guidance module 3.5, each
+                                                                                        To capture detailed scene information without relying on
+UAV assesses the perceptual quality of its local regions
+                                                                                        depth, we follow [34] and define a set of 3D voxel queries
+based on its 2D BEV features. It then generates two types
+                                                                                        Q ∈ RX×Y ×Z×C , where C represents the feature chan-
+of masks: a support mask, representing regions with high
+                                                                                        nels, and X, Y , Z are the voxel grid dimensions. We pro-
+perceptual confidence, and a request mask, indicating areas
+                                                                                        pose Voxel-Image Attention to bridge feature extraction and
+with low perceptual confidence that require assistance from
+                                                                                        voxel representation, which uses deformable attention [47]
+other UAVs. During each communication phase, the ego
+                                                                                        to associate each voxel query q at (x, y, z) with relevant
+UAV broadcasts its request mask to solicit assistance from
+                                                                                        image features This Voxel-Image Attention (VIA) can be
+other connected UAVs. Connected UAVs project their sup-
+                                                                                        defined as
+port masks into the ego UAV’s perception space and com-
+                                                                                                                 Ps
+pute the intersection with the ego’s request mask to deter-                                                      X
+mine the regions requiring collaboration. The connected                                      VIA(q, f (Ii )) =         DA(q, δ(Ref η(x,y,z) ), f (Ii )), (2)
+                                                                                                                 η=1
+UAVs then transmit the corresponding compressed feature
+data for these regions to the ego UAV, enabling collabora-                              where f is image backbone, Ps is the number of sampling
+tive perception. This interaction ensures that the ego UAV                              points per voxel query, and δ(Ref η(x,y,z ) denotes the η-th
+receives only the necessary, high-confidence information.                               sampling point projected onto the voxel grid using projec-
+                                                                                        tion matrix δ. DA denotes deformable attention. During
+   After receiving information from other UAVs, the ego                                 this process, the querying paradigm [18] efficiently trans-
+UAV applies Cross-Agent Feature Integration 3.6 to com-                                 forms perspective view features into voxel space represen-
+bine its 3D occupancy features with the received 2D fea-                                tations, reducing computational complexity. We next apply
+tures, yielding 3D fused occupancy representation. This                                 Cross-Voxel Attention (CVA) to establish connections be-
+fused representation is subsequently used by the task pro-                              tween voxel queries, which is defined as
+cessing head for 3D occupancy segmentation. These mod-
+                                                                                                                      Pr
+ules together enable our method to achieve efficient collab-                                                          X
+orative perception among multiple UAVs. The following                                                 CVA(q, Q) =           DA(q, Ref η(x,y,z) , Q),                (3)
+                                                                                                                      η=1
+sections describe each module in detail. In the following
+sections, we provide detailed descriptions of each module.                              where Pr is the number of reference points per voxel query.
+
+
+
+                                                                                  27245
+                                  Altitude                                                 average altitude of each pillar to the range of [0, 1], gener-
+                                                                             Retain
+                                  Encoding
+                                                                             Drop
+                                                                                           ating 2D altitude encoding Ai ∈ RX×Y , which represents
+                                                                                           the altitude information for each 2D grid.
+                                                                          �×�×�               To retain further 3D context, we compute weighted av-
+                                                                                           erage of the 3D features along the Z-axis and concatenate it
+     �×�×�×�                                               Compress                        with Ai . The resulting representation is then passed through
+                                                                                           a 2D convolution layer for additional compression, produc-
+                                 (a) Altitude-Aware Reduction                                                                       i
+                                                    ����                                   ing the final compressed 2D feature Fbev    . Comprehensive
+                                                                              Good         compression procedure can be formalized as
+                Broadcast
+                                                                              Normal
+                                                                                                                                               !
+                                                                              Bad                i            1 X       i      i
+                                                                                                                                        i
+                                                                                               Fbev = Ψ               Mz ⊙ Focc + A (x, y) , (4)
+                                                                                                             |Z| z
+                                               Return
+
+
+
+
+                           n
+                      ur
+                                                                                                  P
+                 et                                                                        where z (·) denotes the summation over the z axis to re-
+                R
+                                                                                           duce the 3D feature into 2D representation. Miz repre-
+                                                                                           sents a binary mask that identifies valid points in the feature
+        �1���                          �2���                      �����                    map based on logistic function and threshold. ⊙ denotes
+                               (b) Dual-Mask Perceptual Guidance                           element-wise multiplication between the binary mask Miz
+                                                                                           and the 3D feature Focc . Ai (x, y) is the altitude encoding
+Figure 3. Illustration of Altitude-Aware Reduction and Dual-                               for each spatial position (x, y), retaining height informa-
+Mask Perceptual Guidance. (a) demonstrates how a pillar in the                             tion. Ψ(·) represents the 2D convolution layer for further
+                                                                                                                                           i
+3D occupancy feature is compressed into a grid in the 2D BEV                               feature compression after concatenation. Fbev        maintains
+feature. (b) illustrates the details of DMPG, where the ego UAV                            key spatial information while significantly reducing dimen-
+first broadcasts its request mask within the network, and then the                         sionality, making it more bandwidth-efficient.
+connected UAVs select and transmit high-quality features that are
+needed by the ego UAV.                                                                     3.5. Dual-Mask Perceptual Guidance
+   These operations allow voxel queries to interact both                                   With the integration of AAR, we obtain altitude-aware pla-
+with image pixels and with each other, enriching the geo-                                  nar features. In contrast to autonomous driving, where on-
+metric and semantic content. Finally, we obtain the occu-                                  board cameras have minimal overlap, UAV mission sce-
+               i
+pancy feature Focc ∈ RX×Y ×Z×C .                                                           narios involve significant overlap in observation areas be-
+                                                                                           tween UAVs. Additionally, UAV observations vary in qual-
+3.4. Altitude-Aware Reduction                                                              ity due to occlusions or edge distortions, leading to regions
+                                                                                           of different observational quality. To improve data effi-
+In multi-UAV perception system, common collaboration
+                                                                                           ciency, we propose Dual-Mask Perceptual Guidance, shown
+strategy is to transmit encoded image features to share en-
+                                                                                           in Fig. 3(b), with a generation processes for a request mask
+vironmental information. This approach is more efficient
+                                                                                           Mireq and a support mask Misup . Mireq identifies areas of
+than transmitting raw images and outperforms sharing post-
+processed perception results. However, for occupancy pre-                                  poor observation, while Misup selects high-quality regions
+diction, the encoder output is 3D features, and transmit-                                  for data transmission. Each grid in the BEV feature map
+                                                                                             i
+ting 3D features directly still requires significant bandwidth.                            Fbev  is assigned a quality score based on both distance and
+Given that only about 5% of the spatial areas are occupied,                                feature gradient. Generation of Misup can be formalized as
+we designed Altitude-Aware Reduction(AAR) to compress                                                         (
+3D occupancy features into 2D BEV features, thereby re-                                          i              1 if α · √h2h+d2 + β · |G(x,y)|
+                                                                                                                                            ϵ   >ξ
+                                                                                              Msup (x, y) =                                          ,
+ducing communication costs.                                                                                     0 otherwise
+   As shown in Fig. 3(a), we first normalize the 3D features                                                                                         (5)
+using sigmoid function and apply a threshold θ to filter valid                             where α and β are weighting coefficients, h represents
+spatial points. For each pillar, we create an altitude embed-                              the UAV’s altitude, d is the horizontal distance to the grid
+ding along the Z-axis as [1, 2, 3, . . . , Z − 1] and a binary                             (x, y), |G(x, y)| is the gradient magnitude, ϵ limits gradi-
+index, where 1 represents a valid point and 0 represents                                   ent complexity, and ξ represents the quality score threshold.
+an invalid point to be filtered. Next, we use the index to                                 High thresholds restrict data but risk insufficient informa-
+compute weighted sum of the altitude embedding, and then                                   tion; low thresholds transmit more data but can dilute useful
+calculate average altitude value by dividing the number of                                 features with noise. The impact of quality score threshold
+valid points in the pillar. This reduces the dimensionality                                is discussed in the ablation study. The underperforming re-
+of the altitude information. Subsequently, we normalize the                                gions in Mireq are defined as the inverse of Misup .
+
+
+
+                                                                                       27246
+   In each communication round, ego UAV broadcasts re-                     has 32,000 synchronized images (1600×900) split into 170
+quest mask Mireq to request high-quality data from neigh-                  training and 30 validation scenes. UAV3D [42] is a syn-
+boring UAVs. Upon receiving Mireq , collaborative UAVs                     thetic dataset created with Carla [8] and AirSim [27], cov-
+project their support masks Msup
+                                    {1,2,...k}
+                                           BEV features and                ering both urban and suburban environments. Five UAVs
+  {1,2,...k}                                                               fly at 60m altitude, producing 700 training, 150 validation,
+Fbev         into the ego UAV’s BEV space. They then ap-
+                                      {1,2,...k}
+                                                                           and 150 test scenes (800×450). We use one town from
+ply both Mireq and the projected Msup            to extract the            each virtual dataset for experiments. GauUScene [39] is
+                            trans
+features for transmission Fbev , denoted as                                a real-world dataset designed for 3D reconstruction, fea-
+                                    
+                                               {1,2,...k}                  turing multiple 1km²-scale scenes with UAV-captured RGB
+      trans
+    Fbev     = Mireq ∩ τ M{1,2,...k}
+                            sup        ⊙ τ Fbev           , (6)            images (5472×3648 resolution), corresponding poses, and
+                                                                           point clouds. We use one subset covering 0.908km² (“Rus-
+where τ denotes the transformation to the ego UAV’s refer-
+                                                                           sian Building” scene) with UAV flights up to 150m altitude.
+ence frame. This ensures that ego UAV receives only essen-
+                                                                           Since GauUScene [39] is not intended for collaborative per-
+tial features, minimizing redundant data transmission.
+                                                                           ception, we treat its four UAV trajectories in this subset as
+3.6. Cross-Agent Feature Integration                                       a single four-UAV cluster to enable cooperative sensing.
+We propose Cross-Agent Feature Integration (CAFI) to in-                   Occupancy Annotation. The original Air-Co-Pred [35]
+tegrate 2D transmitted feature Fbev    trans
+                                             from connected UAVs           and UAV3D [42] datasets only provide 2D and 3D bound-
+             {1,2,...k}                                                    ing box annotations for vehicles. To facilitate occupancy
+with 3D Focc             of ego UAV. CAFI restores geometric               prediction, we generate additional occupancy annotations
+and semantic information through upsampling and fusion,                    for these datasets. Specifically, for Air-Co-Pred-Occ and
+then output semantic occupancy via a task-specific head.                   UAV3D-Occ, we first export mesh maps from CARLA [8],
+                                     trans
+Upsampling. We upsample Fbev               to improve feature reso-        and then annotate semantic labels using a 3D point cloud
+lution, followed by a 3D convolution to extend it into the 3D              annotation tool. For GauUScene-Occ [39], we follow the
+space, generating volumetric features. The resulting feature               methodology in Occ3D [30] by reconstructing meshes and
+implicitly retains altitude information, allowing the feature              assigning corresponding semantic labels. All annotations
+to effectively capture detailed semantic variations in the 3D              are further refined via ray-casting to realistically simulate
+environment, particularly along the altitude dimension.                    occlusions from a single UAV’s viewpoint (e.g., objects
+                                              trans
+Feature Fusion. The upsampled Fbev                  is then concate-       obscured by walls remain invisible). Final occupancy an-
+nated with ego UAV’s 3D feature Focc along the channel                     notations include seven semantic categories: free, others,
+dimension. The concatenated features are then processed                    ground, building, vegetation, vehicle, and urban road. Here,
+by a residual 3D convolutional module, yielding fused oc-                  free represents unoccupied space as the complement of oc-
+                      fused
+cupancy feature Focc        . To retain sufficient spatial granular-       cupied regions, while others denotes objects without spe-
+ity, we use 3D deconvolutions to refine the fused resolution,              cific semantic labels.
+ensuring high-quality feature representation.
+                                                                           Evaluation metrics. Following the evaluation approach for
+Task Output. For fine-grained semantic scene prediction,
+                                                                           semantic occupancy prediction in autonomous driving, we
+we utilize a Multilayer Perceptron (MLP) as the task head
+                                                                           use Intersection over Union (IoU) as the evaluation metric.
+for semantic segmentation of the fused 3D features, ulti-
+                                                                           This involves computing IoU for each class and the mean
+mately producing the final collaborative prediction. Our
+                                                                           IoU (mIoU) across all classes.
+training approach involves two loss functions. One is se-
+mantic segmentation loss Lseg , which leverages focal loss
+                                                                           4.2. Experiment Settings
+to mitigate class imbalance. The second is communication
+constraint loss Lcom , which incorporates L1 regularization                Implementation Details. For voxelization, Air-Co-Pred-
+to minimize data transmission overhead. The final opti-                    Occ [35] and UAV3D-Occ [42] use a 0.4m3 voxel size,
+mization objective function is given by: L = Lseg + λLcom .                while GauUScene-Occ [39] adopts a coarser voxel size
+                                                                           of 2m3 due to the larger observation space. Air-to-Pred-
+4. Experiment                                                              Occ [35] and GauUScene-Occ [39] each involve four UAVs,
+                                                                           while UAV3D-Occ [42] uses five. Each UAV covers an ob-
+4.1. Datasets                                                              servation range with overlapping regions for enhanced per-
+Due to the lack of a suitable dataset for collaborative                    ception. We employ a ResNet101-DCN [7] backbone and
+UAV occupancy prediction, we incorporate semantic occu-                    FPN [20] at four scales (1/8, 1/16, 1/32, 1/64). Dual-Mask
+pancy annotations into three datasets: Air-Co-Pred- [35],                  Perceptual Guidance compresses features via two 2D con-
+UAV3D [42], and GauUScene [39]. Air-Co-Pred [35] is                        volutions with a 0.8 quality threshold. Cross-Agent Feature
+a Carla-based [8] virtual dataset feature four UAVs mon-                   Integration uses hierarchical 3D convolutions for upsam-
+itoring a 100m×100m intersection at a 50m altitude. It                     pling, and our segmentation head applies two MLP layers
+
+
+
+                                                                   27247
+                                                             Image                  Range      Height      CV(MB)       mIoU
+           Dataset           Type           Method                         Co.
+                                                              Size                   (m²)       (m)          ↓           ↑
+                                          BEVDet†          1600×900         ×      100×100       50            -         7.46
+                                          PanoOcc          1600×900         ×      100×100       50            -        40.82
+       Air-to-Pred-Occ     Simulated      BEVDet‡          1600×900         ✓      100×100       50         17.50       12.29
+                                          PanoOcc‡         1600×900         ✓      100×100       50         19.14       41.96
+                                         MCOP (Ours)       1600×900         ✓      100×100       50          0.23       46.41
+                                          BEVDet†           800×450         ×      112×112       60            -         8.21
+                                          PanoOcc           800×450         ×      112×112       60            -        43.48
+         UAV3D-Occ         Simulated      BEVDet‡           800×450         ✓      112×112       60         17.50       12.09
+                                          PanoOcc‡          800×450         ✓      112×112       60         19.14       44.73
+                                         MCOP (Ours)        800×450         ✓      112×112       60          0.23       47.89
+                                          BEVDet†          5472×3648        ×      500×500       150           -         7.27
+                                          PanoOcc          5472×3648        ×      500×500       150           -        40.43
+       GauUScene-Occ         Real         BEVDet‡          5472×3648        ✓      500×500       150        17.50       11.18
+                                          PanoOcc‡         5472×3648        ✓      500×500       150        19.14       42.69
+                                         MCOP (Ours)       5472×3648        ✓      500×500       150         0.23       42.92
+
+Table 1. Experimental results of different methods on various datasets. Co. represents whether collaborative perception is applied.
+Range represents the observation area of UAV, Height refers to the UAV’s flight altitude, and CV denotes the communication volume,
+which is the data transmission cost per communication instance, measured in MB. † indicates that BEV features are converted into oc-
+cupancy features using the FlashOcc [43] method for a fair comparison. ‡ denotes the addition of a collaboration module following the
+Where2comm [12] method. Our method achieves the highest mIoU and the lowest communication volume.
+
+
+(hidden size 128) with softplus [46] activation.
+Training. Training is conducted on eight NVIDIA A6000
+GPUs, with a batch size of 1 per GPU. We train for 24
+epochs using the Adam optimizer with an initial learning
+rate of 2 × 10−4 and applying a cosine annealing sched-
+ule. Data augmentation includes random scaling, cropping,
+color distortion, and Gridmask [4]. Each voxel receives a
+single label from the pre-generated occupancy ground truth.
+
+4.3. Comparative Analysis
+Since no occupancy-based approaches exist for UAV per-
+ception, we select two representative methods from the au-
+tonomous driving domain, BEVDet [14] and PanoOcc [34],
+and adapt them for our extended datasets. Because
+BEVDet [14] only produces 2D BEV predictions, we em-
+ploy FlashOcc [43] to convert BEV features into 3D occu-
+pancy features, thereby allowing a consistent comparison
+with PanoOcc [34], which directly outputs occupancy pre-
+dictions. As shown in Table 1, our experiments demonstrate
+that adopting occupancy features is advantageous for cap-
+turing both geometric and semantic information in 3D en-
+vironments. Moreover, multi-UAV collaboration yields fur-
+ther gains in perception accuracy due to the widened cover-
+age and shared information.
+   To highlight the advantages of our collaborative strat-
+egy, we implement collaborative approaches by integrat-
+ing the Where2comm [12] module into BEVDet [14] and
+PanoOcc [34] for multi-UAV occupancy prediction. Ex-
+perimental results demonstrate that our collaborative strat-
+egy achieves superior performance with significantly re-
+duced communication overhead. Specifically, our method                 Figure 4. Visualization results on GauUScene-Occ. MCOP
+requires only 0.23 MB per transmission, while BEVDet                   achieves better perception for distant and occluded objects.
+
+
+
+
+                                                               27248
+     Compress Feature                 Accuracy                                                   UAV Nums (mIoU ↑)
+                        CV(MB)↓ mIoU↑                                         Dataset
+      Method Dimensions                Loss↓
+                                                                                             1       2       3        4       5
+          -            3D         76.56      47.17      -
+                                                                              UAV3D        43.48   46.91   47.04    47.33   47.89
+       Avg.            2D         1.19       30.24   16.93%                 Air-Co-Pred    40.82   45.89   46.23    46.41     –
+       Conv.           2D         1.19       41.52   5.64%                  GauUScene      40.43   42.11   42.47    42.92     –
+        AAR            2D         1.19       46.42   0.75%               Table 4. Impact of UAV quantity changes. UAV num = 1 indi-
+                                                                         cates no collaborative perception.
+Table 2. Different Feature Compression Strategies Avg. rep-
+resents the weighted average of features along the z-axis. Conv.         method reduces accuracy by only 0.75% at the same com-
+refers to using a 3D convolution to convert 3D features into 2D fea-     pression ratio, which is significantly better than the other
+tures. Accuracy Loss represents the mIoU reduction ratio caused          two methods. This demonstrates that the introduced altitude
+by compressing the features from 3D to 2D.                               encoding effectively preserves altitude information during
+                                                                         compression, enabling the restoration of more comprehen-
+      Connected         Quality                Accuracy                  sive geometric and semantic details in feature fusion.
+                                 CV(MB)↓ mIoU↑
+       Strategy        Threshold                Loss↓                    Effectiveness of Dual-Mask Perceptual Guidance. We
+   Fully connected           -        1.19      46.42         -          also test different quality score thresholds, which govern
+ Partially Connected        0.6       0.47      45.78       0.64%        whether UAVs transmit features based on perceived qual-
+ Partially Connected        0.7       0.35      45.81       0.60%        ity. A higher quality score threshold filters out regions of
+ Partially Connected        0.8       0.23      46.41       0.01%        interest, thereby reducing the amount of data transmitted
+ Partially Connected        0.9       0.11      44.97       1.45%        but risking insufficient information for accurate occupancy
+                                                                         predictions. Conversely, a lower quality score threshold,
+Table 3. Different Quality Score Threshold in DMPG. All the              while resulting in more regions being transmitted, can para-
+above methods utilize the AAR module, and both Fully Connected           doxically lead to a decline in perception quality due to the
+and Partially Connected are based on 2D features.                        inclusion of excessive irrelevant information. To evaluate
+                                                                         the effect of different quality score threshold settings, we
+and PanoOcc demand 17.50 MB and 19.14 MB, respec-
+                                                                         compare the mIoU accuracy loss between Partially Con-
+tively. Furthermore, on the Air-to-Pred-Occ [35] dataset,
+                                                                         nected and Fully Connected modes. In this context, Par-
+our approach surpasses BEVDet by 35.12 mIoU points and
+                                                                         tially Connected refers to transmitting only a portion of the
+PanoOcc by 4.45 points. These results confirm that com-
+                                                                         features, while Fully Connected involves transmitting the
+pressing 3D occupancy features into altitude-aware 2D rep-
+                                                                         complete set of features. Our baseline for comparison is the
+resentations for transmission is more effective and efficient
+                                                                         transmission of fully compressed features after applying the
+than direct 2D BEV transmission, balancing perceptual ac-
+                                                                         AAR module. We then assess various quality score thresh-
+curacy and communication efficiency effectively. Figure 4
+                                                                         old settings by comparing the mIoU accuracy loss between
+shows sample results on GauUScene-Occ.
+                                                                         Partially Connected and Fully Connected modes. Table 3
+4.4. Ablation study                                                      shows that a 0.8 threshold achieves the best balance.
+                                                                         Impact of UAV quantity changes. Table 4 indicates that,
+We assess the effectiveness of our modules by removing                   under the same scenario, reducing the number of UAVs re-
+components under the same settings. Since our main exper-                sults in less than a 1% drop in perception accuracy, which
+iments already show the advantage of generating and com-                 remains higher than without collaborative perception. This
+pressing 3D occupancy features over transmitting 2D BEV                  demonstrates the robustness of our method to variations in
+features, we focus on Altitude-Aware Reduction (AAR) and                 UAV numbers.
+Dual-Mask Perceptual Guidance (DMPG), and also vary
+the number of UAVs.                                                      5. Conclusion
+Effectiveness of Altitude-Aware Reduction. In Table 2,
+we compare our proposed Altitude-Aware Reduction with                    This work proposes a multi-UAV collaborative occupancy
+two simpler compression methods: a weighted average                      prediction framework that addresses key limitations of ex-
+along the z-axis and 3D convolution for compressing 3D                   isting BEV-based methods. Our framework effectively cap-
+features into 2D. All comparisons are conducted without the              tures comprehensive geometric and semantic scene infor-
+DMPG module. The comparison is performed by evaluat-                     mation while significantly reducing communication over-
+ing the prediction performance of the compressed features                head. Extensive experiments on both virtual and real-world
+against the uncompressed ones. The uncompressed features                 datasets demonstrate that our approach outperforms non-
+retain the full 3D occupancy representation, resulting in                collaborative and alternative collaborative strategies, while
+a per-transmission communication cost of 76.56 MB. Our                   requiring notably lower bandwidth.
+
+
+
+                                                                    27249
+Acknowledgements                                                        [13] Yue Hu, Yifan Lu, Runsheng Xu, Weidi Xie, Siheng Chen,
+                                                                             and Yanfeng Wang. Collaboration helps camera overtake li-
+This work was supported in part by the National Natu-                        dar in 3d detection. In CVPR, pages 9243–9252, 2023. 3
+ral Science Foundation of China (No. U21B2042, No.
+                                                                        [14] Junjie Huang, Guan Huang, Zheng Zhu, and Dalong Du.
+62320106010). The authors would also like to thank the
+                                                                             Bevdet: High-performance multi-camera 3d object detection
+Key Laboratory of Target Cognition and Application Tech-
+                                                                             in bird-eye-view. arXiv preprint arXiv:2112.11790, 2021. 2,
+nology (TCAT), Aerospace Information Research Institute,
+                                                                             7
+Chinese Academy of Sciences, Beijing, 100190, China,
+                                                                        [15] Yuanhui Huang, Wenzhao Zheng, Yunpeng Zhang, Jie Zhou,
+for their valuable support. In particular, we are grateful to
+                                                                             and Jiwen Lu. Tri-perspective view for vision-based 3d se-
+Zhirui Wang and Peirui Cheng for their insightful discus-
+                                                                             mantic occupancy prediction. In CVPR, pages 9223–9232,
+sions and assistance throughout the course of this research.
+                                                                             2023. 3
+                                                                        [16] Yiming Li, Shunli Ren, Pengxiang Wu, Siheng Chen, Chen
+References                                                                   Feng, and Wenjun Zhang. Learning distilled collaboration
+                                                                             graph for multi-agent perception. NIPS, 34:29541–29552,
+ [1] Saeed H. Alsamhi, Ou Ma, Mohammad Samar Ansari, and                     2021. 3
+     Faris A. Almalki. Survey on collaborative smart drones and         [17] Yiming Li, Zhiding Yu, Christopher Choy, Chaowei Xiao,
+     internet of things for improving smartness of smart cities.             Jose M Alvarez, Sanja Fidler, Chen Feng, and Anima Anand-
+     IEEE Access, 7:128125–128152, 2019. 1, 2                                kumar. Voxformer: Sparse voxel transformer for camera-
+ [2] Eduardo Arnold, Mehrdad Dianati, Robert de Temple, and                  based 3d semantic scene completion. In CVPR, pages 9087–
+     Saber Fallah. Cooperative perception for 3d object detec-               9098, 2023. 3
+     tion in driving scenarios using infrastructure sensors. IEEE       [18] Zhiqi Li, Wenhai Wang, Hongyang Li, Enze Xie, Chong-
+     Transactions on Intelligent Transportation Systems, 23(3):              hao Sima, Tong Lu, Yu Qiao, and Jifeng Dai. Bevformer:
+     1852–1864, 2020. 2                                                      Learning bird’s-eye-view representation from multi-camera
+ [3] Anh-Quan Cao and Raoul de Charette. Monoscene: Monoc-                   images via spatiotemporal transformers. In ECCV, pages 1–
+     ular 3d semantic scene completion. In CVPR, pages 3991–                 18. Springer, 2022. 4
+     4001, 2022. 3                                                      [19] Zhiqi Li, Zhiding Yu, David Austin, Mingsheng Fang, Shiyi
+ [4] Pengguang Chen, Shu Liu, Hengshuang Zhao, and Ji-                       Lan, Jan Kautz, and Jose M Alvarez. Fb-occ: 3d occupancy
+     aya Jia. Gridmask data augmentation. arXiv preprint                     prediction based on forward-backward view transformation.
+     arXiv:2001.04086, 2020. 7                                               arXiv preprint arXiv:2307.01492, 2023. 3
+ [5] Qi Chen, Xu Ma, Sihai Tang, Jingda Guo, Qing Yang, and
+                                                                        [20] Tsung-Yi Lin, Piotr Dollár, Ross Girshick, Kaiming He,
+     Song Fu. F-cooper: Feature based cooperative perception for
+                                                                             Bharath Hariharan, and Serge Belongie. Feature pyramid
+     autonomous vehicle edge computing system using 3d point
+                                                                             networks for object detection. In CVPR, pages 2117–2125,
+     clouds. In ACM MM, pages 88–100, 2019. 3
+                                                                             2017. 3, 6
+ [6] Jiaxun Cui, Hang Qiu, Dian Chen, Peter Stone, and Yuke
+                                                                        [21] Yen-Cheng Liu, Junjiao Tian, Nathaniel Glaser, and Zsolt
+     Zhu. Coopernaut: End-to-end driving with cooperative per-
+                                                                             Kira. When2com: Multi-agent perception via communica-
+     ception for networked vehicles. In CVPR, pages 17252–
+                                                                             tion graph grouping. In CVPR, pages 4106–4115, 2020. 3
+     17262, 2022. 1, 2
+ [7] Jifeng Dai, Haozhi Qi, Yuwen Xiong, Yi Li, Guodong                 [22] Yen-Cheng Liu, Junjiao Tian, Chih-Yao Ma, Nathan Glaser,
+     Zhang, Han Hu, and Yichen Wei. Deformable convolutional                 Chia-Wen Kuo, and Zsolt Kira. Who2com: Collabora-
+     networks. In ICCV, pages 764–773, 2017. 6                               tive perception via learnable handshake communication. In
+ [8] Alexey Dosovitskiy, German Ros, Felipe Codevilla, Anto-                 ICRA, pages 6876–6883. IEEE, 2020. 3
+     nio Lopez, and Vladlen Koltun. Carla: An open urban driv-          [23] Qihang Ma, Xin Tan, Yanyun Qu, Lizhuang Ma, Zhizhong
+     ing simulator. In Conference on robot learning, pages 1–16.             Zhang, and Yuan Xie. Cotr: Compact occupancy transformer
+     PMLR, 2017. 6                                                           for vision-based 3d occupancy prediction. In CVPR, pages
+ [9] Chenyou Fan, Junjie Hu, and Jianwei Huang. Few-shot                     19936–19945, 2024. 3
+     multi-agent perception with ranking-based feature learning.        [24] Thang Vu Myeongjin, Kim Jung-Hee, Jeong Seokwoo,
+     PAMI, 2023. 1                                                           and Seong-Gyun. Milo: Multi-task learning with lo-
+[10] Yushan Han, Hui Zhang, Huifang Li, Yi Jin, Congyan Lang,                calization ambiguity suppression for occupancy prediction
+     and Yidong Li. Collaborative perception in autonomous driv-             cvpr 2023 occupancy challenge report. arXiv preprint
+     ing: Methods, datasets, and challenges. IEEE Intelligent                arXiv:2306.11414, 2023. 3
+     Transportation Systems Magazine, 15(6):131–151, 2023. 2            [25] Mingjie Pan, Jiaming Liu, Renrui Zhang, Peixiang Huang,
+[11] Kaiming He, Xiangyu Zhang, Shaoqing Ren, and Jian Sun.                  Xiaoqi Li, Hongwei Xie, Bing Wang, Li Liu, and Shanghang
+     Identity mappings in deep residual networks. In ECCV,                   Zhang. Renderocc: Vision-centric 3d occupancy predic-
+     pages 630–645. Springer, 2016. 3, 4                                     tion with 2d rendering supervision. In ICRA, pages 12404–
+[12] Yue Hu, Shaoheng Fang, Zixing Lei, Yiqi Zhong, and Si-                  12411. IEEE, 2024. 3
+     heng Chen. Where2comm: Communication-efficient collab-             [26] Donghao Qiao and Farhana Zulkernine. Adaptive feature
+     orative perception via spatial confidence maps. NIPS, 35:               fusion for cooperative perception using lidar point clouds. In
+     4874–4886, 2022. 3, 7                                                   Winter CVPR, pages 1186–1195, 2023. 2
+
+
+
+
+                                                                27250
+[27] Shital Shah, Debadeepta Dey, Chris Lovett, and Ashish          [40] Runsheng Xu, Zhengzhong Tu, Hao Xiang, Wei Shao, Bolei
+     Kapoor. Airsim: High-fidelity visual and physical simulation        Zhou, and Jiaqi Ma. Cobevt: Cooperative bird’s eye view
+     for autonomous vehicles. In Field and Service Robotics: Re-         semantic segmentation with sparse transformers. arXiv
+     sults of the 11th International Conference, pages 621–635.          preprint arXiv:2207.02202, 2022. 3
+     Springer, 2018. 6                                              [41] Runsheng Xu, Hao Xiang, Zhengzhong Tu, Xin Xia, Ming-
+[28] Sathira Silva, Savindu Bhashitha Wannigama, Roshan Ragel,           Hsuan Yang, and Jiaqi Ma. V2x-vit: Vehicle-to-everything
+     and Gihan Jayatilaka. S2tpvformer: Spatio-temporal tri-             cooperative perception with vision transformer. In ECCV,
+     perspective view for temporally coherent 3d semantic occu-          pages 107–124. Springer, 2022. 3
+     pancy prediction. arXiv e-prints, page arXiv:2401.XXXX,        [42] Hui Ye, Raj Sunderraman, and Shihao Ji. Uav3d: A large-
+     2024. 3                                                             scale 3d perception benchmark for unmanned aerial vehicles.
+[29] Rui Song, Chenwei Liang, Hu Cao, Zhiran Yan, Walter Zim-            In The 38th Conference on Neural Information Processing
+     mer, Markus Gross, Andreas Festag, and Alois Knoll. Col-            Systems (NeurIPS), 2024. 2, 6
+     laborative semantic occupancy prediction with hybrid fea-      [43] Zichen Yu, Changyong Shu, Jiajun Deng, Kangjie Lu, Zong-
+     ture fusion in connected automated vehicles. In CVPR, pages         dai Liu, Jiangyong Yu, Dawei Yang, Hui Li, and Yan
+     17996–18006, 2024. 2, 3                                             Chen. Flashocc: Fast and memory-efficient occupancy
+[30] Xiaoyu Tian, Tao Jiang, Longfei Yun, Yucheng Mao,                   prediction via channel-to-height plugin. arXiv preprint
+     Huitong Yang, Yue Wang, Yilun Wang, and Hang Zhao.                  arXiv:2311.12058, 2023. 3, 7
+     Occ3d: A large-scale 3d occupancy prediction benchmark         [44] Haotian Zhang, Gaoang Wang, Zhichao Lei, and Jenq-Neng
+     for autonomous driving. NIPS, 36, 2024. 2, 6                        Hwang. Eye in the sky: Drone-based object tracking and 3d
+[31] Nicholas Vadivelu, Mengye Ren, James Tu, Jingkang Wang,             localization. In ACM MM, pages 899–907, 2019. 1
+     and Raquel Urtasun. Learning to communicate and correct        [45] Yanan Zhang, Jinqing Zhang, Zengran Wang, Junhao Xu,
+     pose errors. In Conference on Robot Learning, pages 1195–           and Di Huang. Vision-based 3d occupancy prediction in
+     1210. PMLR, 2021. 3                                                 autonomous driving: a review and outlook. arXiv preprint
+[32] Tianqi Wang, Sukmin Kim, Ji Wenxuan, Enze Xie,                      arXiv:2405.02595, 2024. 3
+     Chongjian Ge, Junsong Chen, Zhenguo Li, and Ping Luo.          [46] Hao Zheng, Zhanlei Yang, Wenju Liu, Jizhong Liang, and
+     Deepaccident: A motion and accident prediction benchmark            Yanpeng Li. Improving deep neural networks using softplus
+     for v2x autonomous driving. In AAAI, pages 5599–5606,               units. In IJCNN, pages 1–4. IEEE, 2015. 7
+     2024. 1                                                        [47] Xizhou Zhu, Weijie Su, Lewei Lu, Bin Li, Xiaogang Wang,
+[33] Tsun-Hsuan Wang, Sivabalan Manivasagam, Ming Liang,                 and Jifeng Dai. Deformable detr: Deformable transformers
+     Bin Yang, Wenyuan Zeng, and Raquel Urtasun. V2vnet:                 for end-to-end object detection. In ICLR, 2021. Last ac-
+     Vehicle-to-vehicle communication for joint perception and           cessed: 17.11.2023. 4
+     prediction. In ECCV, pages 605–621. Springer, 2020. 3
+[34] Yuqi Wang, Yuntao Chen, Xingyu Liao, Lue Fan, and Zhaox-
+     iang Zhang. Panoocc: Unified occupancy representation for
+     camera-based 3d panoptic segmentation. In CVPR, pages
+     17158–17168, 2024. 2, 3, 4, 7
+[35] Zhechao Wang, Peirui Cheng, Mingxin Chen, Pengju Tian,
+     Zhirui Wang, Xinming Li, Xue Yang, and Xian Sun.
+     Drones help drones: A collaborative framework for multi-
+     drone object trajectory prediction and beyond. ArXiv,
+     abs/2405.14674, 2024. 2, 6, 8
+[36] Yi Wei, Linqing Zhao, Wenzhao Zheng, Zheng Zhu, Jie
+     Zhou, and Jiwen Lu. Surroundocc: Multi-camera 3d occu-
+     pancy prediction for autonomous driving. In CVPR, pages
+     21729–21740, 2023. 3
+[37] Xin Wu, Wei Li, Danfeng Hong, Ran Tao, and Qian Du.
+     Deep learning for unmanned aerial vehicle-based object de-
+     tection and tracking: A survey. IEEE Geoscience and Re-
+     mote Sensing Magazine, 10(1):91–124, 2021. 3
+[38] Zhuoyuan Wu, Yuping Wang, Hengbo Ma, Zhaowei Li,
+     Hang Qiu, and Jiachen Li. Cmp: Cooperative motion pre-
+     diction with multi-agent communication. arXiv preprint
+     arXiv:2403.17916, 2024. 1
+[39] Butian Xiong, Nanjun Zheng, Junhua Liu, and Zhen Li.
+     Gauu-scene v2: Assessing the reliability of image-based
+     metrics with expansive lidar image dataset using 3dgs and
+     nerf, 2024. 2, 6
+
+
+
+
+                                                                27251
+

@@ -1,0 +1,17 @@
+﻿[
+    {
+        "Deck":  "MCOP",
+        "Slides":  23,
+        "OutDir":  "C:\\Users\\20988\\AppData\\Local\\Temp\\slides-out\\MCOP"
+    },
+    {
+        "Deck":  "MSRS-SLAM",
+        "Slides":  28,
+        "OutDir":  "C:\\Users\\20988\\AppData\\Local\\Temp\\slides-out\\MSRS-SLAM"
+    },
+    {
+        "Deck":  "Swarm-Tracker",
+        "Slides":  27,
+        "OutDir":  "C:\\Users\\20988\\AppData\\Local\\Temp\\slides-out\\Swarm-Tracker"
+    }
+]

@@ -1,0 +1,749 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { TouchEvent as ReactTouchEvent } from "react";
+
+import { Icon } from "@/components/icons";
+import { NotebookDock } from "@/components/notebook/NotebookDock";
+import { useNotebookCollect } from "@/components/notebook/useNotebookCollect";
+import { clientApi } from "@/lib/client-api";
+import type {
+  Deck,
+  DeckPages,
+  Notebook,
+  PageBlock,
+  PageDetail,
+  ReadingProgress,
+  SourceList,
+  SourceSpan,
+} from "@/lib/contracts";
+import { NOTE_DRAG_MIME } from "@/lib/notebook";
+
+import { CommentsPanel } from "./CommentsPanel";
+import { DeckBlock } from "./DeckBlock";
+import { DeckCreatePanel } from "./DeckCreatePanel";
+import { EvidencePanel } from "./EvidencePanel";
+import { RevisionsPanel } from "./RevisionsPanel";
+import { ZoomModal } from "./ZoomModal";
+
+const PAGE_TYPE_LABELS: Record<string, string> = {
+  cover: "封面",
+  problem: "问题",
+  concept: "概念",
+  equation: "公式",
+  structure: "结构",
+  process: "流程",
+  experiment: "实验",
+  comparison: "对比",
+  application: "应用",
+  limitation: "局限",
+  summary: "总结",
+  custom: "自定义",
+};
+
+type Props = {
+  workspaceId: string;
+  decks: Deck[];
+  sources: SourceList["items"];
+  initialDeckPages: DeckPages | null;
+  initialPageId: string | null;
+  currentUserId: string | null;
+  loadError: string | null;
+  initialNotebooks: Notebook[];
+};
+
+export function DeckReader({
+  workspaceId,
+  decks,
+  sources,
+  initialDeckPages,
+  initialPageId,
+  currentUserId,
+  loadError,
+  initialNotebooks,
+}: Props) {
+  const notebookCollect = useNotebookCollect(workspaceId, initialNotebooks);
+  const initialIndex = useMemo(() => {
+    if (!initialDeckPages) return 0;
+    const targetId = initialPageId ?? initialDeckPages.progress?.page_id ?? null;
+    const found = initialDeckPages.pages.findIndex((item) => item.id === targetId);
+    return found >= 0 ? found : 0;
+  }, [initialDeckPages, initialPageId]);
+
+  const [deck, setDeck] = useState<Deck | null>(initialDeckPages?.deck ?? null);
+  const [pages, setPages] = useState<PageDetail[]>(initialDeckPages?.pages ?? []);
+  const [index, setIndex] = useState(initialIndex);
+  const [dirOpen, setDirOpen] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [evidence, setEvidence] = useState<SourceSpan | null>(null);
+  const [zoomBlock, setZoomBlock] = useState<PageBlock | null>(null);
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [revisionsOpen, setRevisionsOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [regenerating, setRegenerating] = useState(false);
+  const [progress, setProgress] = useState<ReadingProgress | null>(
+    initialDeckPages?.progress ?? null,
+  );
+  const touchStart = useRef<number | null>(null);
+
+  const page = pages[index] ?? null;
+  const total = pages.length;
+  const percent = total > 0 ? Math.round(((index + 1) / total) * 100) : 0;
+
+  const goTo = useCallback(
+    (next: number) => {
+      if (!total) return;
+      const clamped = Math.max(0, Math.min(total - 1, next));
+      setIndex(clamped);
+      setDirOpen(false);
+    },
+    [total],
+  );
+
+  const openWorkspaceUrl = useCallback(
+    (deckId: string) => {
+      window.location.assign(
+        `/w/${encodeURIComponent(workspaceId)}/explain?deck=${encodeURIComponent(deckId)}`,
+      );
+    },
+    [workspaceId],
+  );
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 2600);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  useEffect(() => {
+    if (!deck || !page) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("deck", deck.id);
+    url.searchParams.set("page", page.id);
+    window.history.replaceState(null, "", url.toString());
+  }, [deck, page]);
+
+  useEffect(() => {
+    if (!deck || !page) return;
+    const timer = setTimeout(() => {
+      clientApi<ReadingProgress>(`/api/v1/decks/${deck.id}/progress`, {
+        method: "POST",
+        body: JSON.stringify({ page_id: page.id }),
+      }).then((result) => {
+        if (result.ok) setProgress(result.data);
+      });
+    }, 550);
+    return () => clearTimeout(timer);
+  }, [deck, page]);
+
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    if (fullscreen) document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [fullscreen]);
+
+  useEffect(() => {
+    if (!page) return;
+    const element = document.getElementById(`toc-${page.id}`);
+    element?.scrollIntoView({ block: "nearest" });
+  }, [page]);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (event.key === "Escape") {
+        if (zoomBlock) setZoomBlock(null);
+        else if (evidence) setEvidence(null);
+        else if (revisionsOpen) setRevisionsOpen(false);
+        else if (commentsOpen) setCommentsOpen(false);
+        else if (createOpen) setCreateOpen(false);
+        else if (dirOpen) setDirOpen(false);
+        else if (fullscreen) setFullscreen(false);
+        return;
+      }
+      if (zoomBlock || evidence || commentsOpen || revisionsOpen || createOpen) return;
+      if (event.key === "ArrowRight" || event.key === "ArrowDown" || event.key === "PageDown") {
+        event.preventDefault();
+        goTo(index + 1);
+      } else if (event.key === "ArrowLeft" || event.key === "ArrowUp" || event.key === "PageUp") {
+        event.preventDefault();
+        goTo(index - 1);
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        goTo(0);
+      } else if (event.key === "End") {
+        event.preventDefault();
+        goTo(total - 1);
+      } else if (event.key.toLowerCase() === "f") {
+        event.preventDefault();
+        setFullscreen((value) => !value);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [
+    commentsOpen,
+    createOpen,
+    dirOpen,
+    evidence,
+    fullscreen,
+    goTo,
+    index,
+    revisionsOpen,
+    total,
+    zoomBlock,
+  ]);
+
+  async function toggleFavorite() {
+    if (!page) return;
+    const path = `/api/v1/pages/${page.id}/favorite`;
+    const result = page.favorite
+      ? await clientApi<{ favorite: boolean }>(path, { method: "DELETE" })
+      : await clientApi<{ favorite: boolean }>(path, { method: "POST" });
+    if (!result.ok) {
+      setNotice(result.error);
+      return;
+    }
+    const nextFavorite = result.data.favorite;
+    setPages((items) =>
+      items.map((item) => (item.id === page.id ? { ...item, favorite: nextFavorite } : item)),
+    );
+    setDeck((current) =>
+      current
+        ? {
+            ...current,
+            favorite_count: Math.max(
+              0,
+              current.favorite_count + (nextFavorite ? 1 : -1),
+            ),
+          }
+        : current,
+    );
+    setNotice(nextFavorite ? "已收藏本页" : "已取消收藏");
+  }
+
+  async function regeneratePage() {
+    if (!page || regenerating) return;
+    setRegenerating(true);
+    const result = await clientApi<{ page: PageDetail; revision_no: number }>(
+      `/api/v1/pages/${page.id}/regenerate`,
+      { method: "POST" },
+    );
+    if (result.ok) {
+      const updated = result.data.page;
+      setPages((items) => items.map((item) => (item.id === updated.id ? updated : item)));
+      setNotice(`已从原始解析结果重新生成，版本 v${updated.version}`);
+    } else {
+      setNotice(result.error);
+    }
+    setRegenerating(false);
+  }
+
+  async function regenerateDeck() {
+    if (!deck) return;
+    setRegenerating(true);
+    const result = await clientApi(`/api/v1/decks/${deck.id}/generate`, {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+    if (result.ok) {
+      window.location.reload();
+    } else {
+      setNotice(result.error);
+      setRegenerating(false);
+    }
+  }
+
+  function onTouchStart(event: ReactTouchEvent<HTMLDivElement>) {
+    touchStart.current = event.touches[0]?.clientX ?? null;
+  }
+
+  function onTouchEnd(event: ReactTouchEvent<HTMLDivElement>) {
+    if (touchStart.current == null) return;
+    const delta = (event.changedTouches[0]?.clientX ?? touchStart.current) - touchStart.current;
+    touchStart.current = null;
+    if (Math.abs(delta) < 56) return;
+    goTo(index + (delta < 0 ? 1 : -1));
+  }
+
+  const sourceTitle = useMemo(() => {
+    if (!deck?.source_id) return null;
+    return sources.find((item) => item.id === deck.source_id)?.title ?? null;
+  }, [deck?.source_id, sources]);
+
+  function renderDirectory() {
+    if (!deck) return null;
+    return (
+      <>
+        <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-3">
+          <div className="min-w-0">
+            <p className="text-[10px] uppercase tracking-[0.16em] text-faint">目录</p>
+            <p className="mt-0.5 truncate text-[12px] font-medium text-ink">{deck.title}</p>
+          </div>
+          <span className="mono shrink-0 rounded-full border border-line px-2 py-0.5 text-[10px] text-muted">
+            {total} 页
+          </span>
+        </div>
+        {sourceTitle ? (
+          <p className="border-b border-line/70 px-3 py-2 text-[10px] leading-4 text-faint">
+            源文：{sourceTitle}
+          </p>
+        ) : null}
+        <nav className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
+          {pages.map((item, itemIndex) => {
+            const active = itemIndex === index;
+            return (
+              <button
+                key={item.id}
+                id={`toc-${item.id}`}
+                type="button"
+                onClick={() => goTo(itemIndex)}
+                className={`mb-0.5 flex w-full items-start gap-2 rounded-sm px-2 py-2 text-left transition ${
+                  active
+                    ? "bg-signal/10 text-ink"
+                    : "text-muted hover:bg-surface-hover hover:text-ink"
+                }`}
+              >
+                <span
+                  className={`mono mt-0.5 flex h-5 min-w-5 items-center justify-center rounded-sm text-[10px] ${
+                    active ? "bg-signal text-white" : "bg-paper text-faint"
+                  }`}
+                >
+                  {itemIndex + 1}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="line-clamp-2 text-[12px] leading-5">{item.title}</span>
+                  <span className="mt-0.5 flex items-center gap-1.5 text-[9px] uppercase tracking-[0.12em] text-faint">
+                    {PAGE_TYPE_LABELS[item.page_type] ?? item.page_type}
+                    {item.favorite ? (
+                      <Icon name="star" size={9} className="text-amber" fill="currentColor" />
+                    ) : null}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+        <div className="border-t border-line px-3 py-2.5">
+          <div className="flex items-center justify-between text-[10px] text-faint">
+            <span>阅读进度</span>
+            <span className="mono">{progress?.percent ?? percent}%</span>
+          </div>
+          <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-line">
+            <div
+              className="h-full rounded-full bg-signal transition-all"
+              style={{ width: `${progress?.percent ?? percent}%` }}
+            />
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  if (!deck || !initialDeckPages) {
+    if (decks.length === 0) {
+      return (
+        <div className="mx-auto max-w-2xl">
+          <div className="mb-4">
+            <p className="text-[10px] uppercase tracking-[0.18em] text-faint">解读工作台</p>
+            <h1 className="mt-1 font-display text-2xl font-semibold text-ink">生成 PPT 式解读</h1>
+            <p className="mt-1 text-[13px] text-muted">
+              第一版由真实解析结果结构化生成，不调用模型。
+            </p>
+          </div>
+          <DeckCreatePanel
+            workspaceId={workspaceId}
+            sources={sources}
+            onCreated={(created) => openWorkspaceUrl(created.id)}
+          />
+          {loadError ? <p className="mt-3 text-[12px] text-cinnabar">{loadError}</p> : null}
+        </div>
+      );
+    }
+    return (
+      <div className="rounded-lg border border-line bg-surface px-6 py-8 text-center">
+        <p className="text-[13px] text-muted">暂无可展示的解读页面。</p>
+        <button
+          type="button"
+          onClick={() => setCreateOpen(true)}
+          className="mt-3 inline-flex h-9 items-center gap-2 rounded-sm bg-signal px-4 text-[13px] font-medium text-white"
+        >
+          <Icon name="plus" size={14} />
+          新建解读
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={
+        fullscreen
+          ? "fixed inset-0 z-50 flex flex-col bg-paper p-2 md:p-4"
+          : "flex flex-col gap-3"
+      }
+    >
+      <header className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-2 shadow-sm md:flex-nowrap">
+        <button
+          type="button"
+          onClick={() => setDirOpen(true)}
+          className="flex h-8 w-8 items-center justify-center rounded-sm border border-line text-muted hover:bg-surface-hover lg:hidden"
+          aria-label="打开目录"
+        >
+          <Icon name="list" size={16} />
+        </button>
+
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <select
+            value={deck.id}
+            onChange={(event) => openWorkspaceUrl(event.target.value)}
+            aria-label="切换解读"
+            className="h-8 max-w-[220px] rounded-sm border border-line bg-surface px-2 text-[12px] font-medium text-ink outline-none focus:border-signal/50 md:max-w-[320px]"
+          >
+            {decks.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.title}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => setCreateOpen(true)}
+            className="hidden h-8 items-center gap-1 rounded-sm border border-dashed border-line px-2 text-[11px] text-muted hover:border-signal/40 hover:text-signal sm:inline-flex"
+          >
+            <Icon name="plus" size={12} />
+            新建
+          </button>
+          <span className="hidden items-center gap-1 rounded-full bg-sage/10 px-2 py-0.5 text-[10px] text-sage md:inline-flex">
+            结构化解析 · 未调用模型
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <span className="mono hidden text-[11px] text-muted sm:inline">
+            {index + 1} / {total}
+          </span>
+          <button
+            type="button"
+            onClick={toggleFavorite}
+            className={`flex h-8 w-8 items-center justify-center rounded-sm border transition ${
+              page.favorite
+                ? "border-amber/50 bg-amber/10 text-amber"
+                : "border-line text-muted hover:bg-surface-hover"
+            }`}
+            aria-label={page.favorite ? "取消收藏" : "收藏本页"}
+            title={page.favorite ? "取消收藏" : "收藏本页"}
+          >
+            <Icon name="star" size={15} fill={page.favorite ? "currentColor" : "none"} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setCommentsOpen(true)}
+            className="relative flex h-8 w-8 items-center justify-center rounded-sm border border-line text-muted hover:bg-surface-hover"
+            aria-label="页面批注"
+            title="页面批注"
+          >
+            <Icon name="message" size={15} />
+            {page.comment_count > 0 ? (
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-signal px-1 text-[9px] font-semibold text-white">
+                {page.comment_count}
+              </span>
+            ) : null}
+          </button>
+          <button
+            type="button"
+            onClick={() => setRevisionsOpen(true)}
+            className="flex h-8 w-8 items-center justify-center rounded-sm border border-line text-muted hover:bg-surface-hover"
+            aria-label="版本记录"
+            title={`版本记录（当前 v${page.version}）`}
+          >
+            <Icon name="history" size={15} />
+          </button>
+          {page.meta?.generator ? (
+            <button
+              type="button"
+              onClick={regeneratePage}
+              disabled={regenerating}
+              className="flex h-8 w-8 items-center justify-center rounded-sm border border-line text-muted hover:bg-surface-hover disabled:opacity-40"
+              aria-label="重新生成本页"
+              title="从原始解析结果重新生成本页"
+            >
+              <Icon name="refresh" size={15} />
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => setFullscreen((value) => !value)}
+            className="flex h-8 w-8 items-center justify-center rounded-sm border border-line text-muted hover:bg-surface-hover"
+            aria-label={fullscreen ? "退出全屏" : "全屏"}
+            title={fullscreen ? "退出全屏（Esc）" : "全屏（F）"}
+          >
+            <Icon name={fullscreen ? "minimize" : "maximize"} size={15} />
+          </button>
+        </div>
+      </header>
+
+      <div className="h-0.5 overflow-hidden rounded-full bg-line">
+        <div className="h-full bg-signal transition-all" style={{ width: `${percent}%` }} />
+      </div>
+
+      <NotebookDock
+        workspaceId={workspaceId}
+        collect={notebookCollect}
+        hint="把本页的文字、公式、图表拖到此处；也可以点内容块右上角的收藏。"
+      />
+
+      <div className="flex min-h-0 flex-1 gap-3">
+        <aside className="hidden w-60 shrink-0 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-sm lg:flex">
+          {renderDirectory()}
+        </aside>
+
+        {dirOpen ? (
+          <div className="fixed inset-0 z-40 lg:hidden">
+            <button
+              type="button"
+              aria-label="关闭目录"
+              className="absolute inset-0 bg-ink/30 backdrop-blur-[1px]"
+              onClick={() => setDirOpen(false)}
+            />
+            <aside className="absolute inset-y-0 left-0 flex w-[82vw] max-w-xs flex-col border-r border-line bg-surface shadow-2xl">
+              <div className="flex items-center justify-end border-b border-line px-2 py-1.5">
+                <button
+                  type="button"
+                  onClick={() => setDirOpen(false)}
+                  className="flex h-8 w-8 items-center justify-center rounded-sm text-muted hover:bg-surface-hover"
+                  aria-label="关闭"
+                >
+                  <Icon name="x" size={16} />
+                </button>
+              </div>
+              {renderDirectory()}
+            </aside>
+          </div>
+        ) : null}
+
+        <main
+          className="flex min-h-0 min-w-0 flex-1 flex-col"
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+        >
+          <article
+            className={`flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-sm ${
+              fullscreen ? "" : "min-h-[64vh]"
+            }`}
+          >
+            <div className="border-b border-line bg-surface-hover/30 px-4 py-3 md:px-7 md:py-4">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="rounded-full bg-iris/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-iris">
+                  {PAGE_TYPE_LABELS[page.page_type] ?? page.page_type}
+                </span>
+                <span className="mono rounded-full border border-line px-2 py-0.5 text-[10px] text-muted">
+                  v{page.version}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-[10px] text-muted">
+                  <Icon name="shield" size={10} />
+                  证据 {page.evidence_count}
+                </span>
+                <span className="mono ml-auto text-[10px] text-faint">
+                  {index + 1} / {total}
+                </span>
+              </div>
+              <h1 className="mt-2 text-balance font-display text-[clamp(20px,2.6vw,32px)] font-semibold leading-tight text-ink">
+                {page.title}
+              </h1>
+              {page.summary ? (
+                <p className="mt-1.5 line-clamp-2 max-w-4xl text-pretty text-[12px] leading-6 text-muted md:text-[13px]">
+                  {page.summary}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 md:space-y-5 md:px-7 md:py-6">
+              {page.blocks?.length === 0 || !page.blocks ? (
+                <div className="rounded-md border border-dashed border-line px-5 py-10 text-center">
+                  <p className="text-[13px] text-muted">本页没有内容块。</p>
+                  {deck.source_id ? (
+                    <button
+                      type="button"
+                      onClick={regenerateDeck}
+                      disabled={regenerating}
+                      className="mt-3 inline-flex h-9 items-center gap-2 rounded-sm bg-signal px-4 text-[12px] font-medium text-white disabled:opacity-50"
+                    >
+                      <Icon name="refresh" size={13} />
+                      从原始资料重新生成整份解读
+                    </button>
+                  ) : null}
+                </div>
+              ) : (
+                (page.blocks ?? []).map((block) => (
+                  <div key={block.id} className="group/collect relative">
+                    <DeckBlock
+                      block={block}
+                      onSource={(span) => setEvidence(span)}
+                      onZoom={(item) => setZoomBlock(item)}
+                    />
+                    <div className="absolute right-2 top-2 z-10 flex items-center gap-1 opacity-75 transition-opacity duration-120 focus-within:opacity-100 group-hover/collect:opacity-100">
+                      <button
+                        type="button"
+                        draggable
+                        onDragStart={(event) => {
+                          event.dataTransfer.setData(
+                            NOTE_DRAG_MIME,
+                            JSON.stringify({ type: "page_block", id: block.id }),
+                          );
+                          event.dataTransfer.effectAllowed = "copy";
+                        }}
+                        className="inline-flex h-7 cursor-grab items-center gap-1 rounded-full border border-line bg-surface px-2 text-[10px] text-muted shadow-sm hover:border-signal/50 hover:text-signal active:cursor-grabbing"
+                        title="拖到智能笔记本投放区收藏"
+                      >
+                        ⠿ 拖拽收藏
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void notebookCollect.collect({
+                            type: "page_block",
+                            id: block.id,
+                          })
+                        }
+                        disabled={notebookCollect.busy}
+                        className="inline-flex h-7 items-center gap-1 rounded-full bg-ink px-2 text-[10px] font-medium text-paper shadow-sm hover:bg-ink/90 disabled:opacity-50"
+                        title="收藏到当前笔记本"
+                      >
+                        <Icon name="star" size={11} />
+                        收藏
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2">
+              <span className="truncate text-[10px] text-faint">{deck.title}</span>
+              <span className="mono text-[10px] text-faint">
+                {index + 1} / {total}
+                {Array.isArray(page.meta?.source_pages) &&
+                page.meta.source_pages.length > 0
+                  ? ` · 源文 p.${(page.meta.source_pages as number[]).join(",")}`
+                  : ""}
+              </span>
+            </footer>
+          </article>
+
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => goTo(index - 1)}
+              disabled={index <= 0}
+              className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-line bg-surface px-3 text-[12px] text-ink transition hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Icon name="chevron-left" size={15} />
+              <span className="hidden sm:inline">上一页</span>
+            </button>
+            <div className="hidden items-center gap-2 text-[10px] text-faint md:flex">
+              <span className="rounded-sm border border-line px-1.5 py-0.5 mono">←</span>
+              <span className="rounded-sm border border-line px-1.5 py-0.5 mono">→</span>
+              翻页
+              <span className="rounded-sm border border-line px-1.5 py-0.5 mono">F</span>
+              全屏
+            </div>
+            <span className="mono text-[11px] text-muted sm:hidden">
+              {index + 1} / {total}
+            </span>
+            <button
+              type="button"
+              onClick={() => goTo(index + 1)}
+              disabled={index >= total - 1}
+              className="inline-flex h-9 items-center gap-1.5 rounded-sm bg-ink px-3 text-[12px] font-medium text-paper transition hover:bg-ink/90 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <span className="hidden sm:inline">下一页</span>
+              <Icon name="chevron-right" size={15} />
+            </button>
+          </div>
+        </main>
+      </div>
+
+      {createOpen ? (
+        <div className="fixed inset-0 z-[65] flex items-center justify-center bg-ink/40 p-3 backdrop-blur-sm md:p-8">
+          <button
+            type="button"
+            aria-label="关闭新建解读"
+            className="absolute inset-0"
+            onClick={() => setCreateOpen(false)}
+          />
+          <div className="relative w-full max-w-lg">
+            <button
+              type="button"
+              onClick={() => setCreateOpen(false)}
+              className="absolute -right-2 -top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface text-muted shadow"
+              aria-label="关闭"
+            >
+              <Icon name="x" size={15} />
+            </button>
+            <DeckCreatePanel
+              workspaceId={workspaceId}
+              sources={sources}
+              compact
+              onCreated={(created) => openWorkspaceUrl(created.id)}
+            />
+          </div>
+        </div>
+      ) : null}
+
+      <EvidencePanel span={evidence} onClose={() => setEvidence(null)} />
+      {commentsOpen && page ? (
+        <CommentsPanel
+          page={page}
+          currentUserId={currentUserId}
+          onClose={() => setCommentsOpen(false)}
+          onCountChange={(count) =>
+            setPages((items) =>
+              items.map((item) =>
+                item.id === page.id ? { ...item, comment_count: count } : item,
+              ),
+            )
+          }
+        />
+      ) : null}
+      {revisionsOpen && page ? (
+        <RevisionsPanel
+          page={page}
+          onClose={() => setRevisionsOpen(false)}
+          onRestored={(updated) => {
+            setPages((items) =>
+              items.map((item) => (item.id === updated.id ? updated : item)),
+            );
+            setNotice(`已恢复到 v${updated.version}`);
+          }}
+        />
+      ) : null}
+      {zoomBlock ? (
+        <ZoomModal
+          block={zoomBlock}
+          onClose={() => setZoomBlock(null)}
+          onEvidence={() => {
+            setEvidence(zoomBlock.source_span ?? null);
+            setZoomBlock(null);
+          }}
+        />
+      ) : null}
+
+      {notice ? (
+        <div className="fixed bottom-5 left-1/2 z-[90] -translate-x-1/2 rounded-full border border-line bg-ink px-4 py-2 text-[12px] text-paper shadow-lg">
+          {notice}
+        </div>
+      ) : null}
+    </div>
+  );
+}

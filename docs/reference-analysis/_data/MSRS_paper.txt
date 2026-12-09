@@ -1,0 +1,1155 @@
+                                       International Journal of Applied Earth Observation and Geoinformation 151 (2026) 105387
+
+
+                                                                  Contents lists available at ScienceDirect
+
+                                International Journal of Applied Earth Observation and
+                                                   Geoinformation
+                                                           journal homepage: www.elsevier.com/locate/jag
+
+
+
+
+MSRS-SLAM: A real-time multi-UAV dense mapping system for efficient
+low-altitude remote sensingI
+Bing Du a,b,c , Xiaohan Liao a,b,c , Huanyin Yue a,b,c , Yuyu Zhang a,b,c , Huping Ye a,b,c                                             ,∗,
+
+Jianli Liu b,d
+a
+  State Key Laboratory of Resources and Environmental Information System, Institute of Geographic Sciences and Natural Resources Research, Chinese Academy of
+Sciences, Beijing, 100101, China
+b Key Laboratory of Low Altitude Geographic Information and Air Route, Civil Aviation Administration of China, Beijing, 100101, China
+c University of Chinese Academy of Sciences, Beijing, 100049, China
+d
+  Xuchang University, HENAN, 461000, China
+
+
+
+ARTICLE               INFO                               ABSTRACT
+
+Dataset link: https://github.com/Truck-runmar            UAV remote sensing demands efficient, large-scale mapping for critical applications such as emergency
+athon/CAS_MSRS_Dataset                                   response and resource surveying. However, traditional single-agent SLAM is inherently constrained by limited
+                                                         flight endurance, rendering the transition to multi-UAV collaborative frameworks imperative. We propose
+Keywords:
+Reconstruction                                           MSRS-SLAM, a novel real-time dense reconstruction framework for UAV swarms. The pipeline utilizes visual
+VSLAM                                                    odometry for pose estimation, followed by deep multi-view depth estimation to generate local dense maps.
+UAV remote sensing                                       To resolve multi-agent consistency challenges, we introduce a robust two-stage map fusion strategy : the
+Point cloud                                              first stage achieves initial alignment through 3D-3D feature matching by leveraging multi-frame co-visibility,
+Real-time mapping                                        RANSAC, and the Umeyama algorithm, while the second stage employs dense point cloud registration for
+                                                         precise relative pose refinement. Global consistency is ensured by eliminating accumulated errors through
+                                                         intra-agent and inter-agent loop closure detection coupled with global Pose Graph Optimization. Furthermore,
+                                                         an improved SAM3 model based on text prompts is integrated, enabling multi-UAV cooperative semantic dense
+                                                         reconstruction. Evaluation on four real-world datasets demonstrates that MSRS-SLAM achieves high localization
+                                                         accuracy with an Absolute Pose Error (APE) ranging from 0.21 m to 0.70 m. In terms of efficiency, the system
+                                                         maintains a stable processing throughput, completing the reconstruction of 495 images within 6.34 min for the
+                                                         Village dataset, representing a several-fold reduction in average processing time relative to offline baselines.
+                                                         These results indicate that MSRS-SLAM attains an optimal balance between computational efficiency and
+                                                         reconstruction precision, significantly enhancing the viability of real-time collaborative mapping.
+
+
+
+1. Introduction                                                                               multiple sources, the requirement for extensive post-processing and sig-
+                                                                                              nificant computational latency renders them ill-suited for applications
+    With rapid advancements in robotics, UAVs have assumed an in-                             demanding rapid response and real-time performance (Zhang et al.,
+creasingly pivotal role in 3D reconstruction tasks for emergency res-                         2023). In time-critical scenarios where immediate decision-making is
+cue (Ren et al., 2022), urban monitoring (Z. Li et al., 2025), and                            paramount, there is an urgent need for UAVs to possess rapid en-
+surveying (Zhong et al., 2020), leveraging their high efficiency, flex-                       vironmental perception capabilities to significantly enhance mapping
+ibility, and extensive coverage. Traditional UAV-based remote sensing                         efficiency.
+typically relies on GPS data for geo-referencing and employs conven-                              To overcome the latency of traditional offline SfM, Visual SLAM
+tional 3D reconstruction algorithms, such as Structure-from-Motion                            has emerged as a fundamental framework for real-time UAV remote
+                                                                                              sensing (Abaspur Kazerouni et al., 2022). While established algo-
+(SfM) (Jiang et al., 2020). However, these methodologies operate pre-
+                                                                                              rithms (Klein and Murray, 2007; Mur-Artal et al., 2015; Qin et al.,
+dominantly in an offline mode. While capable of processing data from
+
+
+ I This work was supported by the Strategic Priority Research Program of Chinese Academy of Sciences (No. XDB0740100), the Key Research and Development
+Program of Guangxi(GuikeAB25069501) and the National Key Research and Development Program of China (2023YFB3905700).
+  ∗ Corresponding author at: State Key Laboratory of Resources and Environmental Information System, Institute of Geographic Sciences and Natural Resources
+Research, Chinese Academy of Sciences, Beijing, 100101, China.
+     E-mail addresses: dubing23@mails.ucas.ac.cn (B. Du), liaoxh@igsnrr.ac.cn (X. Liao), yuehy@lreis.ac.cn (H. Yue), zhangyuyu24@mails.ucas.ac.cn
+(Y. Zhang), yehp@igsnrr.ac.cn (H. Ye), liujl.18b@igsnrr.ac.cn (J. Liu).
+
+https://doi.org/10.1016/j.jag.2026.105387
+Received 10 March 2026; Received in revised form 17 May 2026; Accepted 1 June 2026
+Available online 11 June 2026
+1569-8432/© 2026 The Authors. Published by Elsevier B.V. This is an open access article under the CC BY-NC license (http://creativecommons.org/licenses/by-
+nc/4.0/).
+B. Du et al.                                                                       International Journal of Applied Earth Observation and Geoinformation 151 (2026) 105387
+
+
+2018) provide accurate localization, they predominantly focus on state            2. Related work
+estimation rather than dense mapping. Although recent studies have
+adapted VSLAM for incremental orthophoto generation (Bu et al., 2016;                 This report systematically examines the evolution of 3D reconstruc-
+Kern et al., 2020; Du et al., 2025) and 3D reconstruction (Chen et al.,           tion across three pivotal stages: offline dense reconstruction, online
+2020; Zhao et al., 2022), the operational effectiveness of single-UAV             dense reconstruction, and multi-UAV collaborative systems.
+systems remains inherently constrained by limited flight endurance and
+restricted fields of view (Liao et al., 2020; Javed et al., 2024).                2.1. Offline dense reconstruction
+    Consequently, the research focus has shifted toward multi-UAV
+collaborative systems to mitigate these physical limitations. The de-                 Offline dense reconstruction, primarily represented by photogram-
+ployment of UAV swarms significantly enhances operational efficiency              metry and SfM, remains the prevailing approach in commercial map-
+and ensures comprehensive data acquisition in large-scale environ-                ping applications. Incremental SfM, exemplified by COLMAP (Schön-
+ments (Javaid et al., 2023). Furthermore, the extensive spatiotemporal            berger et al., 2016), has become the industry benchmark due to its
+coverage provided by collaborative frameworks signifies a paradigm                robust initialization, rigorous geometric verification, and precise view-
+shift toward real-time and intelligent autonomous applications (Yan               selection algorithms. To address the scalability limitations of incremen-
+et al., 2019; Apostolidis et al., 2022; Dong et al., 2023; Patel et al.,
+                                                                                  tal methods, Global SfM frameworks, such as OpenMVG (Moulon et al.,
+2023).
+                                                                                  2016) and TheiaSfM (Sweeney et al., 2015), attempt to solve all camera
+    Collaborative SLAM (C-SLAM) provides a multi-agent framework
+                                                                                  poses simultaneously; while these offer superior scalability for massive
+for constructing globally consistent shared maps through inter-agent
+                                                                                  datasets, they often suffer from reduced translational robustness. Re-
+communication (Zhao et al., 2023). While current systems achieve
+                                                                                  cent advancements, notably GLOMAP (Pan et al., 2024), bridge this
+metric scale consistency using multi-modal sensor suites, such as depth
+                                                                                  gap by jointly estimating camera poses and 3D structure, achieving
+cameras, LiDAR, and Ultra-Wideband (UWB) (Deng et al., 2025a; Patel
+                                                                                  robustness comparable to COLMAP while maintaining the efficiency of
+et al., 2023; Xu et al., 2024; Zhong et al., 2024; Xu et al., 2022), strin-
+gent Size, Weight, and Power (SWaP) constraints largely confine these             global methods.
+applications to indoor or short-range environments. In contrast, practi-              Following the estimation of camera trajectories and sparse point
+cal low-altitude remote sensing—generally defined as aerial operations            clouds via SfM, dense reconstruction is typically achieved through
+conducted below 500 m to capture high-resolution surface data (IEEE,              MVS algorithms. Traditional MVS methods rely heavily on photo-
+2021)—typically employs consumer-grade UAVs equipped only with                    consistency constraints, with techniques such as PatchMatch (Barnes
+monocular cameras and Global Navigation Satellite Systems (GNSS).                 et al., 2009) utilizing randomized local propagation to accelerate
+Operating in this low-altitude regime introduces distinct challenges              matching. In recent years, the paradigm has shifted toward learning-
+in two critical operational mechanisms. First, generating high-fidelity           based MVS. Frameworks like MVSNet leverage 3D cost volumes and
+dense reconstructions from nadir monocular imagery is formidable due              convolutional neural networks to regress depth maps, demonstrating
+to the absence of active depth sensing. Moreover, scene texture sparsity          superior performance in challenging scenarios such as low-texture re-
+and spatial homogeneity significantly undermine the stability of feature          gions and non-Lambertian surfaces. Further evolutions, including CSA-
+matching and depth estimation (Zhao et al., 2022). Second, monocular              MVSNet (Wang et al., 2025b) and DiffMVS (Wang et al., 2025), have
+systems suffer from inherent scale ambiguity, where noisy GNSS priors             integrated attention mechanisms and diffusion models to significantly
+are insufficient for precise inter-agent alignment and accumulated drift          enhance local feature extraction.
+manifests as non-linear geometric deformations over expansive trajecto-               Despite these advancements, the majority of current SfM and MVS
+ries. Consequently, achieving real-time data synchronization and robust           pipelines are designed for offline processing, where the reconstruc-
+global consistency across a UAV swarm remains a critical challenge,               tion of several hundred images typically requires hours, resulting in
+necessitating a fusion strategy capable of resolving scale and pose               significant temporal latency.
+discrepancies in large-scale environments (Aloui et al., 2022).
+    To address these challenges, we propose MSRS-SLAM, a collab-                  2.2. Online dense reconstruction
+orative framework explicitly designed for large-scale remote sensing
+mapping via multi-UAV systems. Our system architecture broadly oper-                  Visual SLAM has evolved from early sparse feature-based map-
+ates by tightly coupling a visual odometry (VO) frontend with advanced            ping, such as MonoSLAM (Davison et al., 2007), PTAM (Zhou et al.,
+multi-view stereo (MVS) to facilitate real-time local dense reconstruc-           2018), and ORB-SLAM (Campos et al., 2021), which primarily focused
+tion. To seamlessly merge sub-maps from individual agents, we utilize             on pose estimation, toward the generation of dense or semi-dense
+a robust two-stage map fusion algorithm driven by a multi-frame                   representations to meet the demands of complex environment recon-
+co-visibility strategy, ultimately employing global Pose Graph Opti-              struction. Early breakthroughs include DeepTAM (Zhou et al., 2018),
+mization (PGO) to eliminate accumulated drift and guarantee absolute
+                                                                                  which achieved real-time surface reconstruction via pixel-wise depth
+global consistency across the UAV swarm. In summary, the principal
+                                                                                  estimation on GPUs, and LSD-SLAM (Engel et al., 2014), which enabled
+contributions of this work are as follows:
+                                                                                  large-scale semi-dense mapping on CPUs by operating on high-gradient
+    1. Collaborative SLAM Framework: We propose a collaborative                   pixels. To maintain global consistency, ElasticFusion (Whelan et al.,
+       SLAM framework specifically designed for multi-UAV cooper-                 2015) introduced non-rigid deformation techniques to optimize loop
+       ative, real-time incremental dense reconstruction within large-            closures, producing globally consistent dense point clouds.
+       scale remote sensing scenarios.                                                The integration of deep learning has further catalyzed the transition
+    2. Robust Map Fusion: We introduce a novel multi-frame co-                    toward high-fidelity online reconstruction. DROID-SLAM (Lajoie et al.,
+       visibility alignment method coupled with a two-stage fusion                2020) combines deep neural networks with dense Bundle Adjustment to
+       strategy, which significantly enhances relative pose accuracy              enhance robustness in monocular scenarios, while VOLDOR-SLAM (Min
+       and enables efficient, seamless sub-map merging.                           and Dunn, 2021) leverages dense optical flow and tight-coupling back-
+    3. Semantic Reconstruction: We integrate a training-free, open-               end optimization to construct refined global maps. More recently,
+       vocabulary semantic segmentation module based on SAM3 into                 visual foundation models, exemplified by the VGGT (Wang et al.,
+       the cooperative framework, achieving text-prompted, semanti-               2025a) framework, have introduced zero-shot generalization capabil-
+       cally rich 3D map reconstruction for UAV aerial imagery.                   ities for recovering local geometry from uncalibrated sequences. This
+    4. Benchmark Datasets: We release four large-scale aerial datasets            paradigm is extended in VGGT-SLAM (Maggio et al., 2025) and VGGT-
+       to serve as comprehensive benchmarks for evaluating multi-UAV              Long (Deng et al., 2025), the latter of which achieves kilometer-scale
+       real-time dense reconstruction algorithms.                                 dense reconstruction through block-based processing and high-quality
+
+                                                                              2
+B. Du et al.                                                                     International Journal of Applied Earth Observation and Geoinformation 151 (2026) 105387
+
+
+loop closure modules. To mitigate the scale drift inherent in large-scale       UAVs, which precludes the acquisition of direct depth information
+trajectories, CAL2M (Zhang et al., 2026) utilizes epipolar geometry             and introduces inconsistent scale drift. Consequently, developing a col-
+and physical distance priors as constraints to ensure stable long-range         laborative reconstruction algorithm capable of ensuring high-fidelity,
+localization. Furthermore, recent studies have extended beyond purely           real-time mapping in large-scale, real-world environments remains a
+visual modalities, integrating active sensing and multi-modal registra-         pressing technical imperative.
+tion to enhance reconstruction fidelity in complex environments (Li
+et al., 2019; J. Li et al., 2026). However, prevailing real-time dense          3. Methodology
+reconstruction methods typically rely on sequential data streams, which
+limits their applicability to multi-agent systems.                              3.1. System architecture
+
+2.3. Collaborative localization and reconstruction                                  The overall architecture of the proposed MSRS-SLAM system is
+                                                                                illustrated in Fig. 1. Given the high computational demands inherent to
+    Single-UAV operations are fundamentally limited by battery en-              real-time dense reconstruction, the system adopts a centralized collab-
+durance, which hinders the rapid coverage of expansive and complex              orative architecture. The framework focuses on real-time collaborative
+environments. Collaborative SLAM (C-SLAM) addresses this by decom-              dense mapping using a UAV swarm.
+posing tasks for parallel execution, thereby enhancing reconstruction               We define the swarm as a set of 𝑁 UAVs, denoted as 𝐷 = {𝑈1 , 𝑈2 ,
+efficiency, system redundancy, and fault tolerance. Current C-SLAM              … , 𝑈𝑁 }, where each 𝑈𝑖 ∈ 𝐷 is assigned a unique identifier. Each UAV
+architectures are primarily divided into centralized and distributed            operates as an independent agent following a preset flight trajectory.
+paradigms. Centralized systems, such as CCM-SLAM (Schmuck and                   It runs a standalone VO module to estimate the camera poses of
+Chli, 2019) and COVINS (Schmuck et al., 2021; Patel et al., 2023),              keyframes and generate sparse local map information. The captured
+utilize UAVs as data acquisition nodes that transmit pre-processed              image stream and pose data are transmitted to the ground station
+keyframes and features to a central server for global data association,         via high-bandwidth networks (e.g., 4G/5G or Mesh ad-hoc networks).
+map fusion, and distributed Bundle Adjustment. While this approach              The central server aggregates information from all agents and han-
+ensures a global perspective and optimal consistency through robust             dles computationally intensive tasks, including dense reconstruction,
+cross-agent loop closure, it imposes high demands on communication              multi-agent map alignment, global optimization, and visualization.
+bandwidth and introduces a risk of single-point failure. Conversely,                The system adheres to a standard modular design, utilizing a data-
+distributed architectures, exemplified by Kimera-Multi (Chang et al.,           driven message-passing mechanism for parallel implementation. Upon
+2021) and 𝐷2 SLAM(Xu et al., 2024), rely on the exchange of local grids         initialization, a keyframe database is created to register metadata such
+or compressed descriptors to achieve global consensus via decentralized         as timestamps, global image feature vectors, and dense point clouds.
+optimization. Although these systems exhibit superior robustness to             The system comprises five key modules. Pose estimation module per-
+dynamic network topologies and lower communication overhead, they               forms standard VO functions. By extracting and matching image fea-
+face significant challenges in initial coordinate alignment and scale           tures, it estimates the camera pose of the current keyframe, denoted
+unification in the absence of common reference points.                          as 𝑇𝑤𝑐 ∈ 𝑆𝐸(3), and constructs a sparse local map 𝑠 in real-time.
+    To enhance localization, integrating UWB sensors for auxiliary rang-        Depth estimation module groups received continuous co-visible frames
+ing has become a prevalent strategy. Frameworks such as C2VIR-                  to construct virtual stereo pairs. Utilizing a deep learning-based Multi-
+SLAM (Xie et al., 2022) and Omni-Swarm (Xu et al., 2022) combine                View Stereo (MVS) model, it estimates the depth map and generates
+visual-inertial odometry with UWB state estimation to mitigate pose             the local dense point cloud 𝐿 via back-projection. Co-visibility detec-
+drift in texture-less regions. Simultaneously, advancements in scene            tion module is responsible for cross-agent loop closure detection and
+representation have shifted toward differentiable and implicit models.          re-localization. When GNSS signals are available, rough mutual local-
+MAGiC-SLAM (Yugay et al., 2025) leverages 3D Gaussian Splatting to              ization is performed using geographic coordinates to identify candidate
+facilitate map fusion through parameter merging and pose transforma-            frames. In GNSS-denied environments, Visual place recognition (VPR)
+tion, while MNE-SLAM (Deng et al., 2025b) introduces a distributed im-          is employed to extract global image features for appearance-based
+plicit reconstruction framework that optimizes collaboration efficiency         re-localization and loop candidate detection. For agents exhibiting
+by exchanging neural parameters instead of raw point clouds.                    continuous multi-frame co-visibility, multi-agent localization module
+    In terms of scene understanding, traditional semantic mapping —             performs coordinate system alignment and pose optimization. First, it
+such as SemanticFusion (McCormac et al., 2017) and Kimera (Rosinol              computes the similarity transformation matrix 𝑇𝑠𝑖,𝑗 ∈ 𝑆𝑖𝑚(3) between
+et al., 2020) — typically employs CNNs for per-frame segmentation,              different agent coordinate systems to unify them and resolve monocular
+which is then fused into a 3D map. While object-level mapping ap-               scale ambiguity. Subsequently, based on constraints derived from GNSS
+proaches like SlideSLAM (X. Liu et al., 2025) utilize semantic invariance       or visual loop closures, global PGO is executed. Map Fusion Module
+for inter-robot loop closure, most prevalent models (e.g., Mask R-              transforms 𝐿 from individual agents into the global coordinate sys-
+CNN (He et al., 2017), SegFormer (Xie et al., 2021)) require extensive          tem. It applies voxel grid downsampling to eliminate redundant data
+scene-specific training and fine-tuning. In contrast, open-vocabulary           and updates the globally consistent dense map 𝐺 in real-time.
+methods like SAM3(Carion et al., 2025) offer superior adaptability to
+unseen environments without retraining, though they require further             3.2. Pose estimation
+extension to handle the dense small-target characteristics typical of
+UAV remote sensing.                                                                 At the onset of the reconstruction mission, each agent initializes
+    Despite these advancements, most existing collaborative mapping             independently and maintains a dedicated local map structure on the
+methods are tailored for indoor or small-scale environments and remain          server. This local map, denoted as 𝑖 for agent 𝑈𝑖 , consists of two
+heavily reliant on specialized sensors, such as LiDAR, depth cameras, or        core components: a Pose Graph describing the camera trajectory and
+UWB modules. Extending these frameworks to large-scale low-altitude             a Sparse Point Cloud Map representing the environmental geometric
+remote sensing remains an open challenge, primarily due to the dif-             structure.
+ficulty of unifying heterogeneous data from multiple agents into a                  For the VO, we employ the ORB-SLAM3(Campos et al., 2021)
+consistent global coordinate system. Achieving accurate inter-agent             algorithm. We select ORB (Oriented FAST and Rotated BRIEF) features
+localization and resolving scale ambiguity across divergent trajectories        due to their robust rotation invariance and exceptional balance between
+are particularly problematic in such expansive scenarios. This challenge        computational efficiency and memory footprint, making them highly
+is further compounded by the reliance on pinhole cameras in most                suitable for onboard real-time processing. Specifically, the sequence
+
+                                                                            3
+B. Du et al.                                                                        International Journal of Applied Earth Observation and Geoinformation 151 (2026) 105387
+
+
+
+
+                                                      Fig. 1. MSRS-SLAM system overall architecture.
+
+
+of continuous images {𝐼𝑡 } captured by the agent, along with their
+timestamps, are sequentially fed into the independent ORB-SLAM3
+front-end. The system first performs multi-scale ORB feature extraction
+on the current frame. It then tracks the camera pose 𝑇𝑤𝑐 by matching
+features against the previous frame or the local map, typically utilizing
+a constant velocity motion model. Upon satisfying specific keyframe
+insertion strategies, the system generates a new keyframe 𝐾𝑓𝑖,𝑗 . Simul-
+taneously, matched feature points are triangulated to generate sparse
+map points 𝑃𝑖,𝑗 . Consequently, the local map generated by agent 𝑈𝑖 can
+be formalized as the union of the camera pose set  𝑖 and the sparse
+map point set  𝑖 , such that 𝑖 = { 𝑖 ,  𝑖 }. Here, each sparse map point
+𝑃𝑗 ∈  𝑖 contains not only its 3D coordinates 𝑋𝑗 ∈ R3 in the world frame
+                                                                                   Fig. 2. Blockwise sequential depth estimation and reconstruction schematic.
+but also an associated binary ORB descriptor 𝑑𝑖 and a set of observing
+keyframes.
+
+                                                                                   the server using the Faiss library.1 As the mission progresses, keyframes
+3.3. Co-visibility detection
+                                                                                   transmitted from agents are processed to extract features, which are
+                                                                                   then incrementally inserted into the database. For each incoming query
+    In scenarios with reliable GNSS availability, the server prioritizes           keyframe, the system executes a two-stage retrieval process. First, the
+GNSS data for inter-agent relative localization and co-visibility deter-           system retrieves the Top-𝐾 candidates based on the cosine similarity of
+mination, thereby significantly enhancing system computational effi-               global descriptors. A temporal exclusion constraint is applied to filter
+ciency. Recognizing that variations in flight altitude directly affect the         out temporally adjacent frames from the same trajectory to avoid trivial
+sensor’s ground footprint, a fixed distance threshold is inadequate.               matches. Second, the candidate frame set is re-ranked by matching the
+Consequently, we design an altitude-adaptive dynamic distance thresh-              dense local features extracted by SelaVPR. This step performs spatial
+old. Specifically, to guarantee sufficient geometric overlap ratio for             verification to identify the most accurate co-visible frames for reliable
+subsequent processing, as the linear overlap ratio of the orthographic             localization.
+projection, denoted as 𝜏 (set to 60% in our system), must be main-
+tained. The baseline distance 𝐷𝑖,𝑗 between agent 𝑈𝑖 and agent 𝑈𝑗 must              3.4. Depth estimation
+satisfy the following inequality:
+                   𝑆𝑤 ⋅ (𝐻𝑖 + 𝐻𝑗 )                                                     Given an image sequence, once the SLAM system has completes
+𝐷𝑖,𝑗 ≤ (1 − 𝜏) ⋅                                                        (1)        initialization and accumulates a sufficient number of keyframes, the
+                         2𝑓
+                                                                                   dense reconstruction module is initiated in an independent parallel
+where, 𝐻𝑖 and 𝐻𝑗 represent the flight altitudes of agent 𝑈𝑖 and agent              thread. This module partitions the output generated by the VO into 𝐵𝑘
+𝑈𝑗 , respectively. 𝑆𝑤 denotes the sensor width. 𝑓 denotes the sensor               overlapping blocks, defined by a block size 𝑙. Each block is composed of
+focal length. This constraint is designed to guarantee sufficient geomet-          an image subset  = {𝐼1 , … , 𝐼𝑙 } and its corresponding local map 𝑖 =
+ric overlap between candidate image pairs across different altitudes,              { 𝑖 ,  𝑖 }. For each block, MVS techniques are employed to estimate a
+thereby enabling reliable subsequent processing.                                   corresponding set of depth maps 𝐷∗ , which are subsequently utilized to
+    In GNSS-denied or signal-compromised environments, the system                  recover the dense geometric structure of the scene. As shown in Fig. 2.
+transitions to a VPR mode. We employ the SelaVPR (Lu et al., 2024)                     Traditional MVS approaches typically rely on similarity metrics to
+model, which implements a coarse-to-fine strategy. SelaVPR extracts                search for optimal depth values within a discrete hypothesis space.
+global descriptors for rapid large-scale retrieval and dense local features
+for precise geometric verification and re-ranking. During system initial-
+                                                                                     1
+ization, a high-performance feature indexing database is constructed on                  https://github.com/facebookresearch/faiss
+
+
+                                                                               4
+B. Du et al.                                                                       International Journal of Applied Earth Observation and Geoinformation 151 (2026) 105387
+
+
+However, in aerial mapping scenarios characterized by nadir viewing
+angles and weak textures, discrete depth hypotheses are prone to
+significant quantization errors and matching ambiguities, limiting re-
+construction accuracy (Zhao et al., 2022). To address these challenges,
+this study leverages diffMVS (Wang et al., 2025), which innovatively
+formulates multi-view depth estimation as a conditional diffusion prob-
+abilistic model strongly guided by geometric and contextual features.
+By employing a lightweight denoising network integrated with Separate
+Convolutional Gate Recurrent Units, the model effectively captures
+spatiotemporal context while avoiding the computational burden of ex-
+pensive 3D CNNs. Furthermore, a confidence-aware sampling strategy
+is introduced, allowing the model to adaptively adjust the sampling
+range based on the uncertainty predicted during the diffusion process.
+This mechanism enables the capture of non-local optimization informa-             Fig. 3. Schematic diagram of the multi-frame co-visibility strategy for esti-
+tion through iterative denoising, effectively balancing reconstruction            mating the inter-agent similarity transformation.
+accuracy with computational efficiency.
+    To ensure the robustness of depth estimation, rigorous data prepro-
+cessing and initialization strategies are implemented at the input stage.         initiates with a place recognition query, where the current agent de-
+Unlike traditional stereo vision, which necessitates strict image recti-          termines if its keyframes revisit a location previously mapped by other
+fication, the proposed system directly utilizes the projection matrices           agents by querying a global database using GPS priors or visual de-
+of each frame. It employs differentiable homography warping to align              scriptors. Upon successfully retrieving a set of matching keyframes
+features from source views onto the sweep planes of the reference view,           exhibiting co-visibility, the system must accurately estimate the geo-
+thereby constructing virtual stereo pairs. The initialization of the depth        metric transformation between the distinct agent coordinate systems
+range is critical for the convergence of the diffusion model. Therefore,          to fuse their respective sub-maps.
+we derive the depth hypothesis boundaries from the distribution of
+                                                                                      To robustly estimate the similarity transformation between two
+the sparse point cloud within the local map. Specifically, the system
+                                                                                  agent coordinate systems, relying solely on single-frame matching is of-
+extracts the 1th and 99th percentiles of the 𝑍-axis depth values in the
+                                                                                  ten insufficient. Conventional pairwise matching utilizes limited visual
+camera coordinate system to define the minimum and maximum search
+                                                                                  constraints, making the solution susceptible to texture ambiguity and
+ranges. This initialization method, based on the statistical properties of
+                                                                                  measurement noise. Conversely, estimating the relative pose using a
+the sparse map, significantly enhances the model’s adaptability across
+                                                                                  sequence of continuous keyframes leverages the geometric redundancy
+scenes of varying scales, providing a reliable prior for subsequent
+                                                                                  inherent in multi-view observations, thereby significantly reducing reg-
+iterative refinement.
+                                                                                  istration errors (Patel et al., 2023). Consequently, as illustrated in
+    Despite the robust inference capabilities of diffMVS, the raw depth
+                                                                                  Fig. 3, we adopt a multi-keyframe strategy. We define the co-visible
+maps may still contain outliers caused by occlusions or dynamic light-
+                                                                                  keyframe sets for the query agent 𝑈𝑞 and the map agent 𝑈𝑚 as 𝑆𝑞 ∈ 𝑞
+ing changes. Consequently, a joint consistency check based on physical
+                                                                                  and 𝑆𝑚 ∈ 𝑚 , respectively. Each set comprises continuous keyframes
+constraints is mandatory. First, for a pixel 𝐮 = (𝑢, 𝑣) in the reference
+                                                                                  and their associated local map points. The objective is to compute the
+keyframe 𝐾𝑓 with an estimated depth 𝑑𝑢 , the system back-projects
+                                                                                  transformation 𝑇𝑚𝑞 ∈ 𝑆𝑖𝑚(3), comprising a rotation 𝑅 ∈ 𝑆𝑂(3), a
+it into the world coordinate system to obtain the 3D point using the
+camera intrinsic matrix 𝐾 and pose 𝑇𝑤𝑐 = [𝑅𝑤𝑐 |𝑡𝑤𝑐 ] via the following            translation 𝑡 ∈ R3 , and a scale factor 𝑠 ∈ R+ , that aligns the local sub-
+equation:                                                                         map 𝑈𝑞 to the reference frame of 𝑈𝑚 . The workflow of the proposed
+                                                                                  two-stage map fusion algorithm is presented in Algorithm 1.
+                               ⎛    ⎡𝑢⎤ ⎞                                             In the first stage, an initial alignment of 3D feature points is per-
+𝐏𝑤 = 𝐓𝑤𝑐 ⋅ 𝝅 −1 (𝐮, 𝑑𝐮 ) = 𝐑𝑤𝑐 ⎜𝐊−1 ⎢𝑣⎥ 𝑑𝐮 ⎟ + 𝐭𝑤𝑐                     (2)        formed. Unlike approaches that rely on 2D-2D epipolar geometry, our
+                               ⎜    ⎢ ⎥ ⎟
+                               ⎝    ⎣1⎦ ⎠                                         framework exploits the sparse 3D point clouds generated by the local
+   Subsequently, dual constraints based on photometric and geometric              mapping threads to explicitly recover the relative scale. We propose
+consistency are introduced to filter out noise outliers. In terms of              a robust 3D-3D registration pipeline based on feature-aided Umeyama
+photometric consistency, pixels exhibiting low confidence are discarded           alignment. Let  𝑞 = 𝐩𝑖 , 𝐝𝑖 and  𝑚 = 𝐩𝑗 , 𝐝𝑗 denote the sets of 3D
+based on the output confidence map 𝐶(𝑢). Regarding geometric consis-              positions and binary descriptors for the query and candidate maps,
+tency, the 3D point 𝑃𝑤 is reprojected onto adjacent views 𝐼𝑖 to compute           respectively. We employ a Hamming distance-based matching strategy.
+the reprojection pixel error and relative depth error, formulated as:             To ensure high-quality correspondences, we apply the Lowe’s ratio
+{                                                                                 test followed by a mutual consistency check. A match pairs (𝑝𝑖 , 𝑝𝑗 ) is
+  ‖𝑢 − 𝑢𝑖𝑝𝑟𝑜𝑗 ‖2 < 𝜏𝑝𝑖𝑥𝑒𝑙
+                                                                     (3)          accepted only if 𝑝𝑗 is the nearest neighbor of 𝑝𝑖 in  𝑚 and vice versa,
+          𝑖 |∕𝑑 < 𝜏
+  |𝑑𝑢 − 𝑑𝑝𝑟𝑜𝑗     𝑢    𝑑𝑒𝑝𝑡ℎ                                                      yielding a filtered set of correspondences . To mitigate the impact of
+where 𝜏𝑝𝑖𝑥𝑒𝑙 denotes the threshold for reprojection pixel error, and 𝜏𝑑𝑒𝑝𝑡ℎ       mismatches caused by repetitive textures, we encapsulate the Umeyama
+represents the threshold for relative depth error. A point is deemed              solver within a RANSAC framework. The Umeyama algorithm provides
+valid only if the reprojection error falls below the predefined pixel             a closed-form solution to the Procrustes problem by minimizing the
+threshold and depth consistency is verified across at least 𝑁 neigh-              weighted least-squares error:
+boring views. Finally, the verified depth information is fused into the                   ∑
+                                                                                  𝐸=           ||𝐩𝑗 − (𝑠𝐑𝐩𝑖 + 𝐭)||2                                       (4)
+global point cloud map, where redundancies are pruned via voxel grid
+                                                                                       (𝐩𝑖 ,𝐩𝑗 )∈
+downsampling, yielding a clean, dense, and geometrically consistent 3D
+representation of the scene.                                                      RANSAC iteratively samples minimal subsets to generate pose estimates
+                                                                                  and counts inliers based on the reprojection error. The final transfor-
+3.5. Localization and map fusion                                                  mation 𝑇𝑖𝑛𝑖𝑡 is refined by re-running the Umeyama alignment on the
+                                                                                  complete set of inliers.
+    The map fusion process constitutes a critical component of the                    While the RANSAC-Umeyama procedure provides a robust coarse
+collaborative SLAM framework, primarily encompassing place recogni-               alignment, relying solely on sparse map points may result in minor
+tion, transformation estimation, and global map fusion. The procedure             residual drift. To refine the alignment, we leverage the dense point
+
+                                                                              5
+B. Du et al.                                                                     International Journal of Applied Earth Observation and Geoinformation 151 (2026) 105387
+
+
+Algorithm 1 Two-stage Map Fusion Algorithm                                      hierarchical, consisting of an intra-agent optimization to correct local
+                                                                                drift using visual loop closures, and an inter-agent optimization to fuse
+Require: Query Agent: Sparse Map  𝑞 , Dense Cloud 𝑞 . Map Agent :
+                                                                                multi-agent trajectories into a unified coordinate system.
+   Sparse Map  𝑚 , Dense Cloud 𝑚 .
+                                                                                    Intra-agent optimization follows the paradigm of ORB-SLAM3 (Cam-
+Ensure: Optimal Transformation 𝐓𝑜𝑝𝑡 ∈ 𝑆𝑖𝑚(3).
+                                                                                pos et al., 2021), where each UAV maintains a local covisibility graph.
+    Stage 1: 3D-3D Initial Alignment Estimation
+                                                                                When a visual loop closure is detected within a single agent’s trajectory,
+ 1:  ← FeatureMatching( 𝑞 ,  𝑚 )
+                                                                                an intra-agent PGO is triggered. The optimization minimizes the error
+ 2: if || < 𝜏𝑚𝑎𝑡𝑐ℎ then
+                                                                                in relative pose constraints derived from visual odometry and loop
+ 3:     return False
+                                                                                closures:
+ 4: end if                                                                                       (                                       )
+ 5: 𝑏𝑒𝑠𝑡 ← ∅, 𝐓𝑖𝑛𝑖𝑡 ← 𝐈4×4                                                                         ∑                 ∑ ( 𝑙𝑜𝑜𝑝          )
+                                                                                  ∗                       𝑜𝑑𝑜𝑚 2                    2
+                                                                                𝑖𝑛𝑡𝑟𝑎 = arg min        ‖𝐞𝑖,𝑗 ‖Ω +         𝜌 ‖𝐞𝑖,𝑗 ‖Ω                  (6)
+ 6: for 𝑘 = 1 to 𝑁𝑚𝑎𝑥 do                                ⊳ RANSAC Loop                                                   𝑖,𝑗                     𝑖,𝑗
+                                                                                                    (𝑖,𝑗)∈                    (𝑖,𝑗)∈
+ 7:     𝑘 ← RandomSample(, 𝑖)
+ 8:     (𝑠𝑘 , 𝐑𝑘 , 𝐭𝑘 ) ← UmeyamaSolver(𝑘 )                                    where  represents the set of odometry edges connecting consecutive
+ 9:     𝑘 ← CountInliers(, (𝑠𝑘 , 𝐑𝑘 , 𝐭𝑘 ), 𝜖𝑝𝑟𝑜𝑗 )                           KFs, and  denotes the set of intra-agent loop closure edges. The
+                                                                                residual 𝐞𝑖,𝑗 is the Lie algebra error in the tangent space 𝑠𝑒(3), defined
+10:     if |𝑘 | > |𝑏𝑒𝑠𝑡 | then                                                                                     ∨
+                                                                                as 𝐞𝑖,𝑗 = ln(𝐓𝑚𝑒𝑎𝑠    ⋅ 𝐓−1
+                                                                                                         𝑤,𝑗 ⋅ 𝐓𝑤,𝑖 )𝑠𝑒(3) . Ω denotes the information matrix
+11:          𝑏𝑒𝑠𝑡 ← 𝑘                                                                         𝑖,𝑗
+                                                                                associated with the measurement uncertainty.
+12:          𝐓𝑖𝑛𝑖𝑡 ← ConstructMatrix(𝑠𝑘 , 𝐑𝑘 , 𝐭𝑘 )
+                                                                                    Inter-agent optimization proceeds by leveraging multi-agent inter-
+13:     end if
+                                                                                loop closures to register poses and submaps from different agents
+14: end for
+                                                                                following initial trajectory estimation. Unlike single-agent scenarios,
+15: if |𝑏𝑒𝑠𝑡 | < 𝜏𝑖𝑛𝑙𝑖𝑒𝑟𝑠 then
+                                                                                accumulated monocular drifts lead to scale discrepancies between dif-
+16:     return False
+                                                                                ferent UAVs. Therefore, we optimize the pose variables over the sim-
+17: end if
+                                                                                ilarity group 𝑆𝑖𝑚(3) rather than 𝑆𝐸(3) to explicitly correct for scale
+18: 𝐓𝑖𝑛𝑖𝑡 ← RefineUmeyama(𝑏𝑒𝑠𝑡 )
+                                                                                drift. Crucially, this cross-agent optimization necessitates that the par-
+    Stage 2: Dense Refinement via GICP
+                                                                                ticipating agents form a topological closed loop, enabling the rigorous
+19: ′𝑞 ← ApplyTransform(𝑞 , 𝐓𝑖𝑛𝑖𝑡 )
+                                          ′                                     constraint of relative poses using all available odometric measurements
+20: 𝑣𝑜𝑥      𝑣𝑜𝑥
+       𝑞 , 𝑚 ← VoxelDownsample(𝑞 , 𝑚 )
+                                                                                and collaborative loop closures. The global state vector 𝐼𝑛𝑡𝑒𝑟 comprises
+21: 𝛴𝑞 , 𝛴𝑚 ← ComputeCovariances(𝑣𝑜𝑥   𝑞 , 𝑚 )
+                                                 𝑣𝑜𝑥
+                              𝑣𝑜𝑥 𝑣𝑜𝑥                                           the 𝑆𝑖𝑚(3) poses of all participating agents’ KFs. The inter-agent opti-
+22: 𝐓𝑟𝑒𝑠 ← FastVGICP(𝑞 , 𝑚 , 𝛴𝑞 , 𝛴𝑚 )
+                                                                                mization objective is formulated to jointly minimize the error from both
+23: 𝐓𝑜𝑝𝑡 ← 𝐓𝑟𝑒𝑠 ⋅ 𝐓𝑖𝑛𝑖𝑡
+                                                                                intra-agent odometry and inter-agent links:
+24: return 𝐓𝑜𝑝𝑡                                                                                     (
+                                                                                                      ∑ ∑
+                                                                                  ∗                                          2
+                                                                                𝐼𝑛𝑡𝑒𝑟 = arg min                     𝑖,𝑗 ‖Ω
+                                                                                                                 ‖𝐞𝑜𝑑𝑜𝑚
+                                                                                           𝐼𝑛𝑡𝑒𝑟                                𝑖,𝑗
+                                                                                                     𝛼∈ (𝑖,𝑗)∈𝛼
+                                                                                                                                             )                      (7)
+clouds 𝑞 and 𝑚 generated by the dense reconstruction threads and                                            ∑          (         )
+                                                                                                                                 2
+                                                                                                     +                      𝑝,𝑞 ‖Ω
+                                                                                                                        𝜌 ‖𝐞𝑙𝑜𝑜𝑝
+employ the multi-threaded and voxelized Generalized Iterative Closest                                                                  𝑝,𝑞
+                                                                                                         (𝑝,𝑞)∈𝑖𝑛𝑡𝑒𝑟
+Point (FastVGICP2 ) algorithm (Segal et al., 2009)(Koide et al., 2021).
+VGICP extends the probabilistic framework of GICP by aggregating the            Here,  denotes the set of agents, 𝛼 is the set of odometric constraints
+distributions of individual points within each voxel to estimate a stable       for agent 𝛼, and 𝑖𝑛𝑡𝑒𝑟 represents the set of collaborative loop closures
+voxel distribution. This approach avoids the costly nearest neighbor            between KF 𝑝 of agent 𝛼 and KF 𝑞 of agent 𝛽. The error terms 𝐞𝑝,𝑞
+search required by standard GICP while retaining its distribution-to-           represent the standard relative pose residual between the measured
+distribution matching accuracy. Specifically, VGICP models the source           relative transformation 𝐓𝑝,𝑞 obtained from inter-agent alignment and
+cloud as a collection of Gaussian distributions 𝑎𝑖 ∼ (𝑎𝑖 , 𝐶𝑖𝐴 ) and the       the predicted relative pose derived from the current global estimates
+target cloud as voxelized distributions, optimizing the transformation          of keyframes 𝑝 and 𝑞.
+𝑇𝑖𝑛𝑖𝑡 by minimizing the sum of Mahalanobis distances:                               The optimization backend is implemented within the g2o frame-
+            ∑                                                                   work (Kümmerle et al., 2011). We employ the Levenberg–Marquardt
+𝐓 = arg min     𝑑𝑖𝑇 (𝐶𝑖𝐵 + 𝐓𝐶𝑖𝐴 𝐓𝑇 )−1 𝑑𝑖                             (5)       algorithm in conjunction with a sparse block solver to efficiently solve
+         𝐓     𝑖                                                                the system by exploiting the sparsity of the Hessian matrix. To mitigate
+where 𝑑𝑖 = 𝑏𝑖 − 𝐓𝑎𝑖 represents the residual vector between the target           the impact of outliers arising from inter-agent data association, we
+point 𝑏𝑖 and the transformed source point 𝑎𝑖 . The covariance matrices          apply the dynamic covariance scaling robust kernel to the collaborative
+𝐶𝑖𝐴 and 𝐶𝑖𝐵 encode the local surface geometry, with 𝐶𝑖𝐵 being efficiently       constraint edges.
+computed by aggregating the covariances of points within the target
+voxel. This voxelization strategy allows for highly parallelized execu-         3.7. Extension to semantic reconstruction
+tion on both CPUs and GPUs, significantly accelerating the registration
+process compared to traditional methods. Using the scale-corrected 𝑇𝑖𝑛𝑖𝑡            Recognizing the critical role of 3D reconstruction in advanced per-
+as an initialization, this fine registration step effectively eliminates        ception, we extend our collaborative framework to facilitate semantic
+residual errors, ensuring a seamless and efficient fusion of multi-agent        3D mapping. The system adopts a modular architecture, integrating
+maps.                                                                           pre-computed 2D semantic segmentation maps during the depth back-
+                                                                                projection process. Consequently, semantic point clouds are gener-
+3.6. Pose graph optimization                                                    ated synchronously by fusing photometric textures with deep semantic
+                                                                                masks, significantly augmenting environmental understanding.
+    The final stage of the collaborative mapping framework is the PGO,              To address the challenges posed by dense targets and significant
+where local consistencies are enforced within each agent and global             scale variations characteristic of UAV remote sensing imagery, a
+alignment is achieved across the swarm. The optimization process is             training-free open-vocabulary semantic segmentation strategy based
+                                                                                on SAM3 (Carion et al., 2025; K. Li et al., 2025) is proposed. Since
+                                                                                the native SAM3 architecture is optimized for instance segmentation
+  2
+      https://github.com/koide3/fast_gicp                                       using sparse prompts, its direct application to full-image semantic
+
+                                                                            6
+B. Du et al.                                                                       International Journal of Applied Earth Observation and Geoinformation 151 (2026) 105387
+
+
+segmentation often results in ambiguous class attribution and false
+detections. Consequently, an iterative inference methodology incorpo-
+rating instance aggregation and existence-guided filtering is devised to
+mitigate these issues. Initially, a category-wise text prompting strategy
+is employed to leverage the robust instance segmentation capabilities
+of SAM3 for semantic output. For each category 𝑐 within a predefined
+vocabulary 𝑉 , the model generates 𝐾 instance masks alongside their re-
+spective confidence scores. To accommodate highly overlapping dense
+small targets such as vehicles and trees typically observed in UAV
+perspectives, an instance aggregation mechanism is introduced. This
+mechanism fuses discrete instance masks into a continuous category
+                    (𝑐)
+probability map 𝑃𝑎𝑔𝑔     via maximum confidence projection, expressed
+as:                                                                               Fig. 4. Schematic diagram of the multi-frame co-visibility strategy for esti-
+                  (                        )
+                                                                                  mating the inter-agent similarity transformation.
+  (𝑐)
+𝑃𝑎𝑔𝑔  (ℎ, 𝑤) = max 𝑀𝑘(𝑐) (ℎ, 𝑤) ⋅ 𝑠(𝑐)
+                                   𝑐𝑜𝑛𝑓 ,𝑘
+                                                                      (8)
+               𝑘∈𝐾
+
+where 𝑀𝑘(𝑐) ∈ {0, 1} represents the binary mask of the 𝑘th instance and
+𝑠(𝑐)     denotes the predicted confidence of that instance.                       4.2. Implementation details
+ 𝑐𝑜𝑛𝑓 ,𝑘
+    Subsequently, existence-guided filtering is implemented to suppress
+the hallucination phenomenon common in open-vocabulary retrieval,                     To evaluate the proposed method, several representative base-
+wherein the model erroneously segments non-existent categories. This              lines are selected, including COLMAP (Schönberger et al., 2016), the
+                                            (𝑐)                                   combined pipeline of OpenMVG3 (Moulon et al., 2016) and Open-
+module derives an existence score 𝑆𝑝𝑟𝑒𝑠         from the global response of
+                                                                                  MVS (MvgMvs), and OpenDroneMap4 (ODM). Agisoft Metashape Pro5
+the SAM3 presence decoder, which quantifies the image-level proba-
+                                                                                  (Metashape) serves as the reference benchmark and is treated as a
+bility that category 𝑐 is present in the scene. This scalar subsequently
+                                                                                  software-derived silver standard. By leveraging its offline iterative op-
+functions as a soft gating mechanism on the dense probability map to
+                                                                                  timization, Metashape generates high-fidelity camera poses and dense
+suppress false-positive predictions. The definitive pixel-level semantic
+                                                                                  point clouds, which are utilized to compute the Absolute Pose Er-
+category 𝐿(ℎ, 𝑤) is determined by comparing the weighted posterior
+                                                                                  ror (APE) and evaluate point cloud quality. Additionally, Metashape
+probabilities across all categories as:
+                   (                        )                                     is incorporated into the qualitative assessments, encompassing re-
+𝐿(ℎ, 𝑤) = arg max 𝑃𝑎𝑔𝑔(𝑐)            (𝑐) 𝛾
+                          (ℎ, 𝑤) ⋅ (𝑆𝑝𝑟𝑒𝑠 )                             (9)       construction efficiency and visualization. Notably, in the absence of
+               𝑐∈𝑉                                                                independent ground truth, the reported accuracy reflects the degree of
+where 𝛾 serves as a hyperparameter controlling the weight of the exis-            agreement between the evaluated methods and the Metashape-derived
+tence score. This strategy effectively exploits the vision-language align-        reference. GPU acceleration is enabled for all applicable baselines to
+ment capabilities of SAM3 pre-trained on massive datasets, achieving              ensure computational efficiency.
+text-prompted semantic segmentation of UAV imagery without the ne-                    For a fair comparison, the input for all offline algorithms was
+cessity for dataset-specific fine-tuning. By integrating this vocabulary-         restricted to the keyframes extracted by the visual SLAM frontend at
+prompted deep learning segmentation module, the system autonomously               consistent resolutions, thereby mitigating the excessive computational
+identifies and annotates critical semantic entities within the environ-           load caused by high overlap rates. While standard offline SfM sys-
+ment, thereby significantly enhancing the expressiveness and practical            tems utilized default configurations, image metadata was retained for
+utility of the generated maps.                                                    Metashape and ODM to guide image matching. Because Metashape
+                                                                                  served as the benchmark for evaluating localization and reconstruction
+                                                                                  accuracy, the quality parameters of the software were set to High.
+4. Experiments
+                                                                                  Furthermore, since the default configurations of COLMAP and MvgMvs
+                                                                                  failed on the Village dataset, specific parameter adjustments — includ-
+    In this section, we present a comprehensive quantitative and qual-
+                                                                                  ing utilizing original resolutions, increasing feature extraction limits,
+itative evaluation of the proposed method. First, we evaluate localiza-           and refining optimization iterations — were implemented to guarantee
+tion accuracy and computational efficiency by benchmarking against                successful reconstruction.
+industry-standard commercial software and state-of-the-art open-source                Regarding the hardware configuration, the experiments were con-
+systems across diverse datasets. Subsequently, we analyze the geo-                ducted on a server equipped with an Intel Core i9-13900HX CPU, an
+metric quality of the dense point clouds to validate the generation               NVIDIA GeForce RTX 4070 GPU, and 32 GB of RAM.
+of high-fidelity 3D models, supplemented by qualitative visual assess-
+ments. Finally, we demonstrate the scalability of the framework for               4.3. Evaluation metrics
+high-level perception tasks by constructing semantic 3D maps via an
+integrated, prompt-based deep learning module.                                        The accuracy assessment encompasses both localization accuracy
+                                                                                  and reconstruction quality. For localization accuracy, the evo6 library
+4.1. Dataset description                                                          is employed to calculate the Absolute Pose Error (APE), evaluating the
+                                                                                  global consistency between the estimated multi-agent trajectories and
+    To validate the proposed method, four datasets were collected in              the ground truth (Metashape). The Root Mean Square Error (RMSE)
+Tianjin, China. Table 1 summarizes their specifications, including flight         serves as the summary metric for trajectory accuracy, calculated as
+path length, altitude, image acquisition time, overlap rate, and RTK              follows:
+availability. To comprehensively evaluate the algorithm’s adaptability,           𝐸𝑖 = 𝑄−1                                                                          (10)
+                                                                                        𝑖 𝑆𝑃𝑖
+the scenes encompass diverse land covers such as buildings, vegetation,
+farmland, and water bodies. Notably, the Factory sequence was cap-
+tured under heavy fog, while the Temple sequence features elongated                 3
+                                                                                      https://github.com/cdcseacave/openMVS
+shadows and rapid illumination changes caused by a low solar elevation              4
+                                                                                      https://github.com/OpenDroneMap/ODM
+angle during a winter afternoon. The corresponding flight trajectories              5
+                                                                                      https://www.agisoft.com/
+                                                                                    6
+of the UAV swarm are illustrated in Fig. 4.                                           https://github.com/MichaelGrupp/evo
+
+
+                                                                              7
+B. Du et al.                                                                       International Journal of Applied Earth Observation and Geoinformation 151 (2026) 105387
+
+
+                        Table 1
+                        Details of the collected multi-UAV datasets.
+                          Dataset     AgentID   Length (m)   Images    Time (s)    Altitude (m)     Overlap (%)     Resolution        RTK
+                                      1         332          131       259
+                                      2         325          127       260
+                          Village                                                  100              ∼92             5472 × 3648       ×
+                                      3         309          121       240
+                                      4         298          116       217
+                                      1         992          375       731
+                          Park                                                     100              ∼92             5472 × 3648       ×
+                                      2         901          336       663
+                                      1         4110         509       508
+                          Factory     2         2485         331       330         80               90              4032 × 3024       ✓
+                                      3         2700         350       349
+                                      1         3888         332       330
+                                      2         2653         230       227
+                          Temple                                                   120              90              4032 × 3024       ✓
+                                      3         2650         228       228
+                                      4         2656         227       226
+
+
+       √                                                                          a competitive sub-meter error of 0.23 m, which fully satisfies the
+       √
+       √1 ∑ 𝑁
+𝑅𝑀𝑆𝐸 = √
+                                                                                  requirements of standard mapping and navigation tasks while requiring
+               ‖trans(𝐸𝑖 )‖2                                           (11)
+         𝑁 𝑖=1                                                                    significantly less computation time.
+                                                                                      As an online method, MSRS-SLAM incrementally reconstructs scenes
+where 𝐸𝑖 represents the pose error matrix for camera pose 𝑖, 𝑃𝑖 de-
+                                                                                  without awaiting mission completion. Reconstructions for the Village
+notes the estimated pose, 𝑄𝑖 is the ground truth pose, and 𝑆 is the
+                                                                                  and Park datasets take 6.34 and 10.08 min, respectively, which are
+transformation matrix used to align 𝑃 with 𝑄.
+                                                                                  comparable to the actual flight durations, ensuring practical real-time
+   Regarding algorithm efficiency, in addition to recording the total
+                                                                                  performance. For the large-scale Temple dataset, MSRS-SLAM finishes
+reconstruction time, this study adopts the benchmarking protocol from
+ARTEMIS (Y. Liu et al., 2025) to estimate the Cost-performance index              in just 15.16 min, achieving an approximately 87-fold speedup over
+(CPI). This index quantifies the trade-off between accuracy and effi-             COLMAP (1320.5 min). Crucially, this capability to generate dense
+ciency, where a higher value indicates superior balanced performance.             point clouds concurrently with UAV flight renders the system highly
+The CPI is formulated as:                                                         suitable for time-sensitive applications. Additionally, while the primary
+                                                                                  evaluation utilized GPS priors, supplementary experiments detailed in
+        Precision Metric     1∕𝐴𝑃 𝐸        𝑛
+𝐶𝑃 𝐼 =                    =         =                             (12)            Appendix A.1 demonstrate that an integrated Visual Place Recogni-
+        Time per Frame         𝑡∕𝑛     𝑡 × 𝐴𝑃 𝐸
+                                                                                  tion model provides positioning accuracy comparable to GPS, thereby
+Here, APE serves as the precision metric. The variable 𝑡 represents the           validating the applicability of the system in GPS-denied environments.
+total processing time in minutes for 𝑛 key frames.                                    A comprehensive evaluation of the CPI reveals that MSRS-SLAM
+    The reconstruction accuracy of the dense point cloud is evaluated             achieves an optimal balance between computational speed and re-
+using CloudCompare7 software. Specifically, the point cloud generated             construction accuracy, culminating in a remarkable CPI of 156.85 in
+by Metashape, guided by GPS priors, serves as the reference ground                the Village dataset. While ODM ranks second and meets standard
+truth. The geometric distance deviation between the point cloud gen-              post-processing demands via GPU acceleration, COLMAP and MvgMvs
+erated by the proposed method and the reference data is calculated
+                                                                                  exhibit lower overall CPI scores due to their reduced computational ef-
+to quantify accuracy. The evaluation process first performs fine regis-
+                                                                                  ficiency. This performance gap indicates that while general-purpose of-
+tration using the Iterative Closest Point (ICP) algorithm, followed by
+                                                                                  fline systems may achieve high precision in specific cases, MSRS-SLAM
+the Multiscale Model to Model Cloud Comparison (M3C2) algorithm
+                                                                                  is explicitly optimized for the efficiency-accuracy trade-off required in
+to compute geometric distances. The statistical results are reported in
+                                                                                  large-scale UAV remote sensing scenarios.
+terms of mean error, standard deviation, and RMSE.
+                                                                                      Fig. 5 illustrates the visualization of localization errors and the gen-
+                                                                                  erated orthophotos for all evaluated methods. Localization errors were
+4.4. Evaluation of accuracy and efficiency
+                                                                                  calculated by aligning the estimated trajectories with the Metashape
+                                                                                  benchmark, where the major and minor axes of the error ellipses
+    Table 2 details the positioning accuracy, computation time, and
+                                                                                  correspond to the 𝑋 and 𝑌 axial errors, respectively, and the color
+keyframe quantities for all evaluated methods, while Table 3 summa-
+                                                                                  indicates the 𝑍 axial error. A comprehensive visual and quantita-
+rizes the Comprehensive Performance Index (CPI). Experimental results
+                                                                                  tive analysis reveals that MSRS-SLAM consistently achieves superior
+demonstrate that MSRS-SLAM achieves a highly stable and robust
+accuracy across all tested scenarios. Rather than claiming uniform                and stable localization accuracy across all four datasets, particularly
+superiority in absolute precision, we emphasize the consistency of                excelling in complex environments such as the Park and Temple sce-
+our approach; unlike traditional SfM methods that suffer from severe              narios where 𝑍 axial errors remain constrained below 0.85 m. In
+accuracy fluctuations in complex environments (e.g., APE of 3.43 m                contrast, traditional SfM baselines exhibit varying degrees of vulnera-
+for MvgMvs and 1.70 m for COLMAP in the Temple dataset), MSRS-                    bility depending on the scene structure. While COLMAP maintains high
+SLAM consistently maintains an APE within a narrow range of 0.21 m                reconstruction completeness through iterative optimization despite sub-
+to 0.70 m. This stability indicates enhanced robustness against complex           stantial computational costs, it struggles with homogeneous textures
+geometric structures and weak-texture regions, effectively preventing             (e.g., water surfaces) and boundary artifacts. ODM performs adequately
+catastrophic trajectory drift. Specifically, in the Park dataset, MSRS-           in large-scale, RTK-assisted scenarios but suffers from significant drift
+SLAM provides a more stable result (0.33 m) than COLMAP (0.94 m)                  and deformation in long-strip environments (e.g., the Village dataset).
+and ODM (0.97 m). In the Village dataset, our accuracy (0.21 m)                   MvgMvs demonstrates severe geometric distortion and data loss when
+aligns closely with the GPS benchmark (0.23 m). Notably, in the                   transitioning from small-scale to large-scale complex scenes. Although
+Factory dataset, although ODM achieves a higher absolute accuracy of              MSRS-SLAM provides optimal global localization accuracy and robust
+0.05 m through extensive offline optimization, MSRS-SLAM maintains                handling of challenging features, its reconstruction completeness in
+                                                                                  extreme boundary regions is marginally inferior to that of offline
+                                                                                  photogrammetry software, highlighting a practical trade-off between
+  7
+      https://www.cloudcompare.org/                                               real-time processing efficiency and exhaustive marginal reconstruction.
+
+                                                                              8
+B. Du et al.                                                                         International Journal of Applied Earth Observation and Geoinformation 151 (2026) 105387
+
+
+                         Table 2
+                         APE of reconstruction results and computation time on datasets. The GNSS displays APE only, while Metashape
+                         displays reconstruction time only. Reconstruction time is in minutes, and APE is in meters (m).
+                          Dataset   𝑁𝐾𝑓     Colmap            ODM             MvgMvs                   MSRS-SLAM            GPS    Metashape
+                                            APE      t        APE    t        APE       t              APE    t             APE    t
+                          Village   209     0.31     211.48   0.87   29.36    0.14      587.38         0.21   6.34          0.23   31.92
+                          Park      303     0.94     313.2    0.97   42.33    1.01      99.01          0.33   10.08         0.14   58.18
+                          Factory   610     1.09     683.82   0.05   135.49   2.1       266.62         0.23   17.57         0.06   56.36
+                          Temple    571     1.7      1320.5   0.72   132.63   3.43      1460.29        0.7    15.16         0.71   49.16
+
+
+
+
+                    Fig. 5. Visualization of camera pose errors and orthophoto thumbnails of reconstruction results by different methods.
+
+
+
+Table 3                                                                           Table 4
+Cost-Performance indices of different methods.                                    Ablation study of the map fusion. Reconstruction time is in seconds, and APE
+ Dataset        Colmap          ODM               MvgMvs         MSRS-SLAM        is in meters.
+ Village        3.188           8.182             2.542          156.85              Dataset       𝑁𝑘𝑓        Umeyama                  VGICP               Two-stage
+ Park           1.029           7.379             3.030          91.01                                        APE       t              APE      t          APE         t
+ Factory        0.818           90.044            1.089          150.94
+                                                                                     Village       3          1.40      0.38           0.24     8.2        0.21        2.8
+ Temple         0.254           5.979             0.113          53.79
+                                                                                     Park          3          0.53      0.35           0.75     3.0        0.33        3.02
+                                                                                     Factory       4          0.84      0.41           15.92    5.6        0.23        3.7
+                                                                                     Temple        5          1.21      0.47           2.24     15.6       0.70        3.2
+
+
+
+
+                                                                              9
+B. Du et al.                                                                      International Journal of Applied Earth Observation and Geoinformation 151 (2026) 105387
+
+
+
+
+                           Fig. 6. Orthophotos of dense reconstruction results generated by MSRS-SLAM across the four datasets.
+
+
+4.5. Ablation study                                                                 First, GNSS/VPR localization and multi-frame co-visibility detection
+                                                                                 serve as the prerequisite stages of the map fusion pipeline. This phase
+    An ablation study on the two-stage map fusion is carried out across          serves as a prerequisite to confirm that two agents are observing the
+all datasets. By iteratively adjusting the minimum required co-visible
+                                                                                 same spatial region, thereby preventing erroneous fusion attempts.
+frames (𝑁𝑘𝑓 ∈ [2, 8]), the individual contributions of the 3D-3D feature-
+                                                                                 Within this verification process, single-frame matching often fails to
+aided Umeyama alignment and the dense FastVGICP refinement are
+isolated. The minimum co-visibility frame count is defined as the                provide sufficient valid features due to the repetitive textures and
+number of frames in which two agents achieve at least 20 valid feature           sparse scene characteristics inherent in remote sensing imagery. In-
+correspondences. The results of these ablation studies are summarized            creasing the required co-visibility to 3–5 continuous frames provides
+in Table 4.                                                                      the necessary geometric redundancy to filter out false positives during
+
+                                                                            10
+B. Du et al.                                                                        International Journal of Applied Earth Observation and Geoinformation 151 (2026) 105387
+
+
+
+
+                                         Fig. 7. Histograms of M3C2 distances for the Village and Factory datasets.
+
+
+the RANSAC process. This ensures that the subsequent Umeyama al-                       Upon the completion of image tracking, MSRS-SLAM fuses over
+gorithm receives a verified set of correspondences, providing a robust             100 million points into the final dense models for large-scale scenarios
+initialization for the final fusion stages. Second, while the Umeyama-             such as Factory and Temple. To quantitatively evaluate reconstruction
+only approach is computationally efficient (𝑡 < 0.5 s), it consistently            accuracy, the Village and Factory datasets—which exhibit highly com-
+yields a higher APE compared to the full pipeline. This performance                plete point clouds—were selected for analysis. The histograms of M3C2
+gap stems from the sparsity of 3D-3D feature matching and the in-                  distances and the corresponding spatial visualizations are depicted
+herent noise in ORB descriptors, which limit the precision of the                  in Fig. 7 and Fig. 8, respectively. The distance histograms display
+coarse alignment. Conversely, the FastVGICP configuration using an                 standard Gaussian distributions concentrated near zero, indicating an
+identity matrix as the initial guess exhibits significant instability, with        absence of severe outlier noise. Specifically, the Village dataset yields
+APE values reaching 15.92 m and 2.24 m in the Factory and Temple                   a mean M3C2 distance of less than 0.005 m, signifying no systematic
+datasets, respectively. Such failures arise because dense registration is          bias compared to the Metashape benchmark. Orthophoto observations
+highly susceptible to local minima. In large-scale aerial scenarios, the           confirm this consistency, underscoring the advantages of map fusion
+absence of a reliable initial pose prevents FastVGICP from converging              facilitated by the high co-visibility of the UAV swarm. However, a stan-
+to the global optimum, which often leads to severe misalignment.                   dard deviation of 0.28 m suggests minor local discrepancies, primarily
+Finally, the proposed two-stage map fusion algorithm achieves the                  concentrated in central regions and vegetation modeling. In contrast,
+best performance across all datasets by significantly reducing the APE.            the Factory dataset exhibits a mean distance of 0.01 m with a standard
+Moreover, since the Umeyama stage provides a precise initial estimate,             deviation of 1.42 m, reflecting a more dispersed error distribution. As
+the number of iterations required for the FastVGICP refinement is                  shown in Fig. 8(b), these elevated discrepancies arise from reduced
+                                                                                   matching accuracy in weakly textured flat roofs and sparse connection
+reduced, resulting in lower overall time consumption compared to the
+                                                                                   zones (e.g., grass and ground). Additionally, the blurring of fine struc-
+FastVGICP-only approach.
+                                                                                   tures, such as water bodies and building edges, contributes to localized
+                                                                                   geometric noise. Nevertheless, despite the increased local noise in the
+4.6. Dense point-cloud evaluation
+                                                                                   Factory dataset, MSRS-SLAM successfully maintains accurate global
+                                                                                   alignment and structural integrity without catastrophic drift.
+    Fig. 6 presents the Digital Orthophoto Maps generated by MSRS-
+                                                                                       Fig. 9 presents a comparative visual analysis of the reconstructed
+SLAM across diverse datasets and demonstrates that the proposed
+                                                                                   front views, facilitating an intuitive assessment of geometric consis-
+method yields high-quality orthophotos characterized by superior de-
+                                                                                   tency and the detection of large-scale drift or bending deformations.
+tail preservation. The results from the Village dataset clearly and
+                                                                                   Notably, MvgMvs struggles with severe non-rigid deformation in large-
+accurately delineate the complete village structure, while the Park
+                                                                                   scale environments, characterized by a pronounced longitudinal bend-
+dataset exhibits comprehensive reconstruction of water bodies and road
+                                                                                   ing artifact. This drift-induced structural degradation is a common
+networks. In the Factory dataset, the system achieves precise fusion               vulnerability in incremental SfM pipelines lacking robust global con-
+of maps generated by distinct UAVs to produce seamless transitions                 straints, frequently culminating in catastrophic reconstruction failure.
+where stitching artifacts are virtually imperceptible. Furthermore, the            Even the industry-standard Metashape displays minor drift within the
+Temple dataset illustrates the reconstruction performance in large-scale           Temple dataset. In smaller scenes (e.g., Village and Park), COLMAP
+and atypical environments, validating the feasibility of the proposed              produces significant floating artifacts, with substantial drift becom-
+framework for practical remote sensing applications. Despite the suc-              ing apparent as the scene scale increases. Furthermore, while ODM
+cessful outcomes, several limitations are observed. Specifically, pose             generally performs well, it suffers from severe geometric distortion in
+estimation accuracy tends to degrade at the scene boundaries, likely               the long-strip Village dataset, corroborating the previously discussed
+induced by abrupt changes in the UAV motion profile. As an online                  APE positioning errors. Across all evaluated datasets, MSRS-SLAM con-
+algorithm, the current implementation prioritizes real-time throughput             sistently demonstrates excellent geometric integrity, achieving results
+over the exhaustive global optimization and iterative post-processing              nearly identical to those of robust offline photogrammetry software.
+characteristic of offline pipelines. In texture-deficient regions, such as         These findings validate the capability of the proposed method to ef-
+farmlands and grasslands, the stringent requirements of photometric                fectively preserve global geometric structures during multi-UAV co-
+and geometric consistency render the depth estimation highly sensitive             operative reconstruction, thereby ensuring the spatial accuracy and
+to residual pose errors. Consequently, diffMVS may fail to achieve                 reliability of the generated 3D models.
+consistent estimates in these areas, leading to localized reconstruction               Fig. 10 illustrates a detailed comparison of reconstruction results
+voids and slight misalignments between trajectories from different                 across four datasets using different methods, where red arrows indi-
+agents.                                                                            cate significant reconstruction discrepancies. In high-texture regions
+
+                                                                              11
+B. Du et al.                                                                      International Journal of Applied Earth Observation and Geoinformation 151 (2026) 105387
+
+
+
+
+                  Fig. 8. Comparison of reconstruction results between Metashape and MSRS-SLAM, and visualization of M3C2 distances.
+
+
+
+
+                                              Fig. 9. Comparison of reconstruction results from front view.
+
+
+
+
+such as buildings and pavements, most methods achieve relatively                 module to enhance computational efficiency while integrating multi-
+complete reconstructions and yield visually plausible outcomes. The              view geometric constraints with the robust feature representation ca-
+primary variations among the different methods are manifested in their           pabilities of deep learning. This approach successfully captures details
+ability to preserve details and reconstruct areas with sparse textures.          in sparse-texture and non-Lambertian regions and preserves complex
+For instance, challenging zones characterized by sparse textures or              natural scene features, thereby generating reconstruction results that
+                                                                                 are more faithful to the real-world environment.
+dynamic elements, including tree canopies, water bodies, vehicles, and
+shadowed regions, often cause traditional methods to suffer from recon-
+                                                                                 4.7. Result to semantic reconstruction
+struction voids or geometric distortions. These artifacts typically arise
+from difficulties in processing pixels associated with minor displace-              To rigorously validate the performance of the proposed open-
+ments, rotations, non-Lambertian surfaces, and mutual occlusions. In             vocabulary semantic segmentation module, we conduct quantitative
+contrast, the proposed method adopts diffMVS as the depth estimation             evaluations using the UAVid dataset (Lyu et al., 2020), following the
+
+                                                                            12
+B. Du et al.                                                                                       International Journal of Applied Earth Observation and Geoinformation 151 (2026) 105387
+
+
+
+
+                Fig. 10. Comparison of reconstruction details by different methods. Red arrows indicate regions exhibiting significant discrepancies.
+
+
+
+
+               Table 5
+               Quantitative comparison of semantic segmentation performance on the UAVid dataset. The results are reported in terms of IoU (%) and
+               Accuracy (%) for each category.
+                Method                          Building           Road            Tree              Low Vegetation       Car              Human           mIoU     mACC
+                                                IoU        ACC     IoU     ACC     IoU     ACC       IoU     ACC          IoU     ACC      IoU     ACC
+                CAT-Seg (Cho et al., 2024)      82.72      95.53   54.31   90.34   58.49   70.21     46.50   71.58        23.52   64.17    1.09    6.84    44.44    66.45
+                RSKT-Seg (B. Li et al., 2025)   73.07      89.26   27.83   94.68   39.41   43.36     36.07   51.87        1.42    1.48     0.00    0.00    29.63    46.77
+                Pi-Seg (B. Li et al., 2026)     84.29      90.29   60.36   85.85   54.46   59.95     45.62   67.09        26.21   70.34    1.06    12.06   45.33    64.26
+                SAM3(Proposed)                  89.35      93.80   60.36   86.74   52.15   56.13     48.86   77.29        60.01   67.58    27.47   30.87   54.57    67.97
+
+
+
+
+evaluation protocols and metrics defined by the OVRSISBenchV1(B. Li                              mACC of 67.97%. Specifically, for large-scale structures such as build-
+et al., 2026) benchmark. We report the Intersection over Union (mIoU)                            ings and roads, our method maintains high precision, demonstrating the
+and Accuracy (ACC) across six representative categories. For a fair                              robustness of the SAM3-based feature extraction. Notably, a significant
+comparison, our method utilizes the base weights of SAM3 without                                 performance leap is observed in the detection of small and dense
+any domain-specific fine-tuning. The quantitative results in comparison                          targets. For the car and human categories, our method achieves an IoU
+with several state-of-the-art open-vocabulary segmentation algorithms                            of 60.01% and 27.47%, respectively, which substantially outperforms
+are summarized in Table 5.                                                                       the baseline algorithms (e.g., Pi-Seg achieves only 26.21% and 1.06%).
+   The experimental results indicate that the proposed method achieves                           Detailed segmentation examples of the studied dataset are provided in
+superior overall performance, reaching the highest mIoU of 54.57% and                            Appendix A.2.
+
+                                                                                           13
+B. Du et al.                                                                    International Journal of Applied Earth Observation and Geoinformation 151 (2026) 105387
+
+
+
+
+                                Fig. 11. Visualization of semantic maps derived from MSRS-SLAM reconstruction results.
+
+
+
+
+    These improvements are primarily attributed to the instance ag-            applications such as Urban Digital Twins and autonomous driving
+gregation and existence-guided filtering mechanisms, which effectively         simulations.
+reduce false negatives for fragmented small targets and suppress cat-
+egory hallucinations, thereby ensuring the generation of the seman-            5. Conclusions
+tically continuous and enriched maps visualized in Fig. 11. While
+                                                                                  This study proposes MSRS-SLAM, a novel framework designed for
+the intrinsic precision of the segmentation relies predominantly on
+                                                                               real-time, multi-UAV collaborative dense reconstruction. By integrating
+the pre-trained capabilities of SAM3, the contribution of this work
+                                                                               a visual odometry frontend with a multi-view geometric depth esti-
+focuses on the strategic aggregation and refinement of these classi-           mation module, the system achieves rapid 3D mapping and semantic
+fication outputs to enhance global scene consistency. Consequently,            environmental understanding. To ensure multi-agent consistency, a
+this vocabulary-prompted paradigm enables the zero-shot generation             robust two-stage fusion algorithm is introduced, utilizing multi-frame
+of diverse thematic maps, offering significant utility for downstream          co-visibility for initial alignment followed by refinement via FastVGICP.
+
+                                                                          14
+B. Du et al.                                                                       International Journal of Applied Earth Observation and Geoinformation 151 (2026) 105387
+
+
+Experimental evaluations across diverse real-world datasets demon-                Table 6
+strate that MSRS-SLAM offers a superior trade-off between compu-                  Reconstruction efficiency and APE of MSRS-SLAM based on VPR.
+tational efficiency and localization accuracy compared to traditional              Dataset             Village            Park              Factory             Temple
+offline SfM methods, while successfully generating high-fidelity, seman-           𝑡                   6.85               10.41             18.48               15.89
+tically enriched 3D maps.                                                          APE                 0.24               0.34              0.37                0.76
+                                                                                   CPI                 127.13             85.61             89.21               47.28
+    However, the practical realization of a fully real-time system entails
+several system-level challenges. While the current processing through-
+put is competitive, true synchronization with flight trajectories is only
+partially achieved. Given that professional photogrammetric UAVs op-              3D Gaussian Splatting, seeks an optimal equilibrium between rendering
+erate at high cruising speeds without hovering for image acquisition,             fidelity and communication bandwidth. Third, the deep coupling of
+the system throughput requires further optimization to fully match                reconstruction and navigation will transform UAVs from passive sur-
+the rapid data acquisition rate of high-speed flight. Additionally, the           veyors into active decision-makers capable of adjusting flight behavior
+reliance on the ORB-SLAM3 frontend necessitates a high image overlap              based on real-time map quality feedback. As these technologies mature,
+ratio to maintain tracking stability, which significantly increases the           multi-UAV collaborative systems will become a cornerstone for the
+communication overhead and bandwidth pressure during data trans-                  realization of real-time digital twins of the Earth.
+mission to the central server. Furthermore, the localization accuracy
+remains susceptible to drift during sharp maneuvers, as observed in
+                                                                                  CRediT authorship contribution statement
+the Temple dataset, where reconstruction quality degrades at the scene
+boundaries due to accumulated pose errors.
+                                                                                     Bing Du: Writing – original draft, Visualization, Software, Method-
+    These observations indicate that while MSRS-SLAM provides a scal-
+                                                                                  ology, Formal analysis, Conceptualization. Xiaohan Liao: Writing –
+able solution for perception tasks such as disaster response and urban
+                                                                                  review & editing, Funding acquisition, Conceptualization. Huanyin
+digital twinning, further advancements are required to enhance its
+                                                                                  Yue: Writing – review & editing, Funding acquisition. Yuyu Zhang:
+robustness in extreme scenarios. Future work will focus on developing
+                                                                                  Writing – review & editing, Data curation. Huping Ye: Writing – review
+high-precision, real-time pose estimation algorithms that can operate
+                                                                                  & editing, Funding acquisition, Formal analysis. Jianli Liu: Writing –
+with reduced overlap ratios. Such improvements will not only mitigate
+                                                                                  review & editing.
+communication bottlenecks but also enhance the geometric fidelity of
+the reconstructed maps in large-scale, complex environments.
+                                                                                  Declaration of competing interest
+6. Discussion
+                                                                                      The authors declare that they have no known competing finan-
+    The advent of multi-UAV collaborative mapping frameworks en-                  cial interests or personal relationships that could have appeared to
+ables an unprecedented leap in spatial perception efficiency, facilitating        influence the work reported in this paper.
+order-of-magnitude increases in both coverage range and reconstruc-
+tion throughput. Current online reconstruction paradigms, which in-               Appendix
+tegrate Visual Geometry Foundation Models (VGFMs) with real-time
+Bundle Adjustment, empower UAVs with autonomous operation ca-
+pabilities in complex environments. By leveraging massive-scale pre-              A.1. Visual localization and reconstruction results
+training, VGFMs provide zero-shot generalization for geometric re-
+covery, allowing the system to derive robust spatial structures from
+                                                                                      Table 6 presents the performance of MSRS-SLAM when utilizing
+uncalibrated imagery without the need for extensive per-scene tuning
+                                                                                  VPR for localization. A comparison with the GNSS-based metrics in
+or prior knowledge of camera intrinsics. However, these capabilities
+                                                                                  Table 2 indicates that the APE remains stable and comparable across
+remain largely confined to single-agent systems executing on local
+                                                                                  all datasets, exhibiting only marginal increases (e.g., 0.24 m for VPR
+GPUs, leaving the integration of VGFMs into multi-agent collaborative
+                                                                                  versus 0.21 m for GNSS in the Village dataset). In terms of effi-
+frameworks as a critical area for further exploration.
+                                                                                  ciency, the VPR-based approach incurs a modest increase in com-
+    While this study demonstrates a significant improvement in the
+                                                                                  putation time, averaging approximately one minute more than the
+algorithmic efficiency of multi-UAV collaborative reconstruction, prac-
+                                                                                  GNSS-based method.
+tical real-time deployment is still subject to several systemic con-
+straints. In our experiments, the transmission of a single keyframe
+requires approximately 0.5s, suggesting that for high-frequency image             A.2. Semantic accuracy analysis
+streams, communication overhead may become the primary bottleneck,
+potentially introducing latency between data acquisition and the final                Based on regional land cover characteristics, we establish a 9-
+reconstruction. Furthermore, the scalability of the system relative to            class semantic segmentation scheme. Fig. 12 visualizes the qualitative
+the number of UAVs warrants further investigation. Although inter-                results of the modified SAM3 on UAV imagery. The model exhibits
+agent alignment is triggered only by local co-visibility—meaning that             strong feature representation capabilities: it effectively utilizes tex-
+computational complexity does not scale quadratically with the total              ture priors to disambiguate farmland from grassland, overcoming the
+number of agents—the increasing swarm size inevitably heightens the               severe spectral ambiguities caused by withered vegetation. In dense
+processing load on the central server and the risk of network conges-             residential scenarios, the method rigorously preserves the geometric
+tion. As the number of agents and the volume of image data expand                 fidelity of housing structures, successfully delineating sharp boundaries
+significantly, resolving these system-level bottlenecks through adap-             and mitigating over-segmentation with adjacent vegetation. Moreover,
+tive data compression and distributed optimization remains a critical             the model demonstrates high adaptability to variable environmen-
+direction for future deployment.                                                  tal states (e.g., tracing frozen riparian boundaries) and exhibits ro-
+    Future research will prioritize several key dimensions to bridge this         bust fine-grained detection for small-scale instances like vehicles. Ul-
+gap. First, the pursuit of calibration-free and adaptive scale recovery,          timately, the proposed enhancements empower SAM3 to perform high-
+aims to eliminate the reliance on precise laboratory calibrations by              precision multi-class extraction under complex text-prompt conditions,
+leveraging intrinsic physical structural priors. Second, the evolution of         highlighting its broad applicability for UAV-based remote sensing.
+efficient neural representations, particularly through techniques such as
+
+                                                                             15
+B. Du et al.                                                                                     International Journal of Applied Earth Observation and Geoinformation 151 (2026) 105387
+
+
+
+
+                                          Fig. 12. Exemplary results of text-prompted semantic segmentation for UAV imagery.
+
+
+
+
+Data availability                                                                                   Li, S., Kamath, A., Cheng, H.K., Dollár, P., Ravi, N., Saenko, K., Zhang, P.,
+                                                                                                    Feichtenhofer, C., 2025. SAM 3: Segment anything with concepts. URL https:
+    To facilitate related research and provide evaluation benchmarks,                               //arxiv.org/abs/2511.16719 arXiv:2511.16719.
+                                                                                                Chang, Y., Tian, Y., How, J.P., Carlone, L., 2021. Kimera-multi: a system for distributed
+the associated datasets and results have been made publicly available                               multi-robot metric-semantic simultaneous localization and mapping. In: 2021 IEEE
+at https://github.com/Truck-runmarathon/CAS_MSRS_Dataset.                                           Int. Conf. Robot.. Autom.. ICRA, pp. 11210–11218. http://dx.doi.org/10.1109/
+                                                                                                    ICRA48506.2021.9561090.
+                                                                                                Chen, L., Zhao, Y., Xu, S., Bu, S., Han, P., Wan, G., 2020. DenseFusion: Large-scale
+References                                                                                          online dense pointcloud and DSM mapping for UAVs. In: 2020 IEEE/RSJ Int. Conf.
+                                                                                                    Intell. Robot.. Syst.. IROS, pp. 4766–4773. http://dx.doi.org/10.1109/IROS45743.
+Abaspur Kazerouni, I., Fitzgerald, L., Dooly, G., Toal, D., 2022. A survey of state-                2020.9341413.
+    of-the-art on visual SLAM. Expert. Syst. Appl. 205, 117734. http://dx.doi.org/              Cho, S., Shin, H., Hong, S., Arnab, A., Seo, P.H., Kim, S., 2024. CAT-seg: Cost
+    10.1016/j.eswa.2022.117734, URL https://www.sciencedirect.com/science/article/                  aggregation for open-vocabulary semantic segmentation. arXiv:2303.11797.
+    pii/S0957417422010156.                                                                      Davison, A.J., Reid, I.D., Molton, N.D., Stasse, O., 2007. Monoslam: Real-time single
+Aloui, K., Guizani, A., Hammadi, M., Haddar, M., Soriano, T., 2022. Systematic                      camera SLAM. IEEE Trans. Pattern Anal. Mach. Intell. 29 (6), 1052–1067. http:
+    literature review of collaborative SLAM applied to autonomous mobile robots. In:                //dx.doi.org/10.1109/TPAMI.2007.1049.
+    2022 IEEE Inf. Technol. & Smart Ind. Syst.. ITSIS, IEEE, pp. 1–5. http://dx.doi.org/        Deng, T., Shen, G., Chen, X., Yuan, S., Shen, H., Peng, G., Wu, Z., Wang, J., Xie, L.,
+    10.1109/ITSIS56166.2022.10118378.                                                               Wang, D., Wang, H., Chen, W., 2025a. MCN-SLAM: Multi-agent collaborative neural
+Apostolidis, S.D., Kapoutsis, P.C., Kapoutsis, A.C., Kosmatopoulos, E.B., 2022. Coopera-            SLAM with hybrid implicit neural scene representation. URL https://arxiv.org/abs/
+    tive multi-UAV coverage mission planning platform for remote sensing applications.              2506.18678. arXiv:2506.18678.
+    -T.. Robot. 46 (2), 373–400.                                                                Deng, T., Shen, G., Xun, C., Yuan, S., Jin, T., Shen, H., Wang, Y., Wang, J., Wang, H.,
+Barnes, C., Shechtman, E., Finkelstein, A., Goldman, D.B., 2009. PatchMatch: A                      Wang, D., Chen, W., 2025b. MNE-SLAM: Multi-agent neural SLAM for mobile
+    randomized correspondence algorithm for structural image editing. ACM Trans.                    robots. In: Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit.. CVPR, pp.
+    -Gr.. 28 (3), 24.                                                                               1485–1494.
+Bu, S., Zhao, Y., Wan, G., Liu, Z., 2016. Map2DFusion: Real-time incremental UAV                Deng, K., Ti, Z., Xu, J., Yang, J., Xie, J., 2025. VGGT-long: Chunk it, loop it, align
+    image mosaicing based on monocular SLAM. In: 2016 IEEE/RSJ Int. Conf. In-                       it – pushing vggt’s limits on kilometer-scale long RGB sequences. URL https:
+    tell. Robot.. Syst.. IROS, pp. 4564–4571. http://dx.doi.org/10.1109/IROS.2016.                  //arxiv.org/abs/2507.16443 arXiv:2507.16443.
+    7759672.                                                                                    Dong, Y., Bu, S., Li, K., Chen, L., Xia, Z., Wang, Y., Han, P., Cao, X., Li, K., 2023.
+Campos, C., Elvira, R., Rodríguez, J.J.G., M. Montiel, J.M., D. Tardós, J., 2021. ORB-              ClusterFusion: Real-time relative positioning and dense reconstruction for UAV
+    SLAM3: An accurate open-source library for visual, visual–Inertial, and multimap                cluster. URL https://arxiv.org/abs/2304.04943. arXiv:2304.04943.
+    SLAM. IEEE Trans. Robot. 37 (6), 1874–1890. http://dx.doi.org/10.1109/TRO.                  Du, B., Ye, H., Zhang, Y., Liao, X., 2025. A real-time orthophoto generation approach
+    2021.3075644.                                                                                   for UAV based on deep learning visual feature. IEEE Trans. Geosci. Remote. Sens.
+Carion, N., Gustafson, L., Hu, Y.-T., Debnath, S., Hu, R., Suris, D., Ryali, C., Al-                63, 1–13. http://dx.doi.org/10.1109/TGRS.2025.3599405.
+    wala, K.V., Khedr, H., Huang, A., Lei, J., Ma, T., Guo, B., Kalla, A., Marks, M.,           Engel, J., Schöps, T., Cremers, D., 2014. LSD-SLAM: Large-scale direct monocular SLAM.
+    Greer, J., Wang, M., Sun, P., Rädle, R., Afouras, T., Mavroudi, E., Xu, K., Wu, T.-             In: Fleet, D., Pajdla, T., Schiele, B., Tuytelaars, T. (Eds.), Comput.. Vis. – ECCV
+    H., Zhou, Y., Momeni, L., Hazra, R., Ding, S., Vaze, S., Porcher, F., Li, F.,                   2014. Springer International Publishing, Cham, pp. 834–849.
+
+
+                                                                                           16
+B. Du et al.                                                                                        International Journal of Applied Earth Observation and Geoinformation 151 (2026) 105387
+
+
+He, K., Gkioxari, G., Dollár, P., Girshick, R., 2017. Mask r-cnn. In: Proc. IEEE Int. Conf.        Moulon, P., Monasse, P., Perrot, R., Marlet, R., 2016. OpenMVG: Open multiple view
+     Comput. Vis.. pp. 2961–2969.                                                                      geometry. In: Int. Work.. Reprod. Res. Pattern Recognit.. Springer, pp. 60–74.
+IEEE, 2021. IEEE Standard for a Framework for Structuring Low-Altitude Airspace for                Mur-Artal, R., Montiel, J.M.M., Tardós, J.D., 2015. ORB-SLAM: A versatile and accurate
+     Unmanned Aerial Vehicle (UAV) Operations. http://dx.doi.org/10.1109/IEEESTD.                      monocular SLAM system. IEEE Trans. Robot. 31 (5), 1147–1163. http://dx.doi.org/
+     2021.9631203, Available from:.                                                                    10.1109/TRO.2015.2463671.
+Javaid, S., Saeed, N., Qadir, Z., Fahim, H., He, B., Song, H., Bilal, M., 2023.                    Pan, L., Baráth, D., Pollefeys, M., Schönberger, J.L., 2024. Global structure-from-motion
+     Communication and control in collaborative UAVs: Recent advances and future                       revisited. In: Eur. Conf. Comput. Vis.. Springer, pp. 58–77.
+     trends. IEEE Trans. Intell. Transp. Syst. 24 (6), 5719–5739. http://dx.doi.org/10.            Patel, M., Karrer, M., Bänninger, P., Chli, M., 2023. COVINS-g: A generic back-end for
+     1109/TITS.2023.3248841.                                                                           collaborative visual-inertial SLAM. In: 2023 IEEE Int. Conf. Robot.. Autom.. ICRA,
+Javed, S., Hassan, A., Ahmad, R., Ahmed, W., Ahmed, R., Saadat, A., Guizani, M., 2024.                 pp. 2076–2082. http://dx.doi.org/10.1109/ICRA48891.2023.10160938.
+     State-of-the-art and future research challenges in UAV swarms. IEEE Internet Things           Qin, T., Li, P., Shen, S., 2018. VINS-mono: A robust and versatile monocular visual-
+     J. 11 (11), 19023–19045. http://dx.doi.org/10.1109/JIOT.2024.3364230.                             inertial state estimator. IEEE Trans. Robot. 34 (4), 1004–1020. http://dx.doi.org/
+Jiang, S., Jiang, C., Jiang, W., 2020. Efficient structure from motion for large-scale UAV             10.1109/TRO.2018.2853729.
+     images: A review and a comparison of SfM tools. ISPRS J. Photogramm. Remote.                  Ren, H., Sun, Z., Yang, J., Xiao, Y., An, H., Li, Z., Wu, J., 2022. Swarm UAV sar for 3-D
+     Sens. 167, 230–251. http://dx.doi.org/10.1016/j.isprsjprs.2020.04.016, URL https:                 imaging: System analysis and sensing matrix design. IEEE Trans. Geosci. Remote.
+     //www.sciencedirect.com/science/article/pii/S0924271620301131.                                    Sens. 60, 1–16. http://dx.doi.org/10.1109/TGRS.2022.3221775.
+                                                                                                   Rosinol, A., Abate, M., Chang, Y., Carlone, L., 2020. Kimera: an open-source library
+Kern, A., Bobbe, M., Khedar, Y., Bestmann, U., 2020. Openrealm: Real-time mapping
+                                                                                                       for real-time metric-semantic localization and mapping. In: 2020 IEEE Int. Conf.
+     for unmanned aerial vehicles. In: 2020 Int. Conf. Unmanned -Cr. Syst.. ICUAS, pp.
+                                                                                                       Robot. Autom.. ICRA, IEEE, pp. 1689–1696.
+     902–911. http://dx.doi.org/10.1109/ICUAS48674.2020.9213960.
+                                                                                                   Schmuck, P., Chli, M., 2019. CCM-SLAM: Robust and efficient centralized collaborative
+Klein, G., Murray, D., 2007. Parallel tracking and mapping for small AR workspaces.
+                                                                                                       monocular simultaneous localization and mapping for robotic teams. J. -F. Robot.
+     In: 2007 6th IEEE ACM Int. Symp. Mix. Augment. Real.. pp. 225–234. http:
+                                                                                                       36 (4), 763–781. http://dx.doi.org/10.1002/rob.21854.
+     //dx.doi.org/10.1109/ISMAR.2007.4538852.
+                                                                                                   Schmuck, P., Ziegler, T., Karrer, M., Perraudin, J., Chli, M., 2021. COVINS: Visual-
+Koide, K., Yokozuka, M., Oishi, S., Banno, A., 2021. Voxelized GICP for fast and
+                                                                                                       inertial SLAM for centralized collaboration. In: 2021 IEEE Int. Symp. Mix..
+     accurate 3D point cloud registration. In: 2021 IEEE Int. Conf. Robot.. Autom.. ICRA,
+                                                                                                       Augment.. Real. Adjun. (ISMAR-Adjunct). pp. 171–176. http://dx.doi.org/10.1109/
+     pp. 11054–11059. http://dx.doi.org/10.1109/ICRA48506.2021.9560835.
+                                                                                                       ISMAR-Adjunct54149.2021.00043.
+Kümmerle, R., Grisetti, G., Strasdat, H., Konolige, K., Burgard, W., 2011. G2o: A general          Schönberger, J.L., Price, T., Sattler, T., Frahm, J.-M., Pollefeys, M., 2016. A vote-
+     framework for graph optimization. In: 2011 IEEE Int. Conf. Robot.. Autom.. pp.                    and-verify strategy for fast spatial verification in image retrieval. In: Asian Conf.
+     3607–3613. http://dx.doi.org/10.1109/ICRA.2011.5979949.                                           Comput.. Vis.. ACCV.
+Lajoie, P.-Y., Ramtoula, B., Chang, Y., Carlone, L., Beltrame, G., 2020. DOOR-slam:                Segal, A., Haehnel, D., Thrun, S., 2009. Generalized-icp.. In: Robot.: Sci. Syst., vol. 2,
+     Distributed, online, and outlier resilient SLAM for robotic teams. IEEE Robot.                    (4), Seattle, WA, p. 435.
+     Autom. Lett. 5 (2), 1656–1663. http://dx.doi.org/10.1109/LRA.2020.2967681.                    Sweeney, C., Hollerer, T., Turk, M., 2015. Theia: A fast and scalable structure-from-
+Li, B., Dong, H., Zhang, D., Zhao, Z., Gao, J., Li, X., 2025. Exploring efficient                      motion library. In: Proc. 23rd ACM Int. Conf. Multimed.. pp. 693–696.
+     open-vocabulary segmentation in the remote sensing. arXiv preprint arXiv:2509.                Wang, J., Chen, M., Karaev, N., Vedaldi, A., Rupprecht, C., Novotny, D., 2025a. VGGT:
+     12040.                                                                                            Visual geometry grounded transformer. In: Proc. IEEE/CVF Conf. Comput.. Vis.
+Li, B., Huo, T., Dong, H., Zhang, D., Zhao, Z., Gao, J., Li, X., 2026. Towards realistic               Pattern Recognit.. CVPR, pp. 5294–5306.
+     open-vocabulary remote sensing segmentation: Benchmark and baseline. arXiv                    Wang, J., Ma, D., Wang, Q., Wang, J., 2025b. CSA-mvsnet: A cross-scale attention-based
+     preprint arXiv:2604.15652.                                                                        multi-view stereo method with cascade structure. IEEE Trans. Consum. Electron. 71
+Li, J., Xu, X., Liu, Z., Yuan, S., Cao, M., Xie, L., 2026. AEOS: Active environment-                   (2), 3465–3473. http://dx.doi.org/10.1109/TCE.2025.3552695.
+     aware optimal scanning control for uav lidar-inertial odometry in complex                     Wang, F., Xu, Q., Ong, Y.-S., Pollefeys, M., 2025. Lightweight and accurate multi-view
+     scenes. ISPRS J. Photogramm. Remote. Sens. 232, 476–491. http://dx.doi.org/10.                    stereo with confidence-aware diffusion model. IEEE Trans. Pattern Anal. Mach.
+     1016/j.isprsjprs.2026.01.006, URL https://www.sciencedirect.com/science/article/                  Intell. 47 (11), 10060–10075. http://dx.doi.org/10.1109/TPAMI.2025.3597148.
+     pii/S0924271626000067.                                                                        Whelan, T., Leutenegger, S., Salas-Moreno, R.F., Glocker, B., Davison, A.J., 2015.
+Li, J., Yang, B., Chen, C., Habib, A., 2019. NRLI-UAV: Non-rigid registration of                       ElasticFusion: Dense SLAM without a pose graph.. In: Robot.: Sci. Syst., 11, (3),
+     sequential raw laser scans and images for low-cost UAV LiDAR point cloud quality                  Rome.
+     improvement. ISPRS J. Photogramm. Remote. Sens. 158, 123–145.                                 Xie, J., He, X., Mao, J., Zhang, L., Hu, X., 2022. C2VIR-SLAM: Centralized collaborative
+Li, Z., Yao, S., Wu, T., Yue, Y., Zhao, W., Qin, R., García-Fernández, Á.F., Levers, A.,               visual-inertial-range simultaneous localization and mapping. Drones 6 (11), http:
+     Ralph, J., Zhu, X., 2025. ULSR-GS: Urban large-scale surface reconstruction                       //dx.doi.org/10.3390/drones6110312, URL https://www.mdpi.com/2504-446X/6/
+     Gaussian splatting with multi-view geometric consistency. ISPRS J. Photogramm.                    11/312.
+     Remote. Sens. 230, 861–880. http://dx.doi.org/10.1016/j.isprsjprs.2025.10.008,                Xie, E., Wang, W., Yu, Z., Anandkumar, A., Alvarez, J.M., Luo, P., 2021. SegFormer:
+     URL https://www.sciencedirect.com/science/article/pii/S092427162500396X.                          Simple and efficient design for semantic segmentation with transformers. Adv.
+Li, K., Zhang, S., Wang, Y., Deng, Y., Wang, Z., Meng, D., Cao, X., 2025. SegEarth-OV3:                Neural Inf. Process. Syst. 34, 12077–12090.
+     Exploring SAM 3 for open-vocabulary semantic segmentation in remote sensing                   Xu, H., Liu, P., Chen, X., Shen, S., 2024. 𝐷2 Slam: Decentralized and distributed
+     images. arXiv preprint arXiv:2512.08730.                                                          collaborative visual-inertial SLAM system for aerial swarm. IEEE Trans. Robot. 40,
+                                                                                                       3445–3464. http://dx.doi.org/10.1109/TRO.2024.3422003.
+Liao, X., Yue, H., Liu, R., Luo, X., Luo, B., Lu, M., Ryan, B., Ye, H., 2020. Launching
+                                                                                                   Xu, H., Zhang, Y., Zhou, B., Wang, L., Yao, X., Meng, G., Shen, S., 2022. Omni-swarm:
+     an unmanned aerial vehicle remote sensing data carrier: concept, key components
+                                                                                                       A decentralized omnidirectional visual–Inertial–UWB state estimation system for
+     and prospects. Int. J. Digit. Earth 13 (10), 1172–1185. http://dx.doi.org/10.1080/
+                                                                                                       aerial swarms. IEEE Trans. Robot. 38 (6), 3374–3394. http://dx.doi.org/10.1109/
+     17538947.2019.1698664.
+                                                                                                       TRO.2022.3182503.
+Liu, Y., Akbar, A., Yu, T., Yu, Y., Kong, Y., Gao, J., Wang, H., Li, Y., Zhao, H., Liu, C.,
+                                                                                                   Yan, L., Liao, X., Zhou, C., Fan, B., Gong, J., Cui, P., Zheng, Y., Tan, X., 2019. The
+     2025. ARTEMIS: A real-time efficient ortho-mapping and thematic identification
+                                                                                                       impact of UAV remote sensing technology on the industrial development of China:
+     system for UAV-based rapid response. ISPRS J. Photogramm. Remote. Sens. 229,
+                                                                                                       A review. J. Geo-Information Sci. 21 (4), 476–495. http://dx.doi.org/10.12082/
+     396–421. http://dx.doi.org/10.1016/j.isprsjprs.2025.08.026.
+                                                                                                       dqxxkx.2019.180589.
+Liu, X., Lei, J., Prabhu, A., Tao, Y., Spasojevic, I., Chaudhari, P., Atanasov, N.,
+                                                                                                   Yugay, V., Gevers, T., Oswald, M.R., 2025. Magic-SLAM: Multi-agent Gaussian globally
+     Kumar, V., 2025. Slideslam: Sparse, lightweight, decentralized metric-semantic
+                                                                                                       consistent SLAM. In: Proc. IEEE/CVF Conf. Comput.. Vis. Pattern Recognit.. CVPR,
+     SLAM for multirobot navigation. IEEE Trans. Robot. 41, 6529–6548. http://dx.
+                                                                                                       pp. 6741–6750.
+     doi.org/10.1109/TRO.2025.3629786.                                                             Zhang, J., Xu, S., Zhao, Y., Sun, J., Xu, S., Zhang, X., 2023. Aerial orthoimage gener-
+Lu, F., Zhang, L., Lan, X., Dong, S., Wang, Y., Yuan, C., 2024. Towards seamless                       ation for UAV remote sensing: Review. Inf. Fusion 89, 91–120. http://dx.doi.org/
+     adaptation of pre-trained models for visual place recognition. In: Twelfth Int. Conf.             10.1016/j.inffus.2022.08.007, URL https://www.sciencedirect.com/science/article/
+     Learn. Represent.. URL https://openreview.net/forum?id=TVg6hlfsKa.                                pii/S1566253522000999.
+Lyu, Y., Vosselman, G., Xia, G.-S., Yilmaz, A., Yang, M.Y., 2020. Uavid: A semantic                Zhang, T., Zhang, F., Deng, T., Zhang, L., Wang, H., 2026. Keep it CALM: Toward
+     segmentation dataset for UAV imagery. ISPRS J. Photogramm. Remote. Sens. 165,                     calibration-free kilometer-level SLAM with visual geometry foundation models via
+     108–119.                                                                                          an assistant eye. URL https://arxiv.org/abs/2604.14795 arXiv:2604.14795.
+Maggio, D., Lim, H., Carlone, L., 2025. VGGT-slam: Dense RGB SLAM optimized on                     Zhao, Y., Chen, L., Zhang, X., Xu, S., Bu, S., Jiang, H., Han, P., Li, K., Wan, G.,
+     the SL (4) manifold. Adv. Neural Inf. Process. Syst. 39.                                          2022. RTSfM: Real-time structure from motion for mosaicing and DSM mapping of
+McCormac, J., Handa, A., Davison, A., Leutenegger, S., 2017. Semanticfusion: Dense                     sequential aerial images with low overlap. IEEE Trans. Geosci. Remote. Sens. 60,
+     3d semantic mapping with convolutional neural networks. In: 2017 IEEE Int. Conf.                  1–15. http://dx.doi.org/10.1109/TGRS.2021.3090203.
+     Robot. Autom.. ICRA, IEEE, pp. 4628–4635.                                                     Zhao, X., Shao, S., Wang, T., Fang, C., Zhang, J., Zhao, H., 2023. A review of multi-
+Min, Z., Dunn, E., 2021. Voldor+slam: For the times when feature-based or direct                       robot collaborative simultaneous localization and mapping. In: 2023 IEEE Int. Conf.
+     methods are not good enough. In: 2021 IEEE Int. Conf. Robot.. Autom.. ICRA, pp.                   Unmanned Syst.. ICUS, pp. 900–905. http://dx.doi.org/10.1109/ICUS58632.2023.
+     13813–13819. http://dx.doi.org/10.1109/ICRA48506.2021.9561230.                                    10318435.
+
+
+                                                                                              17
+B. Du et al.                                                                                   International Journal of Applied Earth Observation and Geoinformation 151 (2026) 105387
+
+
+Zhong, Y., Hu, X., Luo, C., Wang, X., Zhao, J., Zhang, L., 2020. WHU-hi: UAV-borne hy-        Zhong, S., Qi, Y., Chen, Z., Wu, J., Chen, H., Liu, M., 2024. DCL-SLAM: A distributed
+   perspectral with high spatial resolution (H2) benchmark datasets and classifier for           collaborative LiDAR SLAM framework for a robotic swarm. IEEE Sensors J. 24 (4),
+   precise crop identification based on deep convolutional neural network with CRF.              4786–4797. http://dx.doi.org/10.1109/JSEN.2023.3345541.
+   Remote. Sens. Env.. 250, 112012. http://dx.doi.org/10.1016/j.rse.2020.112012,              Zhou, H., Ummenhofer, B., Brox, T., 2018. Deeptam: Deep tracking and mapping. In:
+   URL https://www.sciencedirect.com/science/article/pii/S0034425720303825.                      Proc. Eur. Conf. Comput.. Vis.. ECCV.
+
+
+
+
+                                                                                         18
+

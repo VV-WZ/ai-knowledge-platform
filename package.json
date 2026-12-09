@@ -1,0 +1,16 @@
+{
+  "name": "knowledge-platform",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "scripts": {
+    "dev:web": "pnpm --filter @kb/web dev",
+    "build:web": "pnpm --filter @kb/web build",
+    "start:web": "pnpm --filter @kb/web start",
+    "lint:web": "pnpm --filter @kb/web lint",
+    "contracts:generate": "pnpm --filter @kb/contracts generate"
+  }
+}

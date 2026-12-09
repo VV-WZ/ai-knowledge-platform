@@ -1,0 +1,88 @@
+{
+  "version": "1.0.0",
+  "name": "group-meeting-paper-deck",
+  "description": "从 12.05 组会三份论文解读 PPT 逆向提取的设计令牌；用于本项目 PPT 与网页解读的视觉一致性。",
+  "font": "微软雅黑",
+  "fallback_fonts": ["PingFang SC", "Noto Sans CJK SC", "Source Han Sans SC", "sans-serif"],
+  "canvas": {
+    "width_in": 13.333,
+    "height_in": 7.5,
+    "aspect": "16:9"
+  },
+  "grid": {
+    "x0": 0.85,
+    "content_width": 11.63,
+    "body_top": 1.98,
+    "kicker_top": 0.40,
+    "title_top": 0.68,
+    "title_height": 0.62,
+    "lead_top": 1.50,
+    "lead_height": 0.42,
+    "footer_top": 7.04,
+    "footer_height": 0.28,
+    "page_no_left": 11.98,
+    "page_no_width": 0.5
+  },
+  "colors": {
+    "INK": "#0E2A47",
+    "INK3": "#274E74",
+    "ACC": "#C9762B",
+    "ACC_W": "#FCF3E8",
+    "ACC_L": "#EFC6A0",
+    "TEAL": "#2F7A86",
+    "TEAL_W": "#EEF5F6",
+    "TEAL_L": "#B7D4D9",
+    "GRAY": "#536373",
+    "GRAY2": "#7B8A99",
+    "GRAY3": "#6F8293",
+    "WHITE": "#FFFFFF",
+    "BG": "#F4F6F8",
+    "LINE": "#DAE1E7",
+    "OFFW": "#E8EEF3",
+    "C6D5E2": "#C6D5E2",
+    "B7C6D4": "#B7C6D4"
+  },
+  "type_scale": {
+    "cover_title": 54,
+    "cover_title_min": 38,
+    "cover_subtitle": 15,
+    "section_number": 102,
+    "section_title": 37,
+    "page_title": 29,
+    "kpi_number": 27,
+    "lead": 13.2,
+    "card_title": 12,
+    "body": 10.8,
+    "small": 9.5,
+    "kicker": 10.5,
+    "footer": 9
+  },
+  "limits": {
+    "max_chars_per_content_page": 450,
+    "hard_max_chars_per_content_page": 670,
+    "max_title_chars": 26,
+    "max_lead_chars": 90,
+    "max_bullets": 6,
+    "max_bullet_chars": 90,
+    "max_table_rows": 8,
+    "max_table_cols": 6,
+    "max_observations": 3,
+    "max_images_per_page": 1,
+    "max_tables_per_page": 1,
+    "min_font_pt": 9,
+    "max_accent_char_ratio": 0.1
+  },
+  "contrast": {
+    "note": "WCAG 2.x 对比度实测；橙色与 GRAY2 不可用于小字号正文。",
+    "ratios": {
+      "INK_on_WHITE": 14.57,
+      "GRAY_on_WHITE": 6.18,
+      "GRAY_on_BG": 5.7,
+      "TEAL_on_WHITE": 4.94,
+      "GRAY3_on_WHITE": 3.97,
+      "GRAY2_on_WHITE": 3.54,
+      "ACC_on_WHITE": 3.44,
+      "ACC_on_ACC_W": 3.13
+    }
+  }
+}

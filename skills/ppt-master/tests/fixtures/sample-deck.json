@@ -1,0 +1,121 @@
+{
+  "meta": {
+    "title": "TEST-DECK",
+    "zh_title": "测试解读",
+    "subtitle": "A Test Deck for the Project Overlay",
+    "venue": "TEST 2026 · PAPER READING",
+    "authors": "测试作者",
+    "footer": "TEST-DECK · 2026 测试",
+    "language": "zh-CN",
+    "output_basename": "test-deck"
+  },
+  "slides": [
+    {"type": "cover", "kicker": "TEST 2026 · PAPER READING", "speaker_note": "封面讲 10 秒。"},
+    {
+      "type": "kpi",
+      "kicker": "30 秒概览",
+      "title": "三个数字看懂本文",
+      "lead": "先给结论，再给证据。",
+      "kpis": [
+        {"value": "76.56", "unit": "MB", "label": "直接传输", "sub": "基线"},
+        {"value": "1.19", "unit": "MB", "label": "压缩后", "sub": "本文"},
+        {"value": "64", "unit": "×", "label": "压缩比", "sub": "约值"}
+      ],
+      "speaker_note": "强调代价与收益。"
+    },
+    {"type": "section", "number": "01", "title": "基础", "lead": "三个前置概念。"},
+    {
+      "type": "cards",
+      "kicker": "基础 1 / 3",
+      "title": "单机为什么不够",
+      "lead": "视角单一、距离受限、遮挡后无法补看。",
+      "cards": [
+        {"title": "视角单一", "body": "一架飞机只能从一个角度观察。", "accent": "ACC"},
+        {"title": "协同补盲", "body": "多角度覆盖，单机失效仍可观测。", "accent": "TEAL"}
+      ],
+      "note": "只建立直觉。",
+      "source": {"paperSection": "1. Introduction", "page": 1}
+    },
+    {
+      "type": "steps",
+      "kicker": "模块 1 — AAR",
+      "title": "把 3D 压成 2D",
+      "lead": "压缩的代价必须可控。",
+      "steps": [
+        {"head": "输入", "body": "多机 3D 体素特征"},
+        {"head": "压缩", "body": "沿高度归并"},
+        {"head": "输出", "body": "1.19 MB 的 2D 特征"}
+      ],
+      "output": "输出：1.19 MB\n代价：高度信息可能损失",
+      "source": {"paperSection": "3.4", "page": 5}
+    },
+    {
+      "type": "formula",
+      "kicker": "基础 2 / 3",
+      "title": "采样偏移在算什么",
+      "lead": "让采样点自己找关键区域。",
+      "formula": "y(q) = Σ_k w_k · x(p + Δp_k)",
+      "symbols": [
+        {"symbol": "q", "meaning": "查询位置"},
+        {"symbol": "p", "meaning": "参考点"},
+        {"symbol": "Δp_k", "meaning": "可学习偏移"},
+        {"symbol": "w_k", "meaning": "采样权重"}
+      ]
+    },
+    {
+      "type": "table",
+      "kicker": "实验 2 / 3",
+      "title": "主结果：精度更高，代价更低",
+      "lead": "表内为演示数据。",
+      "table": {
+        "headers": ["方法", "通信量", "精度"],
+        "rows": [["基线 A", "76.56 MB", "基准"], ["基线 B", "10.0 MB", "略低"], ["本文", "1.19 MB", "更高"]],
+        "highlight": [[2, 2]],
+        "caption": "示例数据，正式使用请替换为论文原值。",
+        "observations": [
+          {"head": "结论", "body": "本文在通信量上低一个数量级。"},
+          {"head": "原因", "body": "压缩与按需传输共同作用。"},
+          {"head": "边界", "body": "远景小目标是否先掉仍需验证。"}
+        ]
+      }
+    },
+    {
+      "type": "figure",
+      "kicker": "实验 3 / 3",
+      "title": "图里看什么",
+      "lead": "先看输入，再看压缩，最后看输出。",
+      "image": "fixture-figure.png",
+      "caption": "测试图（本地生成）",
+      "guide": [
+        {"head": "输入", "body": "左侧是 3D 体素。"},
+        {"head": "压缩", "body": "中间沿高度归并。"},
+        {"head": "输出", "body": "右侧是 2D 特征。"}
+      ],
+      "note": "示例图仅用于测试。"
+    },
+    {
+      "type": "evaluation",
+      "kicker": "评价 1 / 1",
+      "title": "边界与问题",
+      "lead": "先看作者承认的边界。",
+      "items": [
+        {"head": "对比范围", "body": "没有与同类方法直接对比。"},
+        {"head": "传感器", "body": "纯视觉，没有点云。"},
+        {"head": "真值", "body": "真值由 mesh 投射生成。"},
+        {"head": "表述", "body": "结论句与主表存在歧义。"}
+      ],
+      "highlight": 3
+    },
+    {
+      "type": "list",
+      "kicker": "总结",
+      "title": "三句话带走",
+      "lead": "如果只记三件事。",
+      "bullets": [
+        "问题：带宽是协同的瓶颈。",
+        "方法：压缩 + 按需传输 + 接收端恢复。",
+        "判断：收益明确，但边界仍需实测。"
+      ]
+    }
+  ]
+}
