@@ -1,0 +1,102 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 5 0 R 7 0 R 9 0 R] /Count 4 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 11 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 849 >>
+stream
+BT /F1 13 Tf 56 780 Td 18 TL (ZHIYAN PUBLIC DEMO CORPUS) Tj ET
+BT /F1 11 Tf 56 762 Td (Synthetic Acceptance Paper - Page One) Tj ET
+BT /F1 11 Tf 56 744 Td () Tj ET
+BT /F1 11 Tf 56 726 Td (This fixture was written for the Zhiyan public walkthrough on 2026-12-11.) Tj ET
+BT /F1 11 Tf 56 708 Td (It contains no real personal data, no unpublished research, and no) Tj ET
+BT /F1 11 Tf 56 690 Td (third-party copyrighted text. Every sentence is synthetic.) Tj ET
+BT /F1 11 Tf 56 672 Td () Tj ET
+BT /F1 11 Tf 56 654 Td (1 Abstract) Tj ET
+BT /F1 11 Tf 56 636 Td (Reading a paper and checking a claim usually requires two disjoint tools:) Tj ET
+BT /F1 11 Tf 56 618 Td (a summary tool that states conclusions and a PDF viewer that locates them.) Tj ET
+BT /F1 11 Tf 56 600 Td (This note describes a small reading workflow that keeps one anchor per page.) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 11 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 904 >>
+stream
+BT /F1 13 Tf 56 780 Td 18 TL (2 Method: Scaled Dot-Product Attention) Tj ET
+BT /F1 11 Tf 56 762 Td () Tj ET
+BT /F1 11 Tf 56 744 Td (The method compares a query with a set of keys using scaled dot-product) Tj ET
+BT /F1 11 Tf 56 726 Td (attention. Each key returns a weight, and the weighted sum of the values) Tj ET
+BT /F1 11 Tf 56 708 Td (forms the output of one attention head.) Tj ET
+BT /F1 11 Tf 56 690 Td () Tj ET
+BT /F1 11 Tf 56 672 Td (In this workflow, every extracted page becomes one source span. A deck page) Tj ET
+BT /F1 11 Tf 56 654 Td (keeps the page number in its metadata, so a claim can be checked against the) Tj ET
+BT /F1 11 Tf 56 636 Td (same page instead of a paraphrased paragraph.) Tj ET
+BT /F1 11 Tf 56 618 Td () Tj ET
+BT /F1 11 Tf 56 600 Td (The demo question used for acceptance is: what does page two say about) Tj ET
+BT /F1 11 Tf 56 582 Td (scaled dot-product attention?) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 11 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 674 >>
+stream
+BT /F1 13 Tf 56 780 Td 18 TL (3 Findings: Page Anchors Reduce Verification Cost) Tj ET
+BT /F1 11 Tf 56 762 Td () Tj ET
+BT /F1 11 Tf 56 744 Td (In a synthetic walkthrough, page-level anchors reduced the number of steps) Tj ET
+BT /F1 11 Tf 56 726 Td (needed to verify a statement from three to one: open the evidence panel and) Tj ET
+BT /F1 11 Tf 56 708 Td (read the quoted page text.) Tj ET
+BT /F1 11 Tf 56 690 Td () Tj ET
+BT /F1 11 Tf 56 672 Td (The same anchor is reused by the reading page, the rule-based mind map and) Tj ET
+BT /F1 11 Tf 56 654 Td (the notebook, so a note written today can still point back to the page it) Tj ET
+BT /F1 11 Tf 56 636 Td (came from.) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 11 0 R >> >> /Contents 10 0 R >>
+endobj
+10 0 obj
+<< /Length 701 >>
+stream
+BT /F1 13 Tf 56 780 Td 18 TL (4 Discussion and Limitations) Tj ET
+BT /F1 11 Tf 56 762 Td () Tj ET
+BT /F1 11 Tf 56 744 Td (The competition build extracts the first ten PDF pages only. Retrieval uses) Tj ET
+BT /F1 11 Tf 56 726 Td (keyword matching plus trigram similarity rather than vector embeddings.) Tj ET
+BT /F1 11 Tf 56 708 Td (Answers produced without a model key are labelled as demo output, while the) Tj ET
+BT /F1 11 Tf 56 690 Td (citations themselves always come from stored page text.) Tj ET
+BT /F1 11 Tf 56 672 Td () Tj ET
+BT /F1 11 Tf 56 654 Td (Scanned PDFs without a text layer are reported as extraction failures and) Tj ET
+BT /F1 11 Tf 56 636 Td (are not written as empty spans.) Tj ET
+endstream
+endobj
+11 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 12
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000133 00000 n 
+0000000260 00000 n 
+0000001160 00000 n 
+0000001287 00000 n 
+0000002242 00000 n 
+0000002369 00000 n 
+0000003094 00000 n 
+0000003222 00000 n 
+0000003975 00000 n 
+trailer
+<< /Size 12 /Root 1 0 R >>
+startxref
+4046
+%%EOF
