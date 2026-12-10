@@ -8,7 +8,7 @@
 | # | 赛事要求 | 当前状态 | 现有材料 / 证据 | 待办 |
 | --- | --- | --- | --- | --- |
 | 1 | 产品简介：是什么、面向谁、功能与使用路径 | **已完成** | `competition/product-introduction.md`；功能清单与限制均已写明 | 提交时按社区编辑器格式粘贴/排版 |
-| 2 | 体验地址：可公开访问的链接 | **已完成** | 地址：https://37oui8aeb5r2kwugzn9.traesite.cn；当前部署 `dep_6b1b078c911779b9bfe50ca1`。2026-12-11 用未登录浏览器 + 新账号完成 14 步线上走查（注册到第二账号隔离），当天第二轮复验确认删除后不再引用、总览真实计数、三档视口无溢出，见 `competition/test-report.md`、`competition/screenshots/` 与 `competition/screenshots/live-v2/` | 提交前如需复验，按 `screenshots/live-v2/index.md` 重走；注意证据面板页面图像与原始 PDF 下载端点（501）仍不可用，已在材料中注明 |
+| 2 | 体验地址：可公开访问的链接 | **已完成** | 地址：https://37oui8aeb5r2kwugzn9.traesite.cn；当前部署 `dep_6b1b1f55fcb2d78a8062979c`。2026-12-11 用未登录浏览器 + 新账号完成 14 步线上走查（注册到第二账号隔离），当天第二轮复验确认删除后不再引用、总览真实计数、三档视口无溢出，第三轮复验确认「打开原始 PDF」两个入口均打开真实 PDF（200 / `application/pdf` / 4352 字节 / `#page=2` / 阅读器 2/4）、收藏后 dock 即时刷新。见 `competition/test-report.md`、`competition/screenshots/live-v3/` 与 `competition/screenshots/live-v2/` | 提交前如需复验，按 `screenshots/live-v3/` 与 `screenshots/live-v2/index.md` 重走；剩余缺口仅为证据面板页面图像（`source-spans/:id/image` 仍 501）与预签名 300 秒有效期，已在材料中注明 |
 | 3 | 产品演示视频：1–5 分钟录屏 | **待补** | 脚本：`competition/demo-script.md`（3 分 40 秒） | 按脚本录制；上传抖音/Bilibili 等公开平台并确认链接无登录墙 |
 | 4 | TRAE 实践过程：完整开发流程说明 | **已完成** | `competition/community-post.md` 第五节「TRAE 实践过程」；`competition/session-ids.md`；`competition/test-report.md` | 提交时按社区编辑器格式粘贴；Session ID 提交前再由本人后台确认可调取 |
 
@@ -16,7 +16,7 @@
 
 | # | 赛事要求 | 当前状态 | 现有材料 / 证据 | 待办 |
 | --- | --- | --- | --- | --- |
-| 5 | 开发关键步骤截图 **不少于 3 张** | **已完成（14 + 18 张）** | 第一轮 `competition/screenshots/01`–`14`；第二轮 `competition/screenshots/live-v2/` 18 张；索引分别见两目录下的 `index.md` | 提交时选 5–8 张最有代表性的图，其余作为补充材料 |
+| 5 | 开发关键步骤截图 **不少于 3 张** | **已完成（14 + 18 + 12 张）** | 第一轮 `competition/screenshots/01`–`14`；第二轮 `competition/screenshots/live-v2/` 18 张；第三轮 `competition/screenshots/live-v3/` 12 张（含线上真实 PDF 与 dock 即时刷新）；索引分别见各目录下的 `index.md` | 提交时选 5–8 张最有代表性的图，其余作为补充材料 |
 | 6 | 关键任务对话 Session ID **不少于 3 个** | **已完成（10 个，待本人后台复核可调取）** | `competition/session-ids.md`，列 10 个真实 ID 及任务/产出对应 | 提交前用本人账号逐个双击复制，确认 ID 未变、会话内容可打开 |
 | 7 | 证明作品由 TRAE 开发完成 | **基本完成，待官方口径** | 10 个 Session ID + `.trae` 工作区 + 代码/迁移/部署产物；`community-post.md` 已写明过程证据以会话为主 | 仓库只有一次批量初始提交，逐日开发过程不在 git 历史中；必要时向官方确认认定口径 |
 
@@ -63,9 +63,9 @@
 1. ✅ 用未登录浏览器打开体验地址，确认可公开访问，完成一次注册/登录（2026-12-11 已完成，见 `screenshots/01`）；
 2. ✅ 走通「导入 PDF → 浏览器提取 → 生成解读 → 引用页码回跳」主流程（2026-12-11 已完成，见 `screenshots/03`–`09`；第二轮见 `screenshots/live-v2/03`–`10`）；
 3. ⬜ 确认视频链接公开可看、时长 1–5 分钟；
-4. ✅ 确认截图为 **≥3 张**（第一轮 14 张 + 第二轮 18 张，索引见两个 `screenshots` 目录）；
+4. ✅ 确认截图为 **≥3 张**（第一轮 14 张 + 第二轮 18 张 + 第三轮 12 张，索引见各 `screenshots` 目录）；
 5. ⬜ 逐个调取 Session ID，确认可复制、可打开；
 6. ⬜ 确认第三方素材已声明或排除；
 7. ⬜ 在 2026-12-25 前完成社区报名与作品提交。
 
-> 风险提示：数据库 30 秒假死已修复（连续 15 分钟零 504，第二轮 5 分钟复验零异常），工作区计数与删除后引用问题已修复并线上验证。当前主要缺口是证据面板页面图像、原始 PDF 下载端点（线上 501）、真实模型与向量检索未接入，以及演示视频尚未录制。以上均已在 `test-report.md` 如实标注；不要在提交材料中把它们写成已完成。材料无法核验且未按时补充的，赛事规则视为放弃。
+> 风险提示：数据库 30 秒假死已修复（连续 15 分钟零 504，第二轮 5 分钟复验零异常），工作区计数、删除后引用、原始 PDF 下载（第三轮线上实测两个入口均打开真实 PDF，部署 `dep_6b1b1f55fcb2d78a8062979c`）与收藏后 dock 即时刷新均已修复并线上验证。当前主要缺口是证据面板页面图像（`source-spans/:id/image` 仍 501，仅影响面板配图与导出 Markdown 的图表配图链接）、`notes.ts` 原文 href 缺 `/api/backend` 前缀的潜在隐患、预签名直链 300 秒有效期，以及真实模型与向量检索未接入、演示视频尚未录制。以上均已在 `test-report.md` 如实标注；不要在提交材料中把它们写成已完成。材料无法核验且未按时补充的，赛事规则视为放弃。

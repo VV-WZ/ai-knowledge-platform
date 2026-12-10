@@ -45,11 +45,11 @@
 
 ## 3. 一键跳回原文页，核对成本降到一次点击
 
-**做法**：解读页每个内容块带「原文 p.N」按钮，点击打开证据面板，展示该锚点的原文摘录、页码和页面图像，底部按钮直接打开原 PDF 的第 N 页。
+**做法**：解读页每个内容块带「原文 p.N」按钮，点击打开证据面板，展示该锚点的原文摘录、页码与 bbox（页面图像端点未迁移，图像区显示兜底文案），底部按钮通过服务端签发的短时预签名直链直接打开原 PDF 的第 N 页。
 
 **代码依据**：
 - `apps/web/components/deck/DeckBlock.tsx`：`SourceChip` 显示 `原文 p.{page}`，点击回调 `onSource(span)`。
-- `apps/web/components/deck/EvidencePanel.tsx`：证据面板展示 `span.quote`、`p.N`、bbox，底部链接为 `/api/backend/api/v1/sources/{source_id}/download#page={page}`；该下载端点在 Next 版尚未实现，线上返回 501，不能真正打开 PDF（2026-12-11 线上实测）。
+- `apps/web/components/deck/EvidencePanel.tsx`：证据面板展示 `span.quote`、`p.N`、bbox，底部链接为 `/api/backend/api/v1/sources/{source_id}/download#page={page}`；该端点在 2026-12-11 第三轮已实现（`apps/web/lib/server/modules/sources.ts` 的 `downloadSource` + `storage.ts` 的 `presignGetUrl`）：校验会话与工作区访问权、RLS 事务内确认资料与文件未软删后返回 302 到 300 秒预签名直链。线上实测两个入口均打开真实 PDF（200 / `application/pdf` / `#page=2` / 阅读器 2/4），越权与软删一律 404。
 - `apps/web/components/deck/DeckReader.tsx`：页头同时显示「原文 p.1,2」与「结构化解析 · 未调用模型」，让读者知道当前页来自哪几页、是否经过模型改写。
 
 **为什么有价值**：研读的核心动作是「怀疑—核对」。如果核对需要自己翻 PDF、搜索关键词，读者会放弃核对；一次点击就能看到原文页，核对才会真正发生。
@@ -78,7 +78,7 @@
 **做法**：解读页的内容块、导图节点、原文片段都能收藏进笔记本；每条笔记保存 `ref_type` / `ref_id` / `source_span_id`，导出 Markdown 时自动附「来源」链接。
 
 **代码依据**：
-- `apps/web/lib/server/modules/notes.ts`：`sourceForBlock()` 根据引用类型生成回跳地址——解读页为 `/w/{workspaceId}/explain?deck=...&page=...`，导图节点为 `/w/{workspaceId}/map?map=...&node=...`，原文为 `/api/v1/sources/{sourceId}/download#page=N`。
+- `apps/web/lib/server/modules/notes.ts`：`sourceForBlock()` 根据引用类型生成回跳地址——解读页为 `/w/{workspaceId}/explain?deck=...&page=...`，导图节点为 `/w/{workspaceId}/map?map=...&node=...`，原文为 `/api/v1/sources/{sourceId}/download#page=N`（该斜杠路径缺 `/api/backend` 前缀，属已知隐患；页面侧已优先使用 `workspace_href`，导出 Markdown 中的原文链接待复验）。
 - 同一文件 `handleExport()` 与 `markdownSource()`：导出内容包含章节、标签、问答、引用，并在每条块后追加「> 来源：[...](...)」。
 - 搜索使用 `ilike` + `pg_trgm`（`handleSearch()`），支持中英文关键词，不谎称语义检索。
 
