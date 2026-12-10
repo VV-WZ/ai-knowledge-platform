@@ -3,30 +3,54 @@ import {
   errorResponse,
   resolveRequestId,
 } from "@/lib/server/errors";
+import { baseRoutes } from "@/lib/server/handlers";
 import { knowledgeRoutes } from "@/lib/server/modules/knowledge";
+import { mindmapModuleRoutes } from "@/lib/server/modules/mindmap";
+import { notesModuleRoutes } from "@/lib/server/modules/notes";
+import { qaRoutes } from "@/lib/server/modules/qa";
+import { readerRoutes } from "@/lib/server/modules/reader";
 import { sourceRoutes } from "@/lib/server/modules/sources";
 import type { ModuleRoute } from "@/lib/server/modules/types";
 
 /**
- * Route tables for the contest modules. They are kept separate from the shared
- * dispatcher so another session can merge them without touching this file's
- * internals. To register in `lib/server/handlers.ts`:
- *
- *   import { moduleRoutes, matchModuleRoute } from "@/lib/server/modules/registry";
- *
- *   const matched = matchModuleRoute(method, path);
- *   if (matched) return matched.route.handler(request, { requestId, params: matched.params });
+ * The single route table for `/api/backend/**`. Everything the contest build
+ * actually implements is registered here exactly once: the shared foundation
+ * (auth, workspaces, health) plus every contest module. There are no thin
+ * per-module Next.js route files anymore, so a URL cannot be served by two
+ * different implementations.
  */
-export const moduleRoutes: ModuleRoute[] = [...sourceRoutes, ...knowledgeRoutes];
+export const moduleRoutes: ModuleRoute[] = [
+  ...baseRoutes,
+  ...sourceRoutes,
+  ...knowledgeRoutes,
+  ...mindmapModuleRoutes,
+  ...notesModuleRoutes,
+  ...readerRoutes,
+  ...qaRoutes,
+];
+
+const registered = new Set<string>();
+for (const route of moduleRoutes) {
+  const key = `${route.method.toUpperCase()} ${route.pattern}`;
+  if (registered.has(key)) {
+    throw new Error(`duplicate route registration: ${key}`);
+  }
+  registered.add(key);
+}
 
 function splitPath(path: string): string[] {
   return path.split("/").filter(Boolean);
 }
 
-export function matchModuleRoute(
-  method: string,
-  path: string,
-): { route: ModuleRoute; params: Record<string, string> } | { pathKnown: true } | null {
+export type RouteMatch =
+  | { route: ModuleRoute; params: Record<string, string> }
+  | { pathKnown: true };
+
+/**
+ * Match a `:param` pattern. Returning `pathKnown` for a known path with an
+ * unsupported method lets the dispatcher answer 405 instead of 501.
+ */
+export function matchModuleRoute(method: string, path: string): RouteMatch | null {
   const upper = method.toUpperCase();
   const parts = splitPath(path);
   let pathKnown = false;
@@ -42,7 +66,12 @@ export function matchModuleRoute(
       const segment = patternParts[index];
       const value = parts[index];
       if (segment.startsWith(":")) {
-        params[segment.slice(1)] = decodeURIComponent(value);
+        try {
+          params[segment.slice(1)] = decodeURIComponent(value);
+        } catch {
+          matched = false;
+          break;
+        }
       } else if (segment !== value) {
         matched = false;
         break;
@@ -52,7 +81,7 @@ export function matchModuleRoute(
       continue;
     }
     pathKnown = true;
-    if (route.method === upper) {
+    if (route.method.toUpperCase() === upper) {
       return { route, params };
     }
   }
@@ -65,6 +94,7 @@ export async function dispatchModuleRequest(
   requestId?: string,
 ): Promise<Response> {
   const id = requestId ?? resolveRequestId(request);
+  const method = request.method.toUpperCase();
   try {
     if (
       segments.length === 0 ||
@@ -78,27 +108,14 @@ export async function dispatchModuleRequest(
       return await matched.route.handler(request, { requestId: id, params: matched.params });
     }
     if (matched) {
-      throw new ApiError(405, "http_error", "Method Not Allowed");
+      throw new ApiError(405, "http_error", "Method Not Allowed", { path, method });
     }
     throw new ApiError(501, "capability_unavailable", "该模块比赛版尚未迁移", {
       capability: path,
-      method: request.method.toUpperCase(),
+      method,
       migrated: false,
     });
   } catch (error) {
     return errorResponse(error, id);
   }
-}
-
-/**
- * Bridge used by the thin Next.js route files. The request URL is the source
- * of truth, so callers do not need to maintain a duplicate dispatch table.
- */
-export async function handleModuleRoute(request: Request): Promise<Response> {
-  const url = new URL(request.url);
-  const prefix = "/api/backend";
-  const pathname = url.pathname.startsWith(prefix)
-    ? url.pathname.slice(prefix.length)
-    : url.pathname;
-  return dispatchModuleRequest(request, splitPath(pathname));
 }

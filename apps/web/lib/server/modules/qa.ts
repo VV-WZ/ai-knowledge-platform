@@ -5,6 +5,7 @@ import {
   type TxSql,
 } from "@/lib/server/db";
 import { ApiError, jsonResponse, validationError } from "@/lib/server/errors";
+import { requireUuidParam } from "@/lib/server/modules/common";
 
 import {
   type AiMessage,
@@ -348,7 +349,7 @@ async function retrieveCitations(
     from source_spans sp
     join sources s on s.id = sp.source_id
     where sp.workspace_id = ${workspaceId}
-      and sp.kind = 'text'
+      and sp.kind in ('text', 'page')
       and sp.quote is not null
       and btrim(sp.quote) <> ''
       ${scopeFilter}
@@ -495,7 +496,8 @@ async function qa(
 ): Promise<Response> {
   const params = context.params;
   const user = await requireUser(request);
-  const workspaceId = requireUuid(params.workspaceId, "workspace_id");
+  // A malformed path id cannot name an accessible workspace: 404, not 422.
+  const workspaceId = requireUuidParam(params, "workspaceId");
   const body = await readJsonObject(request);
   const question = parseQuestion(body);
   const scope = parseScope(body);

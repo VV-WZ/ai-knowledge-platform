@@ -5,6 +5,7 @@ import {
   type TxSql,
 } from "@/lib/server/db";
 import { ApiError, jsonResponse } from "@/lib/server/errors";
+import { requireUuidParam } from "@/lib/server/modules/common";
 import { toIso } from "@/lib/server/serialize";
 
 import { readJsonObject, requireUuid } from "./http";
@@ -292,7 +293,8 @@ async function listDecks(
 ): Promise<Response> {
   const params = context.params;
   const user = await requireUser(request);
-  const workspaceId = requireUuid(params.workspaceId, "workspace_id");
+  // Path ids that are malformed cannot name an accessible resource: 404, not 422.
+  const workspaceId = requireUuidParam(params, "workspaceId");
 
   const rows = await withTransaction(async (tx) => {
     await setCurrentUser(tx, user.id);
@@ -322,7 +324,7 @@ async function getDeck(
 ): Promise<Response> {
   const params = context.params;
   const user = await requireUser(request);
-  const deckId = requireUuid(params.deckId, "deck_id");
+  const deckId = requireUuidParam(params, "deckId");
 
   const deck = await withTransaction(async (tx) => {
     await setCurrentUser(tx, user.id);
@@ -342,7 +344,7 @@ async function getDeckPages(
 ): Promise<Response> {
   const params = context.params;
   const user = await requireUser(request);
-  const deckId = requireUuid(params.deckId, "deck_id");
+  const deckId = requireUuidParam(params, "deckId");
 
   const result = await withTransaction(async (tx) => {
     await setCurrentUser(tx, user.id);
@@ -374,7 +376,7 @@ async function getPage(
 ): Promise<Response> {
   const params = context.params;
   const user = await requireUser(request);
-  const pageId = requireUuid(params.pageId, "page_id");
+  const pageId = requireUuidParam(params, "pageId");
 
   const result = await withTransaction(async (tx) => {
     await setCurrentUser(tx, user.id);
@@ -405,7 +407,7 @@ async function getProgress(
 ): Promise<Response> {
   const params = context.params;
   const user = await requireUser(request);
-  const deckId = requireUuid(params.deckId, "deck_id");
+  const deckId = requireUuidParam(params, "deckId");
 
   const progress = await withTransaction(async (tx) => {
     await setCurrentUser(tx, user.id);
@@ -425,7 +427,7 @@ async function saveProgress(
 ): Promise<Response> {
   const params = context.params;
   const user = await requireUser(request);
-  const deckId = requireUuid(params.deckId, "deck_id");
+  const deckId = requireUuidParam(params, "deckId");
   const body = await readJsonObject(request);
   const pageId = requireUuid(body.page_id, "page_id");
 

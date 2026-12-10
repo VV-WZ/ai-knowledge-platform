@@ -24,14 +24,12 @@ import {
 } from "@/lib/server/db";
 import {
   ApiError,
-  errorResponse,
   emptyResponse,
-  invalidRequest,
   isPgError,
   jsonResponse,
-  resolveRequestId,
   validationError,
 } from "@/lib/server/errors";
+import type { ModuleRoute } from "@/lib/server/modules/types";
 import { toIso, toUserOut, type UserRow } from "@/lib/server/serialize";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -42,8 +40,6 @@ type WorkspaceTemplate = (typeof WORKSPACE_TEMPLATES)[number];
 type FieldIssue = { loc: Array<string | number>; msg: string; type: string };
 
 type RouteContext = { requestId: string };
-
-type RouteHandler = (request: Request, context: RouteContext) => Promise<Response>;
 
 type PasswordUserRow = UserRow & {
   password_hash: string | null;
@@ -368,50 +364,19 @@ async function readyz(_request: Request, context: RouteContext): Promise<Respons
   );
 }
 
-const ROUTES: Record<string, RouteHandler> = {
-  "POST /api/v1/auth/register": register,
-  "POST /api/v1/auth/login": login,
-  "POST /api/v1/auth/logout": logout,
-  "GET /api/v1/auth/me": me,
-  "GET /api/v1/users/me": me,
-  "GET /api/v1/workspaces": listWorkspaces,
-  "POST /api/v1/workspaces": createWorkspace,
-  "GET /healthz": healthz,
-  "GET /readyz": readyz,
-};
-
-const KNOWN_PATHS = new Set(
-  Object.keys(ROUTES).map((key) => key.slice(key.indexOf(" ") + 1)),
-);
-
-export async function dispatchBackendRequest(
-  request: Request,
-  segments: string[],
-): Promise<Response> {
-  const requestId = resolveRequestId(request);
-  try {
-    if (
-      segments.length === 0 ||
-      segments.some((segment) => segment === ".." || segment.includes("\\"))
-    ) {
-      throw invalidRequest("非法代理路径");
-    }
-
-    const path = `/${segments.join("/")}`;
-    const method = request.method.toUpperCase();
-    const handler = ROUTES[`${method} ${path}`];
-    if (handler) {
-      return await handler(request, { requestId });
-    }
-    if (KNOWN_PATHS.has(path)) {
-      throw new ApiError(405, "http_error", "Method Not Allowed");
-    }
-    throw new ApiError(501, "capability_unavailable", "该模块比赛版尚未迁移", {
-      capability: path,
-      method,
-      migrated: false,
-    });
-  } catch (error) {
-    return errorResponse(error, requestId);
-  }
-}
+/**
+ * Shared-foundation endpoints. They are registered as plain route entries so
+ * the single dispatcher in `lib/server/modules/registry.ts` can serve them
+ * alongside the contest modules with one matching and error contract.
+ */
+export const baseRoutes: ModuleRoute[] = [
+  { method: "POST", pattern: "/api/v1/auth/register", handler: register },
+  { method: "POST", pattern: "/api/v1/auth/login", handler: login },
+  { method: "POST", pattern: "/api/v1/auth/logout", handler: logout },
+  { method: "GET", pattern: "/api/v1/auth/me", handler: me },
+  { method: "GET", pattern: "/api/v1/users/me", handler: me },
+  { method: "GET", pattern: "/api/v1/workspaces", handler: listWorkspaces },
+  { method: "POST", pattern: "/api/v1/workspaces", handler: createWorkspace },
+  { method: "GET", pattern: "/healthz", handler: healthz },
+  { method: "GET", pattern: "/readyz", handler: readyz },
+];
