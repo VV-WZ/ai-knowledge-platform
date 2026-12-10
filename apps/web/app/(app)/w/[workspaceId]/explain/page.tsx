@@ -17,13 +17,19 @@ export default async function ExplainLensPage({
   searchParams,
 }: {
   params: Promise<{ workspaceId: string }>;
-  searchParams: Promise<{ deck?: string; page?: string; source?: string }>;
+  searchParams: Promise<{
+    deck?: string;
+    page?: string;
+    source?: string;
+    sourcePage?: string;
+  }>;
 }) {
   const { workspaceId } = await params;
   const {
     deck: deckIdParam,
     page: pageIdParam,
     source: sourceIdParam,
+    sourcePage: sourcePageParam,
   } = await searchParams;
 
   const [decksResult, sourcesResult, userResult, notebooksResult] = await Promise.all([
@@ -73,6 +79,28 @@ export default async function ExplainLensPage({
     ? await serverApi<DeckPages>(`/api/v1/decks/${encodeURIComponent(selectedDeckId)}/pages`)
     : null;
 
+  // Q&A citations link back with `?source=<id>&sourcePage=<pdf page>`. Each
+  // reader page keeps its original page number in `meta.source_pages`, so the
+  // link lands on the real page that citation was excerpted from.
+  let initialPageId = legacyPage?.id ?? pageIdParam ?? null;
+  const sourcePage = Number(sourcePageParam);
+  if (
+    !initialPageId &&
+    Number.isInteger(sourcePage) &&
+    sourcePage > 0 &&
+    deckPagesResult?.ok
+  ) {
+    const pages = deckPagesResult.data.pages;
+    const matched = pages.find((page) => {
+      const sourcePages = page.meta.source_pages;
+      return (
+        Array.isArray(sourcePages) &&
+        sourcePages.some((value) => Number(value) === sourcePage)
+      );
+    });
+    initialPageId = matched?.id ?? pages[sourcePage - 1]?.id ?? null;
+  }
+
   if (decksResult.ok === false) {
     return (
       <ErrorState
@@ -100,7 +128,7 @@ export default async function ExplainLensPage({
       decks={decks}
       sources={sources}
       initialDeckPages={deckPagesResult?.ok ? deckPagesResult.data : null}
-      initialPageId={legacyPage?.id ?? pageIdParam ?? null}
+      initialPageId={initialPageId}
       initialSourceId={sourceIdParam ?? null}
       currentUserId={userResult.ok ? userResult.data.id : null}
       loadError={pageError}

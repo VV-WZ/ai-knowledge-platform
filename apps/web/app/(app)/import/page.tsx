@@ -59,12 +59,16 @@ async function uploadFile(workspaceId: string, file: File, title: string): Promi
 
   // S3/Supabase presigned URLs are absolute; API-mode uploads must stay
   // same-origin so the browser never needs a hard-coded backend address.
-  const uploadUrl = init.data.upload.url.startsWith("http")
+  const isAbsoluteUpload = init.data.upload.url.startsWith("http");
+  const uploadUrl = isAbsoluteUpload
     ? init.data.upload.url
     : `/api/backend${init.data.upload.url}`;
   const put = await fetch(uploadUrl, {
     method: init.data.upload.method,
-    credentials: "include",
+    // Object storage authorizes the presigned URL itself. Sending cookies to a
+    // cross-origin bucket turns the PUT into a credentialed CORS request, which
+    // browsers reject when the bucket answers `Access-Control-Allow-Origin: *`.
+    credentials: isAbsoluteUpload ? "omit" : "include",
     headers: init.data.upload.headers,
     body: file,
   });
