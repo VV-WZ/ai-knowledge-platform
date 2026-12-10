@@ -6,32 +6,33 @@
 #   * A Trae Site deployment for apps/web that proxies to this API.
 #
 # Secrets are marked `sync: false`; fill them in the Render dashboard.
+# Plan values use the current Render plan IDs; the legacy aliases are noted
+# beside them because specs and prices are identical:
+#   0.5c-512mb = starter, 1c-2g = standard, keyvalue 256mb = starter.
 
 envVarGroups:
   - name: kb-backend
     envVars:
+      # ---- app ----
       - key: APP_ENV
         value: production
-      - key: APP_BASE_URL
-        sync: false # Trae Site public URL
-      - key: API_BASE_URL
-        sync: false # This Render API public URL
+      # Session/signing key; the health check flags the dev default in production.
       - key: SECRET_KEY
         sync: false
+      # Trae Site origin, e.g. https://kb.example.com
       - key: CORS_ORIGINS
-        sync: false # Trae Site origin, e.g. https://kb.example.com
+        sync: false
       - key: SESSION_COOKIE_SECURE
         value: "true"
-      - key: DATABASE_URL
-        sync: false # Supabase owner/direct DSN (psycopg, ?sslmode=require)
+      # ---- database (Supabase) ----
+      # APP_DATABASE_URL is the only DB credential the API/Worker need.
       - key: APP_DATABASE_URL
         sync: false # app_rw pooled DSN (asyncpg)
       - key: APP_DB_SSL
         value: "true"
       - key: APP_DB_STATEMENT_CACHE_SIZE
         value: "0"
-      - key: DB_SEARCH_PATH
-        value: public,extensions
+      # ---- object storage (Supabase Storage S3) ----
       - key: STORAGE_BACKEND
         value: s3
       - key: S3_ENDPOINT
@@ -46,6 +47,7 @@ envVarGroups:
         sync: false
       - key: S3_FORCE_PATH_STYLE
         value: "true"
+      # ---- model gateway (OpenAI compatible) ----
       - key: AI_BASE_URL
         sync: false
       - key: AI_API_KEY
@@ -56,38 +58,42 @@ envVarGroups:
         value: "40"
       - key: AI_MAX_RETRIES
         value: "1"
+      # Embedding credentials reuse AI_BASE_URL / AI_API_KEY (config.py).
       - key: EMBEDDING_MODEL
         value: bge-m3
-      - key: EMBEDDING_DIM
-        value: "1024"
+      # ---- limits / runtime ----
       - key: MAX_UPLOAD_MB
         value: "50"
-      - key: WORKSPACE_QUOTA_MB
-        value: "5120"
-      - key: RATE_LIMIT_PER_MINUTE
-        value: "300"
+      # Production must fail loudly (503) when no Worker is online.
       - key: PARSE_INLINE_FALLBACK
         value: "false"
       - key: SANDBOX_ENABLED
         value: "false"
       - key: LOG_LEVEL
         value: info
-      - key: SENTRY_DSN
-        sync: false
+
+  # Owner/direct DSN is only needed by maintenance scripts (health check,
+  # unresolved review, dataset sync) that read/write outside app_rw + RLS.
+  # Keep it out of the API and Worker processes.
+  - name: kb-maintenance
+    envVars:
+      - key: DATABASE_URL
+        sync: false # Supabase owner/direct DSN (psycopg, ?sslmode=require)
 
 services:
-  - type: redis
+  - type: keyvalue
     name: kb-redis
-    plan: starter
+    plan: 256mb # legacy alias: starter, $10/month
     region: oregon
-    maxmemoryPolicy: noeviction
-    ipAllowList: []
+    maxmemoryPolicy: noeviction # never evict queued arq jobs
+    ipAllowList: [] # private network only
 
   - type: web
     name: kb-api
     runtime: docker
-    plan: standard
+    plan: 1c-2g # legacy alias: standard, $25/month
     region: oregon
+    branch: main
     dockerfilePath: ./infra/docker/api.Dockerfile
     dockerContext: .
     healthCheckPath: /healthz
@@ -95,54 +101,67 @@ services:
       - fromGroup: kb-backend
       - key: REDIS_URL
         fromService:
-          type: redis
+          type: keyvalue
           name: kb-redis
           property: connectionString
 
   - type: worker
     name: kb-worker
     runtime: docker
-    plan: standard
+    plan: 1c-2g # legacy alias: standard, $25/month
     region: oregon
+    branch: main
     dockerfilePath: ./infra/docker/api.Dockerfile
     dockerContext: .
-    dockerCommand: arq app.workers.settings.WorkerSettings
+    # Same image, WORKDIR /app/services/backend; `python -m arq` matches the
+    # documented local/compose entrypoint.
+    dockerCommand: python -m arq app.workers.settings.WorkerSettings
     envVars:
       - fromGroup: kb-backend
       - key: REDIS_URL
         fromService:
-          type: redis
+          type: keyvalue
           name: kb-redis
           property: connectionString
 
   - type: cron
     name: kb-health-check
     runtime: docker
-    plan: starter
+    plan: 0.5c-512mb # legacy alias: starter; billed per run, $1/month minimum
     region: oregon
+    branch: main
     schedule: "*/15 * * * *"
     dockerfilePath: ./infra/docker/api.Dockerfile
     dockerContext: .
-    dockerCommand: python /app/scripts/maintenance/health_check.py
+    # health_check.py exits 1 for warnings (optional components not configured)
+    # and 2 for critical failures. Treat warnings as a successful run so only
+    # critical problems mark the Render job as failed.
+    dockerCommand: /bin/sh -c "python /app/scripts/maintenance/health_check.py || [ $? -eq 1 ]"
     envVars:
       - fromGroup: kb-backend
+      - fromGroup: kb-maintenance
       - key: REPORT_OUTPUT
         value: stdout
       - key: HEALTHCHECK_API_URL
-        sync: false
+        sync: false # https://kb-api.onrender.com
       - key: HEALTHCHECK_WEB_URL
+        sync: false # Trae Site public URL
+      - key: HEALTHCHECK_EMAIL
+        sync: false # dedicated read-only inspection account (optional)
+      - key: HEALTHCHECK_PASSWORD
         sync: false
       - key: REDIS_URL
         fromService:
-          type: redis
+          type: keyvalue
           name: kb-redis
           property: connectionString
 
   - type: cron
     name: kb-unresolved-review
     runtime: docker
-    plan: starter
+    plan: 0.5c-512mb # legacy alias: starter; $1/month minimum
     region: oregon
+    branch: main
     schedule: "0 4 * * *"
     dockerfilePath: ./infra/docker/api.Dockerfile
     dockerContext: .
@@ -150,17 +169,19 @@ services:
     dockerCommand: python /app/scripts/maintenance/update_unresolved.py --limit 1 --dry-run
     envVars:
       - fromGroup: kb-backend
+      - fromGroup: kb-maintenance
       - key: REPORT_OUTPUT
         value: stdout
 
   - type: cron
     name: kb-dataset-sync
     runtime: docker
-    plan: starter
+    plan: 0.5c-512mb # legacy alias: starter; $1/month minimum
     region: oregon
+    branch: main
     schedule: "30 5 * * *"
     dockerfilePath: ./infra/docker/api.Dockerfile
     dockerContext: .
     dockerCommand: python /app/scripts/datasets/sync_huggingface.py --per-modality 2 --overall 5
     envVars:
-      - fromGroup: kb-backend
+      - fromGroup: kb-maintenance

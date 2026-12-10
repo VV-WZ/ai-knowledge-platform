@@ -71,9 +71,14 @@ DROP_ORDER = (
 
 
 def upgrade() -> None:
+    password = os.getenv("APP_DB_PASSWORD")
+    if not password:
+        raise RuntimeError(
+            "APP_DB_PASSWORD is required to create/rotate the app_rw role; "
+            "refusing to use the development fallback password."
+        )
     sql = SQL_PATH.read_text(encoding="utf-8")
-    password = os.getenv("APP_DB_PASSWORD", "app_rw_dev_password").replace("'", "''")
-    sql = sql.replace("__APP_DB_PASSWORD__", password)
+    sql = sql.replace("__APP_DB_PASSWORD__", password.replace("'", "''"))
     # psycopg treats "%" as a placeholder marker even with no parameters.
     sql = sql.replace("%", "%%")
     op.get_bind().exec_driver_sql(sql)

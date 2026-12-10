@@ -22,8 +22,16 @@ if env_file.exists():
         key, value = line.split("=", 1)
         os.environ.setdefault(key.strip(), value.strip())
 
-database_url = os.getenv("DATABASE_URL", config.get_main_option("sqlalchemy.url"))
-config.set_main_option("sqlalchemy.url", database_url)
+database_url = os.getenv("DATABASE_URL")
+if not database_url:
+    raise RuntimeError(
+        "DATABASE_URL is not set; refusing to fall back to alembic.ini. "
+        "Migrations must use the Supavisor session-pooler DSN "
+        "(postgresql+psycopg://postgres.<project-ref>:<password>@"
+        "<region>.pooler.supabase.com:5432/<database>)."
+    )
+# Keep the URL only in memory: writing it into the Alembic config would make
+# ConfigParser interpolate percent-escaped password characters.
 
 target_metadata = None
 

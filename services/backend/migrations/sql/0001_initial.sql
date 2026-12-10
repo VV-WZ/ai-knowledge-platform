@@ -14,10 +14,13 @@ DO $role$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_rw') THEN
     EXECUTE format('CREATE ROLE app_rw LOGIN PASSWORD %L', '__APP_DB_PASSWORD__');
+  ELSE
+    -- Rotate explicitly so an existing role always matches APP_DATABASE_URL.
+    EXECUTE format('ALTER ROLE app_rw WITH LOGIN PASSWORD %L', '__APP_DB_PASSWORD__');
   END IF;
 EXCEPTION WHEN insufficient_privilege THEN
   RAISE EXCEPTION
-    'app_rw cannot be created by this role; create it once in the Supabase SQL Editor before running migrations';
+    'app_rw cannot be created or altered by this role; create it once in the Supabase SQL Editor and grant CREATEROLE before running migrations';
 END
 $role$;
 
