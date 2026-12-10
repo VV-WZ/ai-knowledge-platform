@@ -58,7 +58,7 @@ export function LensBar({ workspaceId }: { workspaceId: string }) {
         </button>
       </div>
       <span className="sr-only">
-        当前路径 {base}，镜头状态徽章需后端补充分项计数端点后启用。
+        当前路径 {base}，镜头计数来自工作区统计端点。
       </span>
     </div>
   );
