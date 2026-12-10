@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { requireUser } from "@/lib/server/auth";
 import {
   setCurrentUser,
@@ -359,45 +361,69 @@ async function populateDeckFromSource(
   `;
 
   let firstPageId: string | null = null;
-  for (const [index, span] of spans.entries()) {
+  // Build every page/block row in memory and insert them with two set-based
+  // statements. The per-row loop did two round trips per page, which is
+  // several seconds over a cross-region pooler and pushed deck creation past
+  // the transaction deadline for even a handful of pages.
+  const pageRows = spans.map((span, index) => {
     const pageNumber = locatorPage(span.locator) ?? index + 1;
     const text = span.quote ?? "";
-    const meta = {
-      source_pages: [pageNumber],
-      source_span_ids: [span.id],
-      generator: "source_pages_v1",
+    return {
+      id: randomUUID(),
+      spanId: span.id,
+      index,
+      pageNumber,
+      text,
+      meta: JSON.stringify({
+        source_pages: [pageNumber],
+        source_span_ids: [span.id],
+        generator: "source_pages_v1",
+      }),
     };
-    const inserted = await tx<{ id: string }[]>`
-      insert into pages (
-        deck_id, workspace_id, order_index, page_type, title, summary,
-        status, evidence_count, version, meta
+  });
+  if (pageRows.length > 0) {
+    firstPageId = pageRows[0].id;
+  }
+
+  await tx`
+    insert into pages (
+      id, deck_id, workspace_id, order_index, page_type, title, summary,
+      status, evidence_count, version, meta
+    )
+    select
+      v.id::uuid, ${deckId}::uuid, ${workspaceId}::uuid, v.order_index,
+      v.page_type, v.title, v.summary, 'ready', v.evidence_count, 1,
+      v.meta::jsonb
+    from unnest(
+      ${tx.array(pageRows.map((row) => row.id))}::uuid[],
+      ${tx.array(pageRows.map((row) => row.index))}::int4[],
+      ${tx.array(pageRows.map((row) => (row.index === 0 ? "cover" : "concept")))}::text[],
+      ${tx.array(pageRows.map((row) => pageTitleOf(row.text, row.pageNumber)))}::text[],
+      ${tx.array(pageRows.map((row) => pageSummaryOf(row.text)))}::text[],
+      ${tx.array(pageRows.map((row) => (row.text.trim() ? 1 : 0)))}::int4[],
+      ${tx.array(pageRows.map((row) => row.meta))}::text[]
+    ) as v(id, order_index, page_type, title, summary, evidence_count, meta)
+  `;
+
+  const blockRows = pageRows.filter((row) => row.text.trim().length > 0);
+  if (blockRows.length > 0) {
+    await tx`
+      insert into page_blocks (
+        page_id, workspace_id, type, order_index, content, layout, source_span_id
       )
-      values (
-        ${deckId}, ${workspaceId}, ${index}, ${index === 0 ? "cover" : "concept"},
-        ${pageTitleOf(text, pageNumber)}, ${pageSummaryOf(text)},
-        'ready', ${text.trim() ? 1 : 0}, 1, ${tx.json(meta)}
-      )
-      returning id
+      select
+        v.page_id::uuid, ${workspaceId}::uuid, 'text', 0, v.content::jsonb,
+        '{}'::jsonb, v.span_id::uuid
+      from unnest(
+        ${tx.array(blockRows.map((row) => row.id))}::uuid[],
+        ${tx.array(
+          blockRows.map((row) =>
+            JSON.stringify({ markdown: blockTextOf(row.text), source_page: row.pageNumber }),
+          ),
+        )}::text[],
+        ${tx.array(blockRows.map((row) => row.spanId))}::uuid[]
+      ) as v(page_id, content, span_id)
     `;
-    const page = inserted[0];
-    if (!page) {
-      throw new Error("created page row was not returned");
-    }
-    if (firstPageId === null) {
-      firstPageId = page.id;
-    }
-    if (text.trim()) {
-      await tx`
-        insert into page_blocks (
-          page_id, workspace_id, type, order_index, content, layout, source_span_id
-        )
-        values (
-          ${page.id}, ${workspaceId}, 'text', 0,
-          ${tx.json({ markdown: blockTextOf(text), source_page: pageNumber })},
-          ${tx.json({})}, ${span.id}
-        )
-      `;
-    }
   }
 
   await tx`
@@ -745,10 +771,11 @@ async function createDeck(
   const titleInput = optionalDeckTitle(body);
   const template = optionalDeckTemplate(body) ?? "paper";
 
-  const deck = await withTransaction(async (tx) => {
-    await setCurrentUser(tx, user.id);
-    await requireWorkspaceMember(tx, user.id, workspaceId);
-    const source = await loadSourceForDeck(tx, workspaceId, sourceId);
+  const deck = await withTransaction(
+    async (tx) => {
+      await setCurrentUser(tx, user.id);
+      await requireWorkspaceMember(tx, user.id, workspaceId);
+      const source = await loadSourceForDeck(tx, workspaceId, sourceId);
     const title = (titleInput ?? `${source.title} · 解读`).slice(0, 300) || "解读";
     const created = await tx<{ id: string }[]>`
       insert into decks (
@@ -770,7 +797,9 @@ async function createDeck(
       throw new Error("created deck could not be reloaded");
     }
     return row;
-  });
+    },
+    { timeoutMs: 20_000 },
+  );
 
   return jsonResponse(deckOut(deck), 201, context.requestId);
 }
@@ -890,7 +919,9 @@ async function generateDeck(
       throw new Error("generated deck could not be reloaded");
     }
     return { deck: row, summary };
-  });
+    },
+    { timeoutMs: 20_000 },
+  );
 
   return jsonResponse(
     {

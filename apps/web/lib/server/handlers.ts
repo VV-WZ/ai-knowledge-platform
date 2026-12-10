@@ -16,7 +16,7 @@ import {
   verifyPassword,
 } from "@/lib/server/auth";
 import {
-  getSql,
+  dbPing,
   setCurrentUser,
   setTransactionGuc,
   withTransaction,
@@ -374,16 +374,23 @@ async function healthz(_request: Request, context: RouteContext): Promise<Respon
 }
 
 async function readyz(_request: Request, context: RouteContext): Promise<Response> {
-  let database = "ok";
+  // Bounded probe: the readiness route must answer before the gateway's 30s
+  // first-byte timeout even when the database socket is wedged. `dbPing`
+  // enforces a 2s deadline, resets the pool after a transient failure and
+  // retries once; a still-broken database becomes a fast 503.
   try {
-    const sql = getSql();
-    await sql`select 1`;
-  } catch {
-    database = "error";
+    await dbPing();
+  } catch (error) {
+    console.error(
+      "[web-api] readiness probe failed",
+      error instanceof Error ? `${(error as { code?: string }).code ?? error.name}: ${error.message}` : error,
+    );
+    throw new ApiError(503, "database_unavailable", "数据库暂时不可用，请稍后重试", {
+      component: "database",
+    });
   }
-  const status = database === "ok" ? "ok" : "error";
   return jsonResponse(
-    { status, components: { database }, version: appVersion() },
+    { status: "ok", components: { database: "ok" }, version: appVersion() },
     200,
     context.requestId,
   );

@@ -125,6 +125,7 @@ type SessionRow = {
   user_id: string;
   expires_at: Date;
   revoked_at: Date | null;
+  last_seen_at: Date | null;
 };
 
 type SessionUserRow = UserRow & {
@@ -132,15 +133,65 @@ type SessionUserRow = UserRow & {
   deleted_at: Date | null;
 };
 
+/**
+ * Resolving a session costs seven round trips (begin, two GUC sets, two
+ * selects, a last_seen write, commit). A page render fans out into four
+ * parallel API calls that each authenticate, so cross-region latency was
+ * multiplied by ~28. Cache the resolved user for a few seconds — long enough
+ * to collapse one page render, short enough that a logout or revoke is seen
+ * almost immediately. Tenant data still goes through RLS on every query.
+ */
+const SESSION_CACHE_TTL_MS = 10_000;
+const SESSION_CACHE_MAX = 1_000;
+const SESSION_TOUCH_MS = 60_000;
+
+type CachedSessionUser = { user: UserOut; expiresAt: number };
+const sessionUserCache = new Map<string, CachedSessionUser>();
+
+function cacheKey(token: string): string {
+  return hashSessionToken(token).toString("hex");
+}
+
+function readCachedUser(token: string): UserOut | null {
+  const entry = sessionUserCache.get(cacheKey(token));
+  if (!entry) {
+    return null;
+  }
+  if (entry.expiresAt <= Date.now()) {
+    sessionUserCache.delete(cacheKey(token));
+    return null;
+  }
+  return entry.user;
+}
+
+function writeCachedUser(token: string, user: UserOut, sessionExpiresAt: number): void {
+  if (sessionUserCache.size >= SESSION_CACHE_MAX) {
+    const oldest = sessionUserCache.keys().next().value;
+    if (oldest !== undefined) {
+      sessionUserCache.delete(oldest);
+    }
+  }
+  const expiresAt = Math.min(Date.now() + SESSION_CACHE_TTL_MS, sessionExpiresAt);
+  sessionUserCache.set(cacheKey(token), { user, expiresAt });
+}
+
+function forgetCachedUser(token: string): void {
+  sessionUserCache.delete(cacheKey(token));
+}
+
 export async function resolveSessionUser(token: string | null): Promise<UserOut | null> {
   if (!token) {
     return null;
+  }
+  const cached = readCachedUser(token);
+  if (cached) {
+    return cached;
   }
   const digest = hashSessionToken(token);
   return withTransaction(async (tx) => {
     await setTransactionGuc(tx, "app.session_token_hash", digest.toString("hex"));
     const sessions = await tx<SessionRow[]>`
-      select id, user_id, expires_at, revoked_at
+      select id, user_id, expires_at, revoked_at, last_seen_at
       from sessions
       where token_hash = ${digest}
       limit 1
@@ -149,7 +200,8 @@ export async function resolveSessionUser(token: string | null): Promise<UserOut 
     if (!session || session.revoked_at !== null) {
       return null;
     }
-    if (new Date(session.expires_at).getTime() <= Date.now()) {
+    const sessionExpiresAt = new Date(session.expires_at).getTime();
+    if (sessionExpiresAt <= Date.now()) {
       return null;
     }
 
@@ -165,8 +217,15 @@ export async function resolveSessionUser(token: string | null): Promise<UserOut 
       return null;
     }
 
-    await tx`update sessions set last_seen_at = now() where id = ${session.id}`;
-    return toUserOut(user);
+    // last_seen_at only needs minute-level accuracy; skipping the write on
+    // most requests saves a round trip and a row version per API call.
+    const lastSeen = session.last_seen_at ? new Date(session.last_seen_at).getTime() : 0;
+    if (Date.now() - lastSeen > SESSION_TOUCH_MS) {
+      await tx`update sessions set last_seen_at = now() where id = ${session.id}`;
+    }
+    const out = toUserOut(user);
+    writeCachedUser(token, out, sessionExpiresAt);
+    return out;
   });
 }
 
@@ -180,6 +239,7 @@ export async function requireUser(request: Request): Promise<UserOut> {
 }
 
 export async function deleteSessionByToken(tx: TxSql, token: string): Promise<void> {
+  forgetCachedUser(token);
   const digest = hashSessionToken(token);
   await setTransactionGuc(tx, "app.session_token_hash", digest.toString("hex"));
   await tx`delete from sessions where token_hash = ${digest}`;

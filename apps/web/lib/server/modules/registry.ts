@@ -4,6 +4,7 @@ import {
   resolveRequestId,
 } from "@/lib/server/errors";
 import { baseRoutes } from "@/lib/server/handlers";
+import { diagRoutes } from "@/lib/server/modules/diag";
 import { knowledgeRoutes } from "@/lib/server/modules/knowledge";
 import { mindmapModuleRoutes } from "@/lib/server/modules/mindmap";
 import { notesModuleRoutes } from "@/lib/server/modules/notes";
@@ -27,6 +28,7 @@ export const moduleRoutes: ModuleRoute[] = [
   ...notesModuleRoutes,
   ...readerRoutes,
   ...qaRoutes,
+  ...(process.env.APP_DB_DIAG === "1" ? diagRoutes : []),
 ];
 
 const registered = new Set<string>();

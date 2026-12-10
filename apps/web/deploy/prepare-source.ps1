@@ -21,6 +21,12 @@ $ErrorActionPreference = 'Stop'
 $RuntimeEnvNames = @(
     'APP_DATABASE_URL',
     'APP_DB_SSL',
+    'APP_DB_POOL_MAX',
+    'APP_DB_QUERY_TIMEOUT_MS',
+    'APP_DB_STATEMENT_TIMEOUT_MS',
+    'APP_DB_HEALTH_TIMEOUT_MS',
+    'APP_DB_DIAG',
+    'APP_DB_DIAG_TOKEN',
     'SESSION_COOKIE_NAME',
     'SESSION_COOKIE_SECURE',
     'SESSION_TTL_DAYS',

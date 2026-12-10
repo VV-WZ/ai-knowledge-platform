@@ -829,17 +829,26 @@ async function submitExtractedText(
       where source_id = ${source.id}
         and kind in ('page', 'text')
     `;
-    for (const page of pages) {
-      const digest = createHash("sha256").update(page.text, "utf8").digest("hex");
+    // One set-based insert instead of a round trip per page. A 4-page PDF
+    // previously cost four extra cross-region round trips inside this
+    // transaction, pushing a normal browser parse past the deadline.
+    if (pages.length > 0) {
       await tx`
         insert into source_spans (
           source_id, source_version_id, workspace_id, kind, locator, quote, hash
         )
-        values (
-          ${source.id}, ${version.id}, ${source.workspace_id}, 'page',
-          ${tx.json({ page: page.page, extractor: "browser_pdfjs" })},
-          ${page.text}, ${digest}
-        )
+        select
+          ${source.id}::uuid, ${version.id}::uuid, ${source.workspace_id}::uuid,
+          'page', v.locator::jsonb, v.quote, v.hash
+        from unnest(
+          ${tx.array(
+            pages.map((page) => JSON.stringify({ page: page.page, extractor: "browser_pdfjs" })),
+          )}::text[],
+          ${tx.array(pages.map((page) => page.text))}::text[],
+          ${tx.array(
+            pages.map((page) => createHash("sha256").update(page.text, "utf8").digest("hex")),
+          )}::text[]
+        ) as v(locator, quote, hash)
       `;
     }
 
@@ -876,7 +885,9 @@ async function submitExtractedText(
     `;
     const refreshed = await loadSource(tx, source.id);
     return sourceDetail(tx, refreshed);
-  });
+    },
+    { timeoutMs: 20_000 },
+  );
 
   return jsonResponse(detail, 200, context.requestId);
 }
