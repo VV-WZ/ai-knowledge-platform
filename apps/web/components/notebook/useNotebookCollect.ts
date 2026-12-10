@@ -21,26 +21,35 @@ export function useNotebookCollect(workspaceId: string, initialNotebooks: Notebo
     initialNotebooks[0]?.id ?? null,
   );
   const [busy, setBusy] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
   const createNotebook = useCallback(
     async (title = "快速收集笔记本") => {
-      const response = await clientApi<Notebook>(
-        `/api/v1/workspaces/${workspaceId}/notebooks`,
-        {
-          method: "POST",
-          body: JSON.stringify({ title, first_page_title: "收集" }),
-        },
-      );
-      if (!response.ok) {
-        setError(response.error);
-        return null;
+      // Creating a notebook crosses regions and can take seconds. Flip a
+      // pending flag before the request so the dock stops claiming "尚未创建"
+      // while the row is being written.
+      setCreating(true);
+      try {
+        const response = await clientApi<Notebook>(
+          `/api/v1/workspaces/${workspaceId}/notebooks`,
+          {
+            method: "POST",
+            body: JSON.stringify({ title, first_page_title: "收集" }),
+          },
+        );
+        if (!response.ok) {
+          setError(response.error);
+          return null;
+        }
+        setNotebooks((items) => [response.data, ...items]);
+        setNotebookId(response.data.id);
+        return response.data;
+      } finally {
+        setCreating(false);
       }
-      setNotebooks((items) => [response.data, ...items]);
-      setNotebookId(response.data.id);
-      return response.data;
     },
     [workspaceId],
   );
@@ -144,6 +153,7 @@ export function useNotebookCollect(workspaceId: string, initialNotebooks: Notebo
     notebookId,
     setNotebookId,
     busy,
+    creating,
     dragActive,
     notice,
     error,

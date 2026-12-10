@@ -15,6 +15,7 @@ import { ApiError } from "@/lib/server/errors";
 
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 export const UPLOAD_URL_TTL_SECONDS = 900;
+export const DOWNLOAD_URL_TTL_SECONDS = 300;
 
 const MIME_OVERRIDES: Record<string, string> = {
   ".pdf": "application/pdf",
@@ -187,6 +188,20 @@ export function presignPutUrl(
 ): string {
   const config = storageReady();
   return signRequest(config, { method: "PUT", key, expiresSeconds });
+}
+
+/**
+ * Short-lived GET URL the browser follows directly. Redirecting instead of
+ * streaming through Next keeps the gateway's 30s first-byte budget out of the
+ * transfer path; the object's own content-type is preserved so a PDF still
+ * renders inline in the browser's viewer.
+ */
+export function presignGetUrl(
+  key: string,
+  expiresSeconds = DOWNLOAD_URL_TTL_SECONDS,
+): string {
+  const config = storageReady();
+  return signRequest(config, { method: "GET", key, expiresSeconds });
 }
 
 export async function headObject(key: string): Promise<{ size: number; contentType: string | null }> {

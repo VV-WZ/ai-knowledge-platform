@@ -10,12 +10,14 @@ import {
 } from "@/lib/server/errors";
 import { toIso } from "@/lib/server/serialize";
 import {
+  DOWNLOAD_URL_TTL_SECONDS,
   MAX_UPLOAD_BYTES,
   SUPPORTED_SOURCE_EXTENSIONS,
   UPLOAD_URL_TTL_SECONDS,
   guessMime,
   headObject,
   objectKey,
+  presignGetUrl,
   presignPutUrl,
   sanitizeFilename,
 } from "@/lib/server/modules/storage";
@@ -659,6 +661,57 @@ async function getSource(request: Request, context: { requestId: string; params:
   return jsonResponse(detail, 200, context.requestId);
 }
 
+/**
+ * Hands the browser a short-lived object-storage URL instead of proxying the
+ * bytes: the gateway cuts the connection at 30s to first byte, and a
+ * multi-megabyte PDF streamed through Next would trip it.
+ */
+async function downloadSource(
+  request: Request,
+  context: { requestId: string; params: Record<string, string> },
+) {
+  const user = await requireUser(request);
+  const sourceId = requireId(context.params.sourceId, "source_not_found", "资料不存在或无权访问");
+
+  const file = await withTransaction(async (tx) => {
+    await setCurrentUser(tx, user.id);
+    const source = await loadSource(tx, sourceId);
+    await requireWorkspace(tx, user.id, source.workspace_id);
+    const version = await latestVersion(tx, source);
+    const fileId = version?.file_id ?? source.file_id;
+    if (!fileId) {
+      throw new ApiError(404, "source_has_no_file", "该资料没有可下载的原始文件", {
+        origin_url: source.origin_url,
+      });
+    }
+    const rows = await tx<Pick<FileRow, "id" | "bucket" | "storage_key" | "original_name">[]>`
+      select id, bucket, storage_key, original_name
+      from files
+      where id = ${fileId}
+        and deleted_at is null
+      limit 1
+    `;
+    const row = rows[0];
+    if (!row) {
+      throw new ApiError(404, "file_not_found", "原始文件不存在或无权访问");
+    }
+    return row;
+  });
+
+  // No response-content-disposition override: keeping the stored
+  // `application/pdf` type lets Chromium/Firefox render the file inline, and
+  // the `#page=N` fragment the caller appended survives the 302.
+  const location = presignGetUrl(file.storage_key, DOWNLOAD_URL_TTL_SECONDS);
+  return new Response(null, {
+    status: 302,
+    headers: {
+      location,
+      "cache-control": "no-store",
+      "x-request-id": context.requestId,
+    },
+  });
+}
+
 async function deleteSource(request: Request, context: { requestId: string; params: Record<string, string> }) {
   const user = await requireUser(request);
   const sourceId = requireId(context.params.sourceId, "source_not_found", "资料不存在或无权访问");
@@ -922,6 +975,11 @@ export const sourceRoutes: ModuleRoute[] = [
     method: "DELETE",
     pattern: "/api/v1/sources/:sourceId",
     handler: deleteSource,
+  },
+  {
+    method: "GET",
+    pattern: "/api/v1/sources/:sourceId/download",
+    handler: downloadSource,
   },
   {
     method: "POST",

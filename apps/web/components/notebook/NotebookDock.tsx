@@ -24,6 +24,7 @@ export function NotebookDock({
     notebookId,
     setNotebookId,
     busy,
+    creating,
     dragActive,
     notice,
     error,
@@ -81,11 +82,13 @@ export function NotebookDock({
             ))}
           </select>
         ) : (
-          <span className="flex-1 text-[10px] text-faint">尚未创建笔记本</span>
+          <span className="flex-1 text-[10px] text-faint">
+            {creating ? "正在创建笔记本…" : "尚未创建笔记本"}
+          </span>
         )}
         <button
           type="button"
-          disabled={busy}
+          disabled={busy || creating}
           onClick={() => void createNotebook()}
           className="focus-ring inline-flex h-7 items-center gap-1 rounded-sm border border-dashed border-line px-2 text-[10px] text-muted hover:border-signal/40 hover:text-signal disabled:opacity-50"
         >
