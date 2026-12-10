@@ -313,6 +313,98 @@ async function getWorkspace(request: Request, context: RouteContext): Promise<Re
   return jsonResponse(toWorkspaceOut(workspace), 200, context.requestId);
 }
 
+async function getWorkspaceStats(request: Request, context: RouteContext): Promise<Response> {
+  const user = await requireUser(request);
+  const workspaceId = requireUuidParam(context.params, "workspaceId");
+  const stats = await withTransaction(async (tx) => {
+    await setCurrentUser(tx, user.id);
+    const members = await tx<{ workspace_id: string }[]>`
+      select workspace_id
+      from workspace_members
+      where workspace_id = ${workspaceId} and user_id = ${user.id}
+      limit 1
+    `;
+    if (members.length === 0) {
+      throw new ApiError(404, "workspace_not_found", "工作区不存在或无权访问");
+    }
+    const workspaces = await tx<{ last_activity_at: Date }[]>`
+      select last_activity_at
+      from workspaces
+      where id = ${workspaceId} and deleted_at is null
+      limit 1
+    `;
+    const workspace = workspaces[0];
+    if (!workspace) {
+      throw new ApiError(404, "workspace_not_found", "工作区不存在或无权访问");
+    }
+
+    const counts = await tx<Record<string, number>[]>`
+      select
+        (select count(*)::int from sources
+          where workspace_id = ${workspaceId} and deleted_at is null) as sources,
+        (select count(*)::int from decks
+          where workspace_id = ${workspaceId} and deleted_at is null) as decks,
+        (select count(*)::int
+          from pages p
+          join decks d on d.id = p.deck_id
+          where p.workspace_id = ${workspaceId} and d.deleted_at is null) as pages,
+        (select count(*)::int
+          from mindmap_nodes n
+          join mindmaps m on m.id = n.map_id
+          where n.workspace_id = ${workspaceId} and m.deleted_at is null) as mindmap_nodes,
+        (select count(*)::int from qa_threads
+          where workspace_id = ${workspaceId} and deleted_at is null) as qa_threads,
+        (select count(*)::int from research_issues
+          where workspace_id = ${workspaceId} and deleted_at is null) as research_issues,
+        (select count(*)::int from notebooks
+          where workspace_id = ${workspaceId} and deleted_at is null) as notebooks
+    `;
+    const pipeline = await tx<Record<string, string>[]>`
+      select
+        coalesce((
+          select case
+            when bool_or(status = 'failed') then 'failed'
+            when bool_or(status in ('draft', 'uploading', 'parsing')) then 'parsing'
+            when bool_or(status = 'pending_manual') then 'pending'
+            when bool_or(status = 'partial') then 'partial'
+            when count(*) > 0 then 'ready'
+            else 'none'
+          end
+          from sources
+          where workspace_id = ${workspaceId} and deleted_at is null
+        ), 'none') as parse,
+        coalesce((
+          select case
+            when bool_or(index_status = 'failed') then 'failed'
+            when bool_or(index_status in ('pending', 'indexing')) then 'indexing'
+            when count(*) > 0 then 'ready'
+            else 'none'
+          end
+          from sources
+          where workspace_id = ${workspaceId} and deleted_at is null
+        ), 'none') as index,
+        coalesce((
+          select case
+            when bool_or(status = 'failed') then 'failed'
+            when bool_or(status = 'generating') then 'generating'
+            when count(*) > 0 then 'ready'
+            else 'none'
+          end
+          from decks
+          where workspace_id = ${workspaceId} and deleted_at is null
+        ), 'none') as deck
+    `;
+
+    return {
+      workspace_id: workspaceId,
+      counts: counts[0] ?? {},
+      pipeline: pipeline[0] ?? { parse: "none", index: "none", deck: "none" },
+      last_activity_at: toIso(workspace.last_activity_at),
+    };
+  });
+  return jsonResponse(stats, 200, context.requestId);
+}
+
 async function createWorkspace(request: Request, context: RouteContext): Promise<Response> {
   const user = await requireUser(request);
   const body = await readJsonObject(request);
@@ -409,6 +501,7 @@ export const baseRoutes: ModuleRoute[] = [
   { method: "GET", pattern: "/api/v1/users/me", handler: me },
   { method: "GET", pattern: "/api/v1/workspaces", handler: listWorkspaces },
   { method: "GET", pattern: "/api/v1/workspaces/:workspaceId", handler: getWorkspace },
+  { method: "GET", pattern: "/api/v1/workspaces/:workspaceId/stats", handler: getWorkspaceStats },
   { method: "POST", pattern: "/api/v1/workspaces", handler: createWorkspace },
   { method: "GET", pattern: "/healthz", handler: healthz },
   { method: "GET", pattern: "/readyz", handler: readyz },

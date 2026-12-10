@@ -88,6 +88,8 @@ export function pipelineLabel(value: string): string {
       return "已完成";
     case "parsing":
       return "解析中";
+    case "pending":
+      return "待处理";
     case "indexing":
       return "索引中";
     case "generating":

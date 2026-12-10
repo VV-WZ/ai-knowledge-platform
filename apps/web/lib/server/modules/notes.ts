@@ -265,6 +265,32 @@ async function sourceForBlock(
   notebook: NotebookRow,
 ): Promise<JsonObject | null> {
   const workspaceId = notebook.workspace_id;
+  const deletedSource = (): JsonObject => ({
+    kind: "来源已删除",
+    label: "原资料已删除",
+    ref_type: block.ref_type,
+    ref_id: block.ref_id,
+    source_span_id: block.source_span_id,
+    href: null,
+    workspace_href: null,
+  });
+  const sourceGone = async (sourceId: string): Promise<boolean> => {
+    const rows = await tx<{ deleted_at: Date | null }[]>`
+      select deleted_at from sources where id = ${sourceId} limit 1
+    `;
+    return rows.length === 0 || rows[0]?.deleted_at !== null;
+  };
+  const pageSourceGone = async (deckId: string): Promise<boolean> => {
+    const rows = await tx<{ source_id: string | null; deleted_at: Date | null }[]>`
+      select source_id, deleted_at from decks where id = ${deckId} limit 1
+    `;
+    const deck = rows[0];
+    if (!deck || deck.deleted_at !== null) {
+      return true;
+    }
+    return deck.source_id ? sourceGone(deck.source_id) : false;
+  };
+
   if (block.ref_type === "page_block" && block.ref_id) {
     const rows = await tx<{ page_id: string; workspace_id: string }[]>`
       select page_id, workspace_id from page_blocks where id = ${block.ref_id} limit 1
@@ -276,6 +302,9 @@ async function sourceForBlock(
       `;
       const page = pages[0];
       if (page) {
+        if (await pageSourceGone(page.deck_id)) {
+          return deletedSource();
+        }
         const href = workspaceHref(workspaceId, `explain?deck=${page.deck_id}&page=${page.id}`);
         return {
           kind: "解读页",
@@ -295,6 +324,9 @@ async function sourceForBlock(
     `;
     const page = rows[0];
     if (page) {
+      if (await pageSourceGone(page.deck_id)) {
+        return deletedSource();
+      }
       const href = workspaceHref(workspaceId, `explain?deck=${page.deck_id}&page=${page.id}`);
       return {
         kind: "解读页",
@@ -308,24 +340,44 @@ async function sourceForBlock(
     }
   }
   if (block.ref_type === "mindmap_node" && block.ref_id) {
-    const rows = await tx<{ id: string; map_id: string; title: string; source_span_id: string | null }[]>`
+    const rows = await tx<{
+      id: string;
+      map_id: string;
+      title: string;
+      source_span_id: string | null;
+    }[]>`
       select id, map_id, title, source_span_id from mindmap_nodes where id = ${block.ref_id} limit 1
     `;
     const node = rows[0];
     if (node) {
-      const maps = await tx<{ title: string }[]>`
-        select title from mindmaps where id = ${node.map_id} limit 1
+      const maps = await tx<{
+        title: string;
+        source_id: string | null;
+        deck_id: string | null;
+        deleted_at: Date | null;
+      }[]>`
+        select title, source_id, deck_id, deleted_at from mindmaps where id = ${node.map_id} limit 1
       `;
-      const href = workspaceHref(workspaceId, `map?map=${node.map_id}&node=${node.id}`);
-      return {
-        kind: "导图节点",
-        label: `导图「${maps[0]?.title ?? "导图"}」节点「${node.title}」`,
-        ref_type: block.ref_type,
-        ref_id: block.ref_id,
-        source_span_id: node.source_span_id ?? block.source_span_id,
-        href,
-        workspace_href: href,
-      };
+      const map = maps[0];
+      if (map && map.deleted_at === null) {
+        const sourceId = map.source_id;
+        const gone =
+          (sourceId ? await sourceGone(sourceId) : false) ||
+          (map.deck_id ? await pageSourceGone(map.deck_id) : false);
+        if (gone) {
+          return deletedSource();
+        }
+        const href = workspaceHref(workspaceId, `map?map=${node.map_id}&node=${node.id}`);
+        return {
+          kind: "导图节点",
+          label: `导图「${map.title ?? "导图"}」节点「${node.title}」`,
+          ref_type: block.ref_type,
+          ref_id: block.ref_id,
+          source_span_id: node.source_span_id ?? block.source_span_id,
+          href,
+          workspace_href: href,
+        };
+      }
     }
   }
   if (block.source_span_id) {
@@ -338,6 +390,9 @@ async function sourceForBlock(
     `;
     const span = rows[0];
     if (span) {
+      if (await sourceGone(span.source_id)) {
+        return deletedSource();
+      }
       const sources = await tx<{ title: string }[]>`
         select title from sources where id = ${span.source_id} limit 1
       `;
@@ -402,7 +457,7 @@ async function sourceForBlock(
 
 async function blockOut(tx: TxSql, block: BlockRow, notebook: NotebookRow): Promise<JsonObject> {
   const content = asJsonObject(block.content);
-  const title = String(content.title ?? firstLine(String(content.markdown ?? "")));
+  const title = String(content.title || firstLine(String(content.markdown || "")));
   const source = await sourceForBlock(tx, block, notebook);
   return {
     id: block.id,
@@ -766,8 +821,8 @@ async function handleDeletePage(
 
 function buildNoteItem(item: CollectItem): BlockBuild {
   const content = { ...item.content };
-  const text = String(content.markdown ?? content.text ?? "");
-  const title = String(content.title ?? firstLine(text));
+  const text = String(content.markdown || content.text || "");
+  const title = String(content.title || firstLine(text));
   content.title = title;
   content.markdown = text;
   content.text = text;
@@ -836,7 +891,7 @@ async function buildItem(
       : [];
     const titleById = new Map(related.map((row) => [row.id, row.title]));
     content.title = node.title;
-    content.markdown = node.content ?? node.title;
+    content.markdown = node.content || node.title;
     content.node_type = node.node_type;
     content.node_type_label = node.node_type;
     content.mastery = node.mastery;
@@ -887,7 +942,7 @@ async function buildItem(
       select title from decks where id = ${page.deck_id} limit 1
     `;
     content.title = page.title;
-    content.markdown = page.summary ?? page.title;
+    content.markdown = page.summary || page.title;
     content.page_id = page.id;
     content.page_title = page.title;
     content.deck_id = page.deck_id;
@@ -924,8 +979,8 @@ async function buildItem(
     if (!pageBlock || pageBlock.workspace_id !== workspaceId) {
       return { blockType: "", recipe: "", title: "", content: {}, refType: null, refId: null, spanId: null, warning: "解读页内容块不存在或不属于当前工作区" };
     }
-    const pages = await tx<{ id: string; title: string; deck_id: string }[]>`
-      select id, title, deck_id from pages where id = ${pageBlock.page_id} limit 1
+    const pages = await tx<{ id: string; title: string; summary: string | null; deck_id: string }[]>`
+      select id, title, summary, deck_id from pages where id = ${pageBlock.page_id} limit 1
     `;
     const page = pages[0];
     const decks = page
@@ -933,13 +988,14 @@ async function buildItem(
       : [];
     const raw = asJsonObject(pageBlock.content);
     const blockType = TYPE_TO_BLOCK[pageBlock.type] ?? "note";
-    const text = String(raw.markdown ?? raw.text ?? raw.caption ?? raw.label ?? "");
+    const text = String(raw.markdown || raw.text || raw.caption || raw.label || "");
+    const body = text || page?.summary || page?.title || "";
     const title =
-      String(raw.label ?? raw.caption ?? "") ||
+      String(raw.label || raw.caption || "") ||
       `${page?.title ?? "解读页"} · ${BLOCK_LABELS[blockType] ?? blockType}`;
-    content.title = title || firstLine(text);
-    content.markdown = text;
-    content.text = text;
+    content.title = title || firstLine(body);
+    content.markdown = body;
+    content.text = body;
     content.latex = raw.latex ?? (pageBlock.type === "equation" ? raw.text : null);
     content.caption = raw.caption ?? null;
     content.label = raw.label ?? null;
@@ -992,9 +1048,10 @@ async function buildItem(
     const blockType =
       span.kind === "equation" ? "equation" : ["figure", "table"].includes(span.kind) ? "chart" : "note";
     const title = `${sources[0]?.title ?? "原文"} · ${span.kind}`;
+    const quote = span.quote || title;
     content.title = title;
-    content.markdown = span.quote ?? "";
-    content.text = span.quote ?? "";
+    content.markdown = quote;
+    content.text = quote;
     content.source_title = sources[0]?.title ?? null;
     content.source_id = span.source_id;
     content.page_number = asJsonObject(span.locator).page ?? null;
@@ -1011,9 +1068,9 @@ async function buildItem(
   }
 
   if (item.type === "qa_message") {
-    const question = String(content.question ?? content.q ?? "");
-    const answer = String(content.answer ?? content.a ?? "");
-    const title = String(content.title ?? firstLine(question, 70));
+    const question = String(content.question || content.q || "");
+    const answer = String(content.answer || content.a || "");
+    const title = String(content.title || firstLine(question, 70));
     content.title = title;
     content.question = question;
     content.answer = answer;

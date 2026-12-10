@@ -209,6 +209,13 @@ async function collectItems(
     join decks d on d.id = p.deck_id
     where p.workspace_id in ${tx(workspaceIds)}
       and d.deleted_at is null
+      and (
+        d.source_id is null
+        or exists (
+          select 1 from sources s
+          where s.id = d.source_id and s.deleted_at is null
+        )
+      )
     order by p.updated_at desc
   `;
   for (const page of pages) {

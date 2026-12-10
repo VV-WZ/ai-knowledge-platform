@@ -220,7 +220,7 @@ export default function ImportPage() {
       />
 
       <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(300px,1fr)]">
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Card>
             <CardHeader>
               <div>
@@ -300,8 +300,8 @@ export default function ImportPage() {
           </Card>
         </div>
 
-        <div className="space-y-4">
-          <Card>
+        <div className="min-w-0 space-y-4">
+          <Card className="min-w-0">
             <CardHeader>
               <CardTitle>任务状态</CardTitle>
               <Badge tone={error ? "cinnabar" : "muted"}>{message}</Badge>
@@ -338,26 +338,30 @@ export default function ImportPage() {
                     </div>
                   ) : null}
                   <dl className="grid grid-cols-2 gap-2 text-small">
-                    <div className="rounded-sm border border-line bg-paper px-3 py-2">
+                    <div className="min-w-0 rounded-sm border border-line bg-paper px-3 py-2">
                       <dt className="text-caption text-faint">解析器</dt>
-                      <dd className="mono text-ink">{result.artifact?.parser ?? "—"}</dd>
+                      <dd className="mono break-words text-ink">{result.artifact?.parser ?? "—"}</dd>
                     </div>
-                    <div className="rounded-sm border border-line bg-paper px-3 py-2">
+                    <div className="min-w-0 rounded-sm border border-line bg-paper px-3 py-2">
                       <dt className="text-caption text-faint">页数</dt>
-                      <dd className="mono text-ink">{result.artifact?.page_count ?? "—"}</dd>
+                      <dd className="mono break-words text-ink">{result.artifact?.page_count ?? "—"}</dd>
                     </div>
-                    <div className="rounded-sm border border-line bg-paper px-3 py-2">
+                    <div className="min-w-0 rounded-sm border border-line bg-paper px-3 py-2">
                       <dt className="text-caption text-faint">证据锚点</dt>
-                      <dd className="mono text-ink">{result.span_count}</dd>
+                      <dd className="mono break-words text-ink">{result.span_count}</dd>
                     </div>
-                    <div className="rounded-sm border border-line bg-paper px-3 py-2">
+                    <div className="min-w-0 rounded-sm border border-line bg-paper px-3 py-2">
                       <dt className="text-caption text-faint">解析状态</dt>
-                      <dd className="mono text-ink">{result.artifact?.status ?? "—"}</dd>
+                      <dd className="mono break-words text-ink">{result.artifact?.status ?? "—"}</dd>
                     </div>
                   </dl>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex min-w-0 flex-wrap gap-1.5">
                     {Object.entries(result.artifact?.stats ?? {}).map(([key, value]) => (
-                      <Badge key={key} tone="muted">
+                      <Badge
+                        key={key}
+                        tone="muted"
+                        className="max-w-full whitespace-normal break-words"
+                      >
                         {key}: {value}
                       </Badge>
                     ))}

@@ -315,7 +315,7 @@ async function resolveScope(
   }
 
   if (ids.size === 0) {
-    return { sourceIds: null };
+    return { sourceIds: scope.deckId ? [] : null };
   }
 
   const wanted = [...ids];
@@ -326,10 +326,24 @@ async function resolveScope(
       and deleted_at is null
       and id in ${tx(wanted)}
   `;
-  if (existing.length !== wanted.length) {
-    throw new ApiError(404, "source_not_found", "资料不存在或无权访问");
+  const live = new Set(existing.map((row) => row.id));
+  // An explicit source in the request must exist and be live, but deck-derived
+  // links may point at a source that was deleted after the deck was created.
+  // Drop those links instead of failing the whole question.
+  const explicit = new Set<string>(scope.sourceIds);
+  if (scope.sourceId) {
+    explicit.add(scope.sourceId);
   }
-  return { sourceIds: wanted };
+  for (const id of explicit) {
+    if (!live.has(id)) {
+      throw new ApiError(404, "source_not_found", "资料不存在或无权访问");
+    }
+  }
+  const scoped = wanted.filter((id) => live.has(id));
+  if (scoped.length === 0) {
+    return { sourceIds: [] };
+  }
+  return { sourceIds: scoped };
 }
 
 async function retrieveCitations(
@@ -340,6 +354,9 @@ async function retrieveCitations(
   limit: number,
 ): Promise<{ rows: RetrievedRow[]; citations: Citation[]; tokens: string[] }> {
   const tokens = tokenize(question);
+  if (sourceIds && sourceIds.length === 0) {
+    return { rows: [], citations: [], tokens };
+  }
   const patterns = tokens.map((token) => `%${token}%`);
   const hits = tokens.length
     ? tokens
@@ -361,6 +378,7 @@ async function retrieveCitations(
     from source_spans sp
     join sources s on s.id = sp.source_id
     where sp.workspace_id = ${workspaceId}
+      and s.deleted_at is null
       and sp.kind in ('text', 'page')
       and sp.quote is not null
       and btrim(sp.quote) <> ''

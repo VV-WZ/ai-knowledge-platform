@@ -51,6 +51,14 @@ function splitTags(value: string): string[] {
 
 function SourceChip({ block }: { block: NoteBlock }) {
   const source = block.source;
+  if (source?.kind === "来源已删除") {
+    return (
+      <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-cinnabar/30 bg-cinnabar/5 px-2 py-0.5 text-[10px] font-medium text-cinnabar">
+        <Icon name="shield" size={10} />
+        来源已删除：{source.label}
+      </span>
+    );
+  }
   const href = sourceHref(source);
   if (!source) {
     return (
@@ -342,7 +350,14 @@ function BlockCard({
     setAnnotation(asString(block.content?.annotation));
   }, [block.id, block.updated_at, block.tags, block.content?.annotation]);
 
-  const text = asString(block.content?.markdown) || asString(block.content?.text);
+  const body =
+    asString(block.content?.markdown) ||
+    asString(block.content?.text) ||
+    asString(block.content?.answer) ||
+    asString(block.content?.excerpt) ||
+    asString(block.content?.caption);
+  const text = body;
+  const displayText = body || asString(block.content?.title) || block.title;
   const commitContent = (patch: Record<string, unknown>) =>
     onPatch({ content: { ...block.content, ...patch } });
 
@@ -516,7 +531,7 @@ function BlockCard({
         ) : (
           <>
             <p className="whitespace-pre-wrap text-[13px] leading-7 text-ink/90">
-              {text || "（暂无正文）"}
+              {displayText || "（暂无正文）"}
             </p>
             <InlineField
               label="正文（Markdown）"
