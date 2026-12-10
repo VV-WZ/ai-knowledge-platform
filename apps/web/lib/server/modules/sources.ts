@@ -837,7 +837,7 @@ async function submitExtractedText(
         )
         values (
           ${source.id}, ${version.id}, ${source.workspace_id}, 'page',
-          ${JSON.stringify({ page: page.page, extractor: "browser_pdfjs" })}::jsonb,
+          ${tx.json({ page: page.page, extractor: "browser_pdfjs" })},
           ${page.text}, ${digest}
         )
       `;

@@ -41,12 +41,20 @@ const PAGE_TYPE_LABELS: Record<string, string> = {
   custom: "自定义",
 };
 
+function sourcePagesOf(page: PageDetail | null): number[] {
+  const raw = page?.meta?.source_pages;
+  return Array.isArray(raw)
+    ? raw.filter((value): value is number => typeof value === "number" && value > 0)
+    : [];
+}
+
 type Props = {
   workspaceId: string;
   decks: Deck[];
   sources: SourceList["items"];
   initialDeckPages: DeckPages | null;
   initialPageId: string | null;
+  initialSourceId?: string | null;
   currentUserId: string | null;
   loadError: string | null;
   initialNotebooks: Notebook[];
@@ -58,6 +66,7 @@ export function DeckReader({
   sources,
   initialDeckPages,
   initialPageId,
+  initialSourceId = null,
   currentUserId,
   loadError,
   initialNotebooks,
@@ -90,6 +99,7 @@ export function DeckReader({
   const page = pages[index] ?? null;
   const total = pages.length;
   const percent = total > 0 ? Math.round(((index + 1) / total) * 100) : 0;
+  const sourcePages = sourcePagesOf(page);
 
   const goTo = useCallback(
     (next: number) => {
@@ -364,6 +374,7 @@ export function DeckReader({
           <DeckCreatePanel
             workspaceId={workspaceId}
             sources={sources}
+            initialSourceId={initialSourceId}
             onCreated={(created) => openWorkspaceUrl(created.id)}
           />
           {loadError ? <p className="mt-3 text-[12px] text-cinnabar">{loadError}</p> : null}
@@ -554,6 +565,11 @@ export function DeckReader({
                   <Icon name="shield" size={10} />
                   证据 {page.evidence_count}
                 </span>
+                {sourcePages.length > 0 ? (
+                  <span className="mono inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-[10px] text-muted">
+                    原文 p.{sourcePages.join(",")}
+                  </span>
+                ) : null}
                 <span className="mono ml-auto text-[10px] text-faint">
                   {index + 1} / {total}
                 </span>
@@ -633,10 +649,7 @@ export function DeckReader({
               <span className="truncate text-[10px] text-faint">{deck.title}</span>
               <span className="mono text-[10px] text-faint">
                 {index + 1} / {total}
-                {Array.isArray(page.meta?.source_pages) &&
-                page.meta.source_pages.length > 0
-                  ? ` · 源文 p.${(page.meta.source_pages as number[]).join(",")}`
-                  : ""}
+                {sourcePages.length > 0 ? ` · 源文 p.${sourcePages.join(",")}` : ""}
               </span>
             </footer>
           </article>
@@ -694,6 +707,7 @@ export function DeckReader({
             <DeckCreatePanel
               workspaceId={workspaceId}
               sources={sources}
+              initialSourceId={initialSourceId}
               compact
               onCreated={(created) => openWorkspaceUrl(created.id)}
             />

@@ -1,5 +1,6 @@
-export const API_BASE =
-  process.env.API_BASE_URL?.replace(/\/$/, "") ?? "http://localhost:8010";
+function apiBase(): string {
+  return process.env.API_BASE_URL?.replace(/\/$/, "") ?? "http://localhost:8010";
+}
 
 // Render cold starts routinely exceed the old 8s budget. Keep this
 // configurable per environment.
@@ -57,7 +58,7 @@ export async function apiFetch<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<ApiResult<T>> {
-  const url = path.startsWith("http") ? path : `${API_BASE}${path}`;
+  const url = path.startsWith("http") ? path : `${apiBase()}${path}`;
   const headers = new Headers(init.headers);
   if (!headers.has("accept")) {
     headers.set("accept", "application/json");

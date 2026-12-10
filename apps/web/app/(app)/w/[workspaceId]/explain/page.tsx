@@ -17,10 +17,14 @@ export default async function ExplainLensPage({
   searchParams,
 }: {
   params: Promise<{ workspaceId: string }>;
-  searchParams: Promise<{ deck?: string; page?: string }>;
+  searchParams: Promise<{ deck?: string; page?: string; source?: string }>;
 }) {
   const { workspaceId } = await params;
-  const { deck: deckIdParam, page: pageIdParam } = await searchParams;
+  const {
+    deck: deckIdParam,
+    page: pageIdParam,
+    source: sourceIdParam,
+  } = await searchParams;
 
   const [decksResult, sourcesResult, userResult, notebooksResult] = await Promise.all([
     serverApi<Deck[]>(`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/decks`),
@@ -40,6 +44,10 @@ export default async function ExplainLensPage({
   let selectedDeckId = deckIdParam && decks.some((deck) => deck.id === deckIdParam)
     ? deckIdParam
     : null;
+  if (!selectedDeckId && sourceIdParam) {
+    selectedDeckId =
+      decks.find((deck) => deck.source_id === sourceIdParam)?.id ?? null;
+  }
   let legacyPage: PageDetail | null = null;
   let pageError: string | null = null;
 
@@ -55,7 +63,9 @@ export default async function ExplainLensPage({
       pageError = pageResult.error;
     }
   }
-  if (!selectedDeckId && decks.length > 0) {
+  // A `?source=` link without an existing deck opens the create panel with
+  // that source preselected instead of silently showing another deck.
+  if (!selectedDeckId && !sourceIdParam && decks.length > 0) {
     selectedDeckId = decks[0].id;
   }
 
@@ -91,6 +101,7 @@ export default async function ExplainLensPage({
       sources={sources}
       initialDeckPages={deckPagesResult?.ok ? deckPagesResult.data : null}
       initialPageId={legacyPage?.id ?? pageIdParam ?? null}
+      initialSourceId={sourceIdParam ?? null}
       currentUserId={userResult.ok ? userResult.data.id : null}
       loadError={pageError}
       initialNotebooks={notebooks}

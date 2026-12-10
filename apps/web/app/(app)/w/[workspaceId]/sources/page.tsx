@@ -123,7 +123,7 @@ export default async function SourcesLensPage({
                     </div>
                   </div>
                   <Link
-                    href={`/w/${workspaceId}/explain`}
+                    href={`/w/${workspaceId}/explain?source=${encodeURIComponent(source.id)}`}
                     className={buttonClass("secondary", "sm")}
                   >
                     <Icon name="presentation" size={15} />

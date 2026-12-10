@@ -9,18 +9,26 @@ import type { Deck, SourceSummary } from "@/lib/contracts";
 export function DeckCreatePanel({
   workspaceId,
   sources,
+  initialSourceId = null,
   onCreated,
   compact = false,
 }: {
   workspaceId: string;
   sources: SourceSummary[];
+  initialSourceId?: string | null;
   onCreated: (deck: Deck) => void;
   compact?: boolean;
 }) {
   const readySources = sources.filter(
-    (source) => source.current_version_id && ["ready", "partial"].includes(source.status),
+    (source) =>
+      source.current_version_id &&
+      ["ready", "partial", "parsed_browser"].includes(source.status),
   );
-  const [sourceId, setSourceId] = useState(readySources[0]?.id ?? "");
+  const preselected =
+    initialSourceId && readySources.some((source) => source.id === initialSourceId)
+      ? initialSourceId
+      : readySources[0]?.id ?? "";
+  const [sourceId, setSourceId] = useState(preselected);
   const [title, setTitle] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

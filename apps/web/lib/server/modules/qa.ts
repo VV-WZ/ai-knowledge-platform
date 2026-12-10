@@ -216,12 +216,24 @@ function excerpt(text: string, limit = 360): string {
   return `${value.slice(0, limit - 1)}…`;
 }
 
-function locatorInfo(locator: Record<string, unknown> | null): {
+function locatorObject(value: unknown): Record<string, unknown> {
+  if (typeof value === "string") {
+    try {
+      const parsed = JSON.parse(value) as unknown;
+      return isPlainObject(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return isPlainObject(value) ? value : {};
+}
+
+function locatorInfo(locator: Record<string, unknown> | string | null): {
   page: number | null;
   section: string | null;
   location: string;
 } {
-  const value = locator ?? {};
+  const value = locatorObject(locator);
   const page = toInt(value.page);
   const section = typeof value.section === "string" ? value.section : null;
   if (page !== null && page > 0) {

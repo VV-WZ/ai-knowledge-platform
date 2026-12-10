@@ -4,11 +4,16 @@ import {
   withTransaction,
   type TxSql,
 } from "@/lib/server/db";
-import { ApiError, jsonResponse } from "@/lib/server/errors";
+import {
+  ApiError,
+  emptyResponse,
+  jsonResponse,
+  validationError,
+} from "@/lib/server/errors";
 import { requireUuidParam } from "@/lib/server/modules/common";
 import { toIso } from "@/lib/server/serialize";
 
-import { readJsonObject, requireUuid } from "./http";
+import { isPlainObject, readJsonObject, requireUuid } from "./http";
 import type { ModuleRoute, RouteContext } from "./types";
 
 /**
@@ -85,6 +90,40 @@ type ProgressRow = {
 
 type CountRow = { page_id: string; count: number };
 
+type SourceRow = {
+  id: string;
+  workspace_id: string;
+  title: string;
+  status: string;
+  current_version_id: string | null;
+};
+
+type SourceSpanRow = {
+  id: string;
+  source_id: string;
+  source_version_id: string;
+  workspace_id: string;
+  locator: Record<string, unknown> | string | null;
+  quote: string | null;
+  created_at: Date | string;
+};
+
+const DECK_TEMPLATES = new Set([
+  "paper",
+  "textbook",
+  "video",
+  "product",
+  "device",
+  "drawing",
+  "ai_task",
+  "custom",
+]);
+
+/** How much of an original page is copied into a reader block. */
+const MAX_BLOCK_CHARS = 6000;
+const MAX_SUMMARY_CHARS = 180;
+const MAX_TITLE_CHARS = 80;
+
 function pageOut(page: PageRow) {
   const meta = page.meta ?? {};
   return {
@@ -121,7 +160,7 @@ function blockOut(block: BlockRow, span: SpanRow | undefined) {
           source_version_id: span.source_version_id,
           workspace_id: span.workspace_id,
           kind: span.kind,
-          locator: span.locator ?? {},
+          locator: asObject(span.locator),
           quote: span.quote,
           hash: span.hash,
           confidence: span.confidence === null ? null : Number(span.confidence),
@@ -159,6 +198,219 @@ function deckOut(deck: DeckRow) {
     created_at: toIso(deck.created_at),
     updated_at: toIso(deck.updated_at),
   };
+}
+
+function asObject(value: unknown): Record<string, unknown> {
+  if (typeof value === "string") {
+    try {
+      const parsed = JSON.parse(value) as unknown;
+      return isPlainObject(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return isPlainObject(value) ? value : {};
+}
+
+function locatorPage(locator: unknown): number | null {
+  const raw = asObject(locator).page;
+  const page = typeof raw === "number" ? raw : Number(raw);
+  return Number.isInteger(page) && page > 0 ? page : null;
+}
+
+function compactText(value: string): string {
+  return value.replace(/\s+/g, " ").trim();
+}
+
+function pageTitleOf(text: string, pageNumber: number): string {
+  const first = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find((line) => line.length > 0);
+  const cleaned = compactText(first ?? "");
+  return (cleaned || `第 ${pageNumber} 页`).slice(0, MAX_TITLE_CHARS);
+}
+
+function pageSummaryOf(text: string): string | null {
+  const cleaned = compactText(text);
+  if (!cleaned) {
+    return null;
+  }
+  return cleaned.length <= MAX_SUMMARY_CHARS
+    ? cleaned
+    : `${cleaned.slice(0, MAX_SUMMARY_CHARS - 1)}…`;
+}
+
+function blockTextOf(text: string): string {
+  const trimmed = text.trim();
+  return trimmed.length <= MAX_BLOCK_CHARS
+    ? trimmed
+    : `${trimmed.slice(0, MAX_BLOCK_CHARS - 1)}…`;
+}
+
+function optionalDeckTitle(body: Record<string, unknown>): string | null {
+  if (body.title === undefined || body.title === null) {
+    return null;
+  }
+  if (typeof body.title !== "string") {
+    throw validationError("请求字段校验失败", [
+      { loc: ["body", "title"], msg: "title 必须是字符串", type: "value_error" },
+    ]);
+  }
+  const title = body.title.trim();
+  if (title.length < 1 || title.length > 300) {
+    throw validationError("请求字段校验失败", [
+      { loc: ["body", "title"], msg: "title 长度需在 1 到 300 之间", type: "value_error" },
+    ]);
+  }
+  return title;
+}
+
+function optionalDeckTemplate(body: Record<string, unknown>): string | null {
+  if (body.template === undefined || body.template === null) {
+    return null;
+  }
+  if (typeof body.template !== "string" || !DECK_TEMPLATES.has(body.template)) {
+    throw validationError("请求字段校验失败", [
+      { loc: ["body", "template"], msg: "template 不是受支持的解读模板", type: "value_error" },
+    ]);
+  }
+  return body.template;
+}
+
+async function loadSourceForDeck(
+  tx: TxSql,
+  workspaceId: string,
+  sourceId: string,
+): Promise<SourceRow> {
+  const rows = await tx<SourceRow[]>`
+    select id, workspace_id, title, status, current_version_id
+    from sources
+    where id = ${sourceId}
+      and workspace_id = ${workspaceId}
+      and deleted_at is null
+    limit 1
+  `;
+  const source = rows[0];
+  if (!source) {
+    throw new ApiError(404, "source_not_found", "资料不存在或无权访问");
+  }
+  return source;
+}
+
+type PopulateResult = { page_count: number; source_version_id: string | null };
+
+/**
+ * Rebuild every page of a deck from the parsed pages of one source. Each
+ * `source_spans` row with `kind='page'` becomes exactly one reader page, and
+ * the original excerpt is stored as a `page_blocks` text block that keeps the
+ * same `source_span_id`. Q&A citations point at that span, so jumping back
+ * lands on the same original page.
+ */
+async function populateDeckFromSource(
+  tx: TxSql,
+  workspaceId: string,
+  deckId: string,
+  source: SourceRow,
+): Promise<PopulateResult> {
+  const versionId = source.current_version_id;
+  const spans = await tx<SourceSpanRow[]>`
+    select id, source_id, source_version_id, workspace_id, locator, quote, created_at
+    from source_spans
+    where source_id = ${source.id}
+      and workspace_id = ${workspaceId}
+      and kind in ('page', 'text')
+      and quote is not null
+      and btrim(quote) <> ''
+      ${versionId ? tx`and source_version_id = ${versionId}` : tx``}
+  `;
+
+  if (spans.length === 0) {
+    throw new ApiError(
+      422,
+      "source_not_parsed",
+      "资料尚未提取可读文本，无法生成解读页",
+      { source_id: source.id },
+    );
+  }
+
+  // Page order comes from `locator.page`, not from insertion order: the
+  // browser may submit pages in any order, and old rows may hold the locator
+  // as a JSON string scalar. Sort in JS so both encodings behave the same.
+  spans.sort((left, right) => {
+    const leftPage = locatorPage(left.locator) ?? Number.MAX_SAFE_INTEGER;
+    const rightPage = locatorPage(right.locator) ?? Number.MAX_SAFE_INTEGER;
+    if (leftPage !== rightPage) {
+      return leftPage - rightPage;
+    }
+    const leftTime = new Date(left.created_at).getTime();
+    const rightTime = new Date(right.created_at).getTime();
+    if (leftTime !== rightTime) {
+      return leftTime - rightTime;
+    }
+    return left.id.localeCompare(right.id);
+  });
+
+  await tx`delete from pages where deck_id = ${deckId}`;
+  await tx`
+    insert into deck_sources (deck_id, source_id, workspace_id)
+    values (${deckId}, ${source.id}, ${workspaceId})
+    on conflict (deck_id, source_id) do nothing
+  `;
+
+  let firstPageId: string | null = null;
+  for (const [index, span] of spans.entries()) {
+    const pageNumber = locatorPage(span.locator) ?? index + 1;
+    const text = span.quote ?? "";
+    const meta = {
+      source_pages: [pageNumber],
+      source_span_ids: [span.id],
+      generator: "source_pages_v1",
+    };
+    const inserted = await tx<{ id: string }[]>`
+      insert into pages (
+        deck_id, workspace_id, order_index, page_type, title, summary,
+        status, evidence_count, version, meta
+      )
+      values (
+        ${deckId}, ${workspaceId}, ${index}, ${index === 0 ? "cover" : "concept"},
+        ${pageTitleOf(text, pageNumber)}, ${pageSummaryOf(text)},
+        'ready', ${text.trim() ? 1 : 0}, 1, ${tx.json(meta)}
+      )
+      returning id
+    `;
+    const page = inserted[0];
+    if (!page) {
+      throw new Error("created page row was not returned");
+    }
+    if (firstPageId === null) {
+      firstPageId = page.id;
+    }
+    if (text.trim()) {
+      await tx`
+        insert into page_blocks (
+          page_id, workspace_id, type, order_index, content, layout, source_span_id
+        )
+        values (
+          ${page.id}, ${workspaceId}, 'text', 0,
+          ${tx.json({ markdown: blockTextOf(text), source_page: pageNumber })},
+          ${tx.json({})}, ${span.id}
+        )
+      `;
+    }
+  }
+
+  await tx`
+    update decks
+    set source_id = ${source.id},
+        source_version_id = ${versionId},
+        cover_page_id = ${firstPageId},
+        status = 'ready',
+        updated_at = now()
+    where id = ${deckId}
+  `;
+
+  return { page_count: spans.length, source_version_id: versionId };
 }
 
 async function requireWorkspaceMember(
@@ -476,9 +728,188 @@ async function saveProgress(
   return jsonResponse(progressOut(progress), 200, context.requestId);
 }
 
+async function createDeck(
+  request: Request,
+  context: RouteContext,
+): Promise<Response> {
+  const params = context.params;
+  const user = await requireUser(request);
+  const workspaceId = requireUuidParam(params, "workspaceId");
+  const body = await readJsonObject(request);
+  if (typeof body.source_id !== "string" || !body.source_id) {
+    throw validationError("请求字段校验失败", [
+      { loc: ["body", "source_id"], msg: "source_id 不能为空", type: "value_error" },
+    ]);
+  }
+  const sourceId = requireUuid(body.source_id, "source_id");
+  const titleInput = optionalDeckTitle(body);
+  const template = optionalDeckTemplate(body) ?? "paper";
+
+  const deck = await withTransaction(async (tx) => {
+    await setCurrentUser(tx, user.id);
+    await requireWorkspaceMember(tx, user.id, workspaceId);
+    const source = await loadSourceForDeck(tx, workspaceId, sourceId);
+    const title = (titleInput ?? `${source.title} · 解读`).slice(0, 300) || "解读";
+    const created = await tx<{ id: string }[]>`
+      insert into decks (
+        workspace_id, source_id, source_version_id, title, template, status, version
+      )
+      values (
+        ${workspaceId}, ${source.id}, ${source.current_version_id},
+        ${title}, ${template}, 'generating', 1
+      )
+      returning id
+    `;
+    const deckId = created[0]?.id;
+    if (!deckId) {
+      throw new Error("created deck row was not returned");
+    }
+    await populateDeckFromSource(tx, workspaceId, deckId, source);
+    const row = await findDeck(tx, user.id, deckId);
+    if (!row) {
+      throw new Error("created deck could not be reloaded");
+    }
+    return row;
+  });
+
+  return jsonResponse(deckOut(deck), 201, context.requestId);
+}
+
+async function patchDeck(
+  request: Request,
+  context: RouteContext,
+): Promise<Response> {
+  const params = context.params;
+  const user = await requireUser(request);
+  const deckId = requireUuidParam(params, "deckId");
+  const body = await readJsonObject(request);
+  const title = optionalDeckTitle(body);
+  const template = optionalDeckTemplate(body);
+
+  const deck = await withTransaction(async (tx) => {
+    await setCurrentUser(tx, user.id);
+    const existing = await findDeck(tx, user.id, deckId);
+    if (!existing) {
+      throw new ApiError(404, "deck_not_found", "解读不存在或无权访问");
+    }
+    if (title !== null) {
+      await tx`
+        update decks
+        set title = ${title}, updated_at = now()
+        where id = ${existing.id}
+      `;
+    }
+    if (template !== null) {
+      await tx`
+        update decks
+        set template = ${template}, updated_at = now()
+        where id = ${existing.id}
+      `;
+    }
+    if (title === null && template === null) {
+      return existing;
+    }
+    const row = await findDeck(tx, user.id, existing.id);
+    return row ?? existing;
+  });
+
+  return jsonResponse(deckOut(deck), 200, context.requestId);
+}
+
+async function deleteDeck(
+  request: Request,
+  context: RouteContext,
+): Promise<Response> {
+  const params = context.params;
+  const user = await requireUser(request);
+  const deckId = requireUuidParam(params, "deckId");
+
+  await withTransaction(async (tx) => {
+    await setCurrentUser(tx, user.id);
+    const deck = await findDeck(tx, user.id, deckId);
+    if (!deck) {
+      throw new ApiError(404, "deck_not_found", "解读不存在或无权访问");
+    }
+    await tx`
+      update decks
+      set deleted_at = now(), updated_at = now()
+      where id = ${deck.id}
+    `;
+  });
+
+  return emptyResponse(204, context.requestId);
+}
+
+async function generateDeck(
+  request: Request,
+  context: RouteContext,
+): Promise<Response> {
+  const params = context.params;
+  const user = await requireUser(request);
+  const deckId = requireUuidParam(params, "deckId");
+  const body = await readJsonObject(request);
+  let sourceIdInput: string | null = null;
+  if (body.source_id !== undefined && body.source_id !== null && body.source_id !== "") {
+    sourceIdInput = requireUuid(body.source_id, "source_id");
+  }
+  const title = optionalDeckTitle(body);
+  const template = optionalDeckTemplate(body);
+
+  const result = await withTransaction(async (tx) => {
+    await setCurrentUser(tx, user.id);
+    const existing = await findDeck(tx, user.id, deckId);
+    if (!existing) {
+      throw new ApiError(404, "deck_not_found", "解读不存在或无权访问");
+    }
+    const sourceId = sourceIdInput ?? existing.source_id;
+    if (!sourceId) {
+      throw new ApiError(
+        422,
+        "source_required",
+        "解读没有来源资料，无法生成页面",
+      );
+    }
+    const source = await loadSourceForDeck(tx, existing.workspace_id, sourceId);
+    const summary = await populateDeckFromSource(
+      tx,
+      existing.workspace_id,
+      existing.id,
+      source,
+    );
+    if (title !== null || template !== null) {
+      await tx`
+        update decks
+        set title = ${title ?? existing.title},
+            template = ${template ?? existing.template},
+            updated_at = now()
+        where id = ${existing.id}
+      `;
+    }
+    const row = await findDeck(tx, user.id, existing.id);
+    if (!row) {
+      throw new Error("generated deck could not be reloaded");
+    }
+    return { deck: row, summary };
+  });
+
+  return jsonResponse(
+    {
+      deck: deckOut(result.deck),
+      page_count: result.summary.page_count,
+      source_version_id: result.summary.source_version_id,
+    },
+    200,
+    context.requestId,
+  );
+}
+
 export const readerRoutes: ModuleRoute[] = [
   { method: "GET", pattern: "/api/v1/workspaces/:workspaceId/decks", handler: listDecks },
+  { method: "POST", pattern: "/api/v1/workspaces/:workspaceId/decks", handler: createDeck },
   { method: "GET", pattern: "/api/v1/decks/:deckId", handler: getDeck },
+  { method: "PATCH", pattern: "/api/v1/decks/:deckId", handler: patchDeck },
+  { method: "DELETE", pattern: "/api/v1/decks/:deckId", handler: deleteDeck },
+  { method: "POST", pattern: "/api/v1/decks/:deckId/generate", handler: generateDeck },
   { method: "GET", pattern: "/api/v1/decks/:deckId/pages", handler: getDeckPages },
   { method: "GET", pattern: "/api/v1/decks/:deckId/progress", handler: getProgress },
   { method: "POST", pattern: "/api/v1/decks/:deckId/progress", handler: saveProgress },

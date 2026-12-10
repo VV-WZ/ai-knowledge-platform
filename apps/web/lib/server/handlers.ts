@@ -30,6 +30,7 @@ import {
   validationError,
 } from "@/lib/server/errors";
 import type { ModuleRoute } from "@/lib/server/modules/types";
+import { requireUuidParam } from "@/lib/server/modules/common";
 import { toIso, toUserOut, type UserRow } from "@/lib/server/serialize";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -39,7 +40,7 @@ type WorkspaceTemplate = (typeof WORKSPACE_TEMPLATES)[number];
 
 type FieldIssue = { loc: Array<string | number>; msg: string; type: string };
 
-type RouteContext = { requestId: string };
+type RouteContext = { requestId: string; params: Record<string, string> };
 
 type PasswordUserRow = UserRow & {
   password_hash: string | null;
@@ -288,6 +289,30 @@ async function listWorkspaces(request: Request, context: RouteContext): Promise<
   return jsonResponse(rows.map(toWorkspaceOut), 200, context.requestId);
 }
 
+async function getWorkspace(request: Request, context: RouteContext): Promise<Response> {
+  const user = await requireUser(request);
+  const workspaceId = requireUuidParam(context.params, "workspaceId");
+  const workspace = await withTransaction(async (tx) => {
+    await setCurrentUser(tx, user.id);
+    const rows = await tx<WorkspaceRow[]>`
+      select w.id, w.owner_id, w.name, w.template, w.status,
+             w.last_activity_at, w.version, w.created_at
+      from workspaces w
+      join workspace_members m on m.workspace_id = w.id
+      where w.id = ${workspaceId}
+        and m.user_id = ${user.id}
+        and w.deleted_at is null
+      limit 1
+    `;
+    const row = rows[0];
+    if (!row) {
+      throw new ApiError(404, "workspace_not_found", "工作区不存在或无权访问");
+    }
+    return row;
+  });
+  return jsonResponse(toWorkspaceOut(workspace), 200, context.requestId);
+}
+
 async function createWorkspace(request: Request, context: RouteContext): Promise<Response> {
   const user = await requireUser(request);
   const body = await readJsonObject(request);
@@ -376,6 +401,7 @@ export const baseRoutes: ModuleRoute[] = [
   { method: "GET", pattern: "/api/v1/auth/me", handler: me },
   { method: "GET", pattern: "/api/v1/users/me", handler: me },
   { method: "GET", pattern: "/api/v1/workspaces", handler: listWorkspaces },
+  { method: "GET", pattern: "/api/v1/workspaces/:workspaceId", handler: getWorkspace },
   { method: "POST", pattern: "/api/v1/workspaces", handler: createWorkspace },
   { method: "GET", pattern: "/healthz", handler: healthz },
   { method: "GET", pattern: "/readyz", handler: readyz },
