@@ -49,7 +49,7 @@
 
 **代码依据**：
 - `apps/web/components/deck/DeckBlock.tsx`：`SourceChip` 显示 `原文 p.{page}`，点击回调 `onSource(span)`。
-- `apps/web/components/deck/EvidencePanel.tsx`：证据面板展示 `span.quote`、`p.N`，底部链接为 `/api/backend/api/v1/sources/{source_id}/download#page={page}`，在新标签页打开原 PDF 对应页。
+- `apps/web/components/deck/EvidencePanel.tsx`：证据面板展示 `span.quote`、`p.N`、bbox，底部链接为 `/api/backend/api/v1/sources/{source_id}/download#page={page}`；该下载端点在 Next 版尚未实现，线上返回 501，不能真正打开 PDF（2026-12-11 线上实测）。
 - `apps/web/components/deck/DeckReader.tsx`：页头同时显示「原文 p.1,2」与「结构化解析 · 未调用模型」，让读者知道当前页来自哪几页、是否经过模型改写。
 
 **为什么有价值**：研读的核心动作是「怀疑—核对」。如果核对需要自己翻 PDF、搜索关键词，读者会放弃核对；一次点击就能看到原文页，核对才会真正发生。

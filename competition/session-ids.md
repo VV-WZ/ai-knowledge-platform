@@ -13,9 +13,9 @@
 | 5 | `6b19fa41c810e66bc49eb27f` | 资料导入与个人知识库 | `apps/web/app/(app)/import/page.tsx`、`lib/browser-extract.ts`（pdf.js 逐页提取）、`lib/server/modules/sources.ts`、`knowledge.ts` |
 | 6 | `6b1a0cdceec2fd89f7f88728` | 路由统一与全链路集成 | `apps/web/app/api/backend/[...path]/route.ts` 统一承接 `/api/backend/api/v1/*`；页面与服务端模块的调用链收敛到 Next |
 | 7 | `6b1a17e9dc72c1acac914220` | 解读页生成与阅读器闭环 | `lib/server/modules/reader.ts`（`populateDeckFromSource`、页级 `source_span`、阅读进度）；解读页 `?deck=&page=` 深链 |
-| 8 | `6b1a36b91d9239b0d114aa64` | Trae 站点部署与线上验收 | 公开站点 https://37oui8aeb5r2kwugzn9.traesite.cn，当前部署 `dep_6b1ac55d`；`competition/screenshots/` 的线上走查截图 |
+| 8 | `6b1a36b91d9239b0d114aa64` | Trae 站点部署与线上验收 | 公开站点 https://37oui8aeb5r2kwugzn9.traesite.cn；第一轮部署 `dep_6b1ac55d`，第二轮修复部署 `dep_6b1b078c911779b9bfe50ca1`；`competition/screenshots/` 与 `competition/screenshots/live-v2/` 的线上截图 |
 | 9 | `6b1a5ff826fb35ef8bb3d5e6` | 线上数据库假死定位与修复 | `apps/web/lib/server/db.ts` 的读 10s/写 20s 预算、6s 语句超时、空闲连接存活探测；`auth.ts` 的 10s 会话缓存；修复后连续 15 分钟零 504 |
-| 10 | `6b1a681de4b403f0c6d98fce` | 问答界面实装 | `apps/web/components/workspace/AskLens.tsx` 替换占位页：演示模式提示、真实引用列表、页码回跳与原始 PDF 链接 |
+| 10 | `6b1a681de4b403f0c6d98fce` | 问答界面实装 | `apps/web/components/workspace/AskLens.tsx` 替换占位页：演示模式提示、真实引用列表、页码回跳与原始 PDF 链接（下载端点当前 501） |
 
 ## 与截图的对应建议
 
