@@ -136,12 +136,12 @@
 | 证据面板页面图像端点 | **未接入** | `/api/v1/source-spans/:id/image` 未在 Next 版实现，面板显示兜底文案；仅影响导出 Markdown 的图表/图片链接与面板配图 |
 | 原始 PDF 下载 | **已实现** | 2026-12-11 第三轮线上验证：`GET /api/backend/api/v1/sources/{id}/download` 返回 302 至 300 秒预签名直链，两个入口均打开真实 PDF（200 / `application/pdf` / 4352 字节 / `#page=2` / 阅读器 2/4）；不再属于缺口 |
 | 预签名下载链接的有效期 | **设计限制** | 直链 300 秒过期，超时需重新点一次入口；属有意设计，避免长时有效直链外泄 |
-| `notes.ts` 原文 href 前缀 | **潜在隐患** | `notes.ts` 中原文回跳地址写作 `/api/v1/sources/{sourceId}/download#page=N`，缺 `/api/backend` 前缀；当前 UI 优先使用 `workspace_href`，线上未暴露，导出 Markdown 时需复验 |
+| `notes.ts` 原文 href 前缀 | **已实测，不修** | 2026-12-11 07:05–07:06 线上实测：该字段 `/api/v1/sources/{id}/download#page=1` 直接访问为 **404**（网关只分发、不兜底）；但 UI（`apps/web/lib/notebook.ts` 的 `sourceHref`）与导出 Markdown（`notes.ts` 的 `markdownSource`）都优先取 `workspace_href`，而原文分支的 `workspace_href` 恒非空，因此当前没有可达入口去触发这个坏地址。决定不改代码，理由与实测数据见 §九 |
+| 笔记 Markdown 导出 | **已实测（2026-12-11）** | `POST /api/backend/api/v1/notebooks/{id}/export` 线上返回 200；来源行输出的是 `workspace_href`（`/w/{ws}/sources?source={sid}`）。但图表配图行用的是 `/api/v1/source-spans/{id}/image?...`：线上 404，且该端点本身仍是 501，图片不会显示。见 §九 |
 | DOCX / PPTX / XLSX 文本解析 | **未覆盖** | 可上传登记，解析请求按设计返回 415，不假装成功 |
 | 超过 10 页的 PDF 截断提示 | **未覆盖** | 本轮演示 PDF 为 4 页，`truncated: false`，未触发截断分支 |
 | 扫描件 / 无文本层 PDF | **未覆盖** | 代码会报「未提取到文本」，本轮未造样本验证 |
 | 导图节点关联 `source_span`、版本回滚 | **未覆盖** | 本轮只创建了中心节点；检查器显示尚未关联 |
-| 笔记 Markdown 导出 | **未覆盖** | 本轮未点击导出；导出代码存在，需补一次实测 |
 | 后台 ARQ Worker 与定时任务 | **未部署** | 比赛版导入为同步前端流程 |
 | 知识库「模型总结」 | **503** | 项目主动拒绝用规则拼接冒充模型总结 |
 | 移动端 / Firefox / Safari | **未覆盖** | 本轮只测 Chromium 桌面视口 |
@@ -151,7 +151,7 @@
 
 1. 可对外宣称：页级提取、解读页与原文页一一对应、引用带真实页码、引用可回跳阅读器、证据摘录可核对、点击可打开原始 PDF 第 N 页（第三轮线上实测）、删除资料后不再引用、工作区真实计数、笔记可保存与搜索、跨账号 404 隔离。
 2. 不应宣称：证据面板有页面图像、真实模型问答、向量检索、DOCX 解析、原始 PDF 直链长期有效（预签名 300 秒）。
-3. 提交前建议补一次「笔记 Markdown 导出」和「导图节点关联原文」的实测；二者代码已存在，但本轮未覆盖。
+3. 提交前建议补「导图节点关联原文」的实测（代码已存在，本轮未覆盖）；「笔记 Markdown 导出」已于 2026-12-11 实测通过，见 §九。
 4. 本报告没有使用任何密钥；测试账号为一次性 `example.com` 邮箱，演示 PDF 为全合成文本，可随材料公开。
 
 ## 七、第二轮线上复验（live-v2，2026-12-11）
@@ -209,7 +209,39 @@
 
 ### 8.3 本轮之后仍未覆盖
 
-- `GET /api/v1/source-spans/:id/image` 仍无 Next 版实现（线上控制台仍有一条该请求的 501），仅影响证据面板页面图像与导出 Markdown 的图表配图链接。
-- `notes.ts` 生成的原文回跳地址缺 `/api/backend` 前缀，当前 UI 优先使用 `workspace_href` 未暴露；导出 Markdown 的原文链接需复验。
+- `GET /api/backend/api/v1/source-spans/:id/image` 仍无 Next 版实现（线上返回 501），仅影响证据面板页面图像与导出 Markdown 的图表配图。
+- `notes.ts` 生成的原文回跳字段缺 `/api/backend` 前缀：无前缀地址线上为 404，但该字段当前没有可达消费方（UI 与导出都走 `workspace_href`）。2026-12-11 已实测，结论与取舍见 §九。
 - 预签名直链 300 秒过期，超时需重新点击入口。
-- 本轮未覆盖：Firefox / Safari / 移动端、笔记 Markdown 导出实测、导图节点关联原文。
+- 本轮未覆盖：Firefox / Safari / 移动端、导图节点关联原文。
+
+## 九、原文回跳链接前缀实测（2026-12-11）
+
+- 站点：https://37oui8aeb5r2kwugzn9.traesite.cn；部署 `dep_6b1b1f55fcb2d78a8062979c`
+- 实测时间：2026-12-11 07:05–07:06（Asia/Shanghai），命令行 `curl`（Windows），带登录 Cookie 的同源真实请求
+- 账号：`hrefcheck-1796943920@example.com`（一次性 `example.com` 邮箱）；工作区 `e36fe2d6-b26b-4f0d-8c94-a45e7a82ac62`；资料 `47e39401-3b90-411f-9c91-1877c839b7af`；`source_span` `930e67a4-2a10-4f45-9650-3450438531d9`；笔记本 `3dfc8e42-143c-4530-b73d-0572a9896831`
+- 原始记录：`var/e2e/notes-href-2026-12-11.log`、`var/e2e/notes-href-2026-12-11.json`；导出样本 `var/e2e/notes-href-export-2026-12-11.md`（均在 `var/` 下，不进仓库）
+
+### 9.1 实测路径
+
+注册 → 建工作区 → 预签名直传 `demo-source.pdf` → 登记资料 → `POST /sources/{id}/text` 提交 4 页提取文本（写入 4 条 `source_span`）→ 生成解读 → 从解读页取 `source_span` → `POST /notebooks/{id}/collect`（`type=source_span`）→ `POST /notebooks/{id}/export` 取导出 Markdown。
+
+### 9.2 实测结果
+
+| 项 | 实测值 |
+| --- | --- |
+| 收藏响应里的 `block.source.href` | `/api/v1/sources/{sourceId}/download#page=1`（缺 `/api/backend` 前缀） |
+| 同一响应里的 `block.source.workspace_href` | `/w/{workspaceId}/sources?source={sourceId}` |
+| 导出 Markdown 里的来源行 | `> 来源：[demo-source-href · p.1](/w/{workspaceId}/sources?source={sourceId})` |
+| `GET /api/v1/sources/{id}/download`（无前缀，带 Cookie） | **404** `text/html`（Next 未匹配路由） |
+| `GET /api/backend/api/v1/sources/{id}/download`（带前缀，同 Cookie） | **302** `application/octet-stream` → 300 秒预签名直链 |
+| `GET /api/v1/source-spans/{id}/image`（导出 Markdown 图表配图用的就是这种无前缀地址） | **404** `text/html` |
+| `GET /api/backend/api/v1/source-spans/{id}/image`（补上前缀） | **501** `capability_unavailable` |
+
+### 9.3 结论
+
+1. 缺前缀的地址是**实打实的 404**，网关（响应头 `hecate-site`）只做站点分发，不会把 `/api/v1/**` 重写到 `/api/backend/**`；唯一后端入口是 `apps/web/app/api/backend/[...path]/route.ts`。
+2. 但这处 `href` 当前**不可达**：`notes.ts` 的 `markdownSource()` 与 `apps/web/lib/notebook.ts` 的 `sourceHref()` 都是 `workspace_href ?? href`，而原文分支的 `workspace_href` 恒非空，所以 UI 与导出 Markdown 都只输出 `/w/.../sources?source=...`。
+3. 因此原先「导出 Markdown 里生成的原文 href 缺前缀」的表述不成立：导出并没有生成该地址，它只是 API 响应里一个当前无人消费的字段。
+4. **未改代码**：补前缀只需改 `notes.ts` 两行字符串，但会改变 API 响应字段，需要重新构建并重新部署（新部署 ID 牵动全部材料中的部署记录），而修复收益为零（没有可达入口）。若以后有客户端直接消费 `href`，在这两行前补 `/api/backend` 即可。
+5. 导出真正受影响的是图表配图：`markdownBlock()` 里写的是 `/api/v1/source-spans/{id}/image?...`，线上 404；即使补上前缀，该端点本身仍是 501（未实现），所以导出的图表图片在任何情况下都不会显示——这一点已在 §五 与 §8.3 如实标注，材料中不宣称「导出包含图表配图」。
+6. 导出 Markdown 的来源链接是站点相对路径：贴回站内可用，脱离站点（例如本地预览下载的 .md）会失效；属设计取舍，材料中以「站内可回跳」表述，不写成「导出后离线可跳转」。

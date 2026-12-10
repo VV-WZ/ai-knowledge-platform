@@ -1,5 +1,7 @@
 # 第二轮线上复验截图索引（live-v2，2026-12-11）
 
+> **后续已修复：** 本文件记录的 `12-download-501.png`（「打开原始 PDF」返回 501）在第三轮部署 `dep_6b1b1f55fcb2d78a8062979c` 中已修复，2026-12-11 06:31–06:33 线上实测为真实 PDF；修复后证据见 `../live-v3/index.md`。本文件其余内容保持第二轮实测原样，作为历史证据。
+
 - 站点：https://37oui8aeb5r2kwugzn9.traesite.cn
 - 本轮部署：`dep_6b1b078c911779b9bfe50ca1`（上一轮为 `dep_6b1ac55d`）
 - 浏览器：Edge（Chromium）headless，Playwright 1.49，主视口 1440×950
