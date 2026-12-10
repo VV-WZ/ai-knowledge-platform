@@ -2,7 +2,7 @@ export const API_BASE =
   process.env.API_BASE_URL?.replace(/\/$/, "") ?? "http://localhost:8010";
 
 // Render cold starts routinely exceed the old 8s budget. Keep this
-// configurable per environment; the BFF uses BFF_TIMEOUT_MS separately.
+// configurable per environment.
 const DEFAULT_API_TIMEOUT_MS = 60000;
 
 function apiTimeoutMs(): number {
