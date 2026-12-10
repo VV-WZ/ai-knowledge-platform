@@ -32,10 +32,19 @@ export function getSql(): Sql {
   // Small pool: serverless/edge runtimes multiply instances, and Supavisor
   // already pools. prepare=false is required when the connection goes through
   // the Supabase transaction pooler on port 6543.
+  //
+  // The pool must not hold a half-open socket forever: on the contest runtime
+  // an egress hiccup between the function container and Supabase leaves
+  // postgres.js with a connection it still believes is alive, every later
+  // query (even `select 1`) then waits until the gateway's 30s first-byte
+  // timeout, and the process never recovers. Recycling idle connections
+  // quickly plus TCP keepalive turns that into a retry instead of a hang.
   const sql = postgres(normalizeDatabaseUrl(raw), {
     max: 3,
-    idle_timeout: 20,
-    connect_timeout: 10,
+    idle_timeout: 5,
+    max_lifetime: 60,
+    connect_timeout: 15,
+    keep_alive: 10_000,
     prepare: false,
     ssl: sslRequired() ? "require" : false,
     onnotice: () => undefined,

@@ -1,0 +1,5 @@
+### Line endings
+* text=auto
+
+# POSIX shell adapters must stay LF-only: they run on the Linux build/runtime.
+*.sh text eol=lf
