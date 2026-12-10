@@ -41,6 +41,8 @@ out/
 dist/
 .turbo/
 *.tsbuildinfo
+# generated from pdfjs-dist by apps/web/scripts/copy-pdf-worker.mjs
+apps/web/public/pdf.worker.min.mjs
 pnpm-debug.log*
 npm-debug.log*
 yarn-error.log*

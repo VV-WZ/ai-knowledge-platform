@@ -15,16 +15,9 @@ import {
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ErrorState } from "@/components/ui/States";
 import { clientApi } from "@/lib/client-api";
+import { MAX_PDF_PAGES, extractPdfText, sha256Hex } from "@/lib/browser-extract";
 
 type Workspace = { id: string; name: string };
-
-type Job = {
-  id: string;
-  status: string;
-  stage: string | null;
-  progress: number;
-  error: { code?: string; message?: string } | null;
-};
 
 type SourceDetail = {
   id: string;
@@ -44,13 +37,12 @@ type SourceDetail = {
   outline: { level: number; title: string; page?: number }[];
 };
 
-const TERMINAL = ["succeeded", "failed", "canceled"];
+function isPdfFile(file: File): boolean {
+  return file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+}
 
-async function uploadFile(
-  workspaceId: string,
-  file: File,
-  title: string,
-): Promise<{ jobId: string; sourceId: string }> {
+/** Browser computes SHA-256; the server records it as a client-reported value. */
+async function uploadFile(workspaceId: string, file: File, title: string): Promise<string> {
   const init = await clientApi<{
     file: { id: string };
     upload: { url: string; method: string; headers: Record<string, string> };
@@ -87,13 +79,14 @@ async function uploadFile(
     throw new Error(`文件写入失败：${detail}`);
   }
 
+  const sha256 = await sha256Hex(file);
   const complete = await clientApi(`/api/v1/uploads/${init.data.file.id}/complete`, {
     method: "POST",
-    body: JSON.stringify({ sha256: null }),
+    body: JSON.stringify({ sha256 }),
   });
   if (!complete.ok) throw new Error(complete.error);
 
-  const created = await clientApi<{ source: { id: string }; job: { id: string } }>(
+  const created = await clientApi<{ source: { id: string }; job: null }>(
     `/api/v1/workspaces/${workspaceId}/sources`,
     {
       method: "POST",
@@ -101,7 +94,7 @@ async function uploadFile(
     },
   );
   if (!created.ok) throw new Error(created.error);
-  return { jobId: created.data.job.id, sourceId: created.data.source.id };
+  return created.data.source.id;
 }
 
 export default function ImportPage() {
@@ -109,7 +102,6 @@ export default function ImportPage() {
   const [workspaceId, setWorkspaceId] = useState("");
   const [title, setTitle] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("尚未开始");
   const [error, setError] = useState("");
@@ -122,7 +114,10 @@ export default function ImportPage() {
   }, []);
 
   const fileHint = useMemo(
-    () => (file ? `${file.name} · ${(file.size / 1024).toFixed(1)} KB` : "支持 PDF / DOCX / PPTX / XLSX / TXT / MD"),
+    () =>
+      file
+        ? `${file.name} · ${(file.size / 1024).toFixed(1)} KB`
+        : "单文件上限 25 MB；支持 PDF / DOCX / PPTX / XLSX / TXT / MD",
     [file],
   );
 
@@ -136,27 +131,10 @@ export default function ImportPage() {
     return response.data.id;
   }
 
-  async function poll(jobId: string, sourceId: string) {
-    for (let tick = 0; tick < 180; tick += 1) {
-      const job = await clientApi<Job>(`/api/v1/jobs/${jobId}`);
-      if (!job.ok) throw new Error(job.error);
-      setMessage(`${job.data.status} · ${job.data.stage ?? "-"} · ${job.data.progress}%`);
-      if (TERMINAL.includes(job.data.status)) {
-        const detail = await clientApi<SourceDetail>(`/api/v1/sources/${sourceId}`);
-        if (!detail.ok) throw new Error(detail.error);
-        setResult(detail.data);
-        if (job.data.status !== "succeeded") {
-          setError(
-            job.data.error?.message ??
-              detail.data.error?.message ??
-              `解析${job.data.status === "canceled" ? "已取消" : "失败"}`,
-          );
-        }
-        return;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-    }
-    setError("任务仍在运行，请稍后到资料页刷新");
+  async function loadDetail(sourceId: string): Promise<SourceDetail> {
+    const detail = await clientApi<SourceDetail>(`/api/v1/sources/${sourceId}`);
+    if (!detail.ok) throw new Error(detail.error);
+    return detail.data;
   }
 
   async function submitFile() {
@@ -164,26 +142,36 @@ export default function ImportPage() {
     const name = title || file.name.replace(/\.[^.]+$/, "");
     const target = await ensureWorkspace(name);
     setWorkspaceId(target);
-    const { jobId, sourceId } = await uploadFile(target, file, name);
-    await poll(jobId, sourceId);
+    setMessage("直传对象存储…");
+    const sourceId = await uploadFile(target, file, name);
+    const detail = await loadDetail(sourceId);
+    setResult(detail);
+    setMessage(`${detail.status} · 等待浏览器提取`);
   }
 
-  async function submitLink() {
-    if (!link.trim().startsWith("http")) throw new Error("请输入 http(s) 链接");
-    const response = await clientApi<{ source: { id: string }; job: { id: string } }>(
-      "/api/v1/sources",
-      {
-        method: "POST",
-        body: JSON.stringify({
-          type: "web",
-          origin_url: link.trim(),
-          title: title || undefined,
-          workspace_id: workspaceId || undefined,
-        }),
-      },
-    );
+  async function extractInBrowser() {
+    if (!file || !result) throw new Error("请先上传文件");
+    if (!isPdfFile(file)) {
+      throw new Error("比赛版暂不支持该格式解析");
+    }
+    setMessage("浏览器提取 PDF 文本…");
+    const extraction = await extractPdfText(file);
+    if (extraction.characters === 0) {
+      throw new Error("PDF 未提取到文本（可能是扫描件），未写入数据库");
+    }
+    setMessage(`提取到 ${extraction.pages.length} 页，写入数据库…`);
+    const response = await clientApi<SourceDetail>(`/api/v1/sources/${result.id}/text`, {
+      method: "POST",
+      body: JSON.stringify({
+        pages: extraction.pages,
+        page_total: extraction.pageTotal,
+        truncated: extraction.truncated,
+        extractor_version: extraction.extractorVersion,
+      }),
+    });
     if (!response.ok) throw new Error(response.error);
-    await poll(response.data.job.id, response.data.source.id);
+    setResult(response.data);
+    setMessage(`${response.data.status} · ${extraction.pages.length} 页 / ${extraction.characters} 字符`);
   }
 
   async function run(action: () => Promise<void>) {
@@ -214,7 +202,7 @@ export default function ImportPage() {
           </>
         }
         title="导入一份真实资料"
-        description="文件会进入私有对象存储，随后由解析任务提取正文、标题层级、图表位置与参考文献；失败会如实上报，不会伪装成功。"
+        description="浏览器直传私有对象存储（不再经过服务端中转）；比赛版没有 Python 解析器，PDF 由浏览器 pdf.js 提取文本后写回数据库，状态如实记录为 pending_manual / parsed_browser。"
         meta={
           <>
             <Badge tone="signal" dot>
@@ -286,7 +274,7 @@ export default function ImportPage() {
                 onClick={() => run(submitFile)}
               >
                 <Icon name="file" size={16} />
-                上传并解析
+                直传 Storage 并登记
               </Button>
             </CardContent>
           </Card>
@@ -294,25 +282,16 @@ export default function ImportPage() {
           <Card>
             <CardHeader>
               <div>
-                <CardTitle>导入链接</CardTitle>
-                <CardDescription>抓取网页正文，并记录原始 URL 作为来源。</CardDescription>
+                <CardTitle>链接导入</CardTitle>
+                <CardDescription>比赛版暂不支持网页抓取解析，页面不会伪造抓取结果。</CardDescription>
               </div>
+              <Badge tone="amber">暂不支持</Badge>
             </CardHeader>
-            <CardContent className="flex flex-col gap-3 sm:flex-row">
-              <input
-                className="focus-ring h-9 flex-1 rounded-sm border border-line bg-surface px-3 text-sm text-ink"
-                value={link}
-                onChange={(event) => setLink(event.target.value)}
-                placeholder="https://example.com/paper"
-              />
-              <Button
-                variant="secondary"
-                disabled={busy || !link}
-                onClick={() => run(submitLink)}
-              >
-                <Icon name="external" size={16} />
-                抓取并解析
-              </Button>
+            <CardContent>
+              <p className="text-small text-muted">
+                当前只支持文件直传；DOCX / PPTX / XLSX / TXT / MD 可以完成上传登记，但文本解析同样标记为 pending_manual，
+                调用文本接口会返回「比赛版暂不支持该格式解析」。
+              </p>
             </CardContent>
           </Card>
         </div>
@@ -332,6 +311,28 @@ export default function ImportPage() {
                     <h2 className="text-[15px] font-semibold text-ink">{result.title}</h2>
                     <StatusBadge status={result.status} />
                   </div>
+                  {result.status === "pending_manual" ? (
+                    <div className="rounded-sm border border-amber/30 bg-amber/10 px-3 py-3 text-small text-amber">
+                      <p>
+                        文件已登记，服务端未解析（比赛版没有 Python 解析器），状态保持
+                        pending_manual。
+                      </p>
+                      {file && isPdfFile(file) ? (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="mt-2"
+                          disabled={busy}
+                          onClick={() => run(extractInBrowser)}
+                        >
+                          <Icon name="file" size={15} />
+                          浏览器提取 PDF 文本（前 {MAX_PDF_PAGES} 页）
+                        </Button>
+                      ) : (
+                        <p className="mt-2 text-cinnabar">比赛版暂不支持该格式解析。</p>
+                      )}
+                    </div>
+                  ) : null}
                   <dl className="grid grid-cols-2 gap-2 text-small">
                     <div className="rounded-sm border border-line bg-paper px-3 py-2">
                       <dt className="text-caption text-faint">解析器</dt>
@@ -391,7 +392,8 @@ export default function ImportPage() {
                 </div>
               ) : (
                 <p className="text-small text-muted">
-                  上传后会在这里展示真实解析结果：页数、图表/表格/参考文献数量与标题层级。
+                  上传后先显示 pending_manual 与直传结果；PDF 点击上方按钮由浏览器提取文本，
+                  成功后状态变为 parsed_browser，并展示真实页数与字符数。
                 </p>
               )}
             </CardContent>
