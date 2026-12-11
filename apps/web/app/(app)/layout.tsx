@@ -1,10 +1,9 @@
 import { redirect } from "next/navigation";
 
-import { MobileNav, Sidebar } from "@/components/shell/Sidebar";
+import { Sidebar } from "@/components/shell/Sidebar";
 import { Topbar } from "@/components/shell/Topbar";
-import { capabilityMap } from "@/components/shell/ReadinessMatrix";
 import { ErrorState } from "@/components/ui/States";
-import type { Capabilities, Ready, User, Workspace } from "@/lib/contracts";
+import type { User, Workspace } from "@/lib/contracts";
 import { serverApi } from "@/lib/server-api";
 
 export const dynamic = "force-dynamic";
@@ -20,8 +19,8 @@ export default async function AppLayout({
     return (
       <div className="mx-auto flex min-h-screen max-w-2xl items-center px-5">
         <ErrorState
-          title="无法连接后端 API"
-          message={`${session.error}。Web 端不会在 API 不可用时展示伪造数据。`}
+          title="服务暂时不可用"
+          message={`${session.error}。页面不会在数据不可用时展示伪造内容。`}
           action={
             <a
               href="/w"
@@ -35,35 +34,15 @@ export default async function AppLayout({
     );
   }
 
-  const [workspaces, ready, capabilities] = await Promise.all([
-    serverApi<Workspace[]>("/api/v1/workspaces"),
-    serverApi<Ready>("/readyz"),
-    serverApi<Capabilities>("/api/v1/capabilities"),
-  ]);
-
+  const workspaces = await serverApi<Workspace[]>("/api/v1/workspaces");
   const workspaceList = workspaces.ok ? workspaces.data : [];
-  const readyData = ready.ok ? ready.data : null;
-  const capabilitiesData = capabilities.ok ? capabilities.data : null;
-  const capabilityStatus = {
-    ...(readyData?.components ?? {}),
-    ...capabilityMap(capabilitiesData),
-  };
 
   return (
     <>
-      <Sidebar
-        user={session.data}
-        workspaces={workspaceList}
-        capabilities={capabilityStatus}
-      />
-      <MobileNav />
-      <div className="pb-16 md:pb-0 md:pl-[76px]">
-        <Topbar
-          user={session.data}
-          workspaces={workspaceList}
-          readiness={readyData?.status ?? "error"}
-        />
-        <main className="min-h-[calc(100vh-3.5rem)]">{children}</main>
+      <Sidebar user={session.data} workspaces={workspaceList} />
+      <div className="transition-[padding] duration-180 ease-signal md:pl-[var(--kb-sidebar-w)]">
+        <Topbar user={session.data} workspaces={workspaceList} />
+        <main className="min-h-[calc(100vh-3.5rem)] pb-10">{children}</main>
       </div>
     </>
   );

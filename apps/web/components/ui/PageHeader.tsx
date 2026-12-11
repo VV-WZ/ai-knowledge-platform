@@ -22,7 +22,7 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "flex flex-col gap-4 border-b border-line pb-6 lg:flex-row lg:items-end lg:justify-between",
+        "flex flex-col gap-4 pb-6 lg:flex-row lg:items-end lg:justify-between",
         className,
       )}
     >
@@ -34,7 +34,7 @@ export function PageHeader({
         ) : null}
         <h1
           className={cn(
-            "text-[28px] font-semibold leading-9 tracking-tight text-ink sm:text-h1",
+            "text-[26px] font-semibold leading-tight tracking-tight text-ink sm:text-[30px]",
             display && "font-display",
           )}
         >
@@ -73,7 +73,7 @@ export function SectionHeader({
       )}
     >
       <div>
-        <h2 className="text-h3 font-semibold text-ink">{title}</h2>
+        <h2 className="text-[17px] font-semibold leading-6 text-ink">{title}</h2>
         {description ? (
           <p className="mt-1 text-small text-muted">{description}</p>
         ) : null}

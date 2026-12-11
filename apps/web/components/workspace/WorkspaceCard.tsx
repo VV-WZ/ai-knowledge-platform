@@ -8,22 +8,6 @@ import { cn } from "@/lib/cn";
 import type { Workspace, WorkspaceStats } from "@/lib/contracts";
 import { formatDateTime, pipelineLabel, templateLabel } from "@/lib/format";
 
-const ACCENTS = [
-  ["var(--signal-rgb)", "var(--iris-rgb)"],
-  ["var(--amber-rgb)", "var(--signal-rgb)"],
-  ["var(--iris-rgb)", "var(--sage-rgb)"],
-  ["var(--sage-rgb)", "var(--amber-rgb)"],
-  ["var(--cinnabar-rgb)", "var(--iris-rgb)"],
-];
-
-function accentFor(id: string): [string, string] {
-  let hash = 0;
-  for (let index = 0; index < id.length; index += 1) {
-    hash = (hash * 31 + id.charCodeAt(index)) % 997;
-  }
-  return ACCENTS[hash % ACCENTS.length] as [string, string];
-}
-
 function count(stats: WorkspaceStats | null, key: string): string {
   if (!stats) return "—";
   const value = stats.counts[key];
@@ -39,21 +23,18 @@ export function WorkspaceCard({
   stats: WorkspaceStats | null;
   view?: "grid" | "list";
 }) {
-  const [from, to] = accentFor(workspace.id);
-
   if (view === "list") {
     return (
       <Link
         href={`/w/${workspace.id}/overview`}
-        className="focus-ring group flex items-center gap-4 rounded-md border border-line bg-surface px-4 py-3 transition-colors hover:border-line-strong hover:bg-surface-hover"
+        className="focus-ring group flex items-center gap-4 rounded-lg border border-line bg-surface px-4 py-3 shadow-subtle transition-colors hover:border-line-strong hover:bg-surface-hover"
       >
         <span
           aria-hidden="true"
-          className="h-10 w-14 shrink-0 rounded-sm border border-line"
-          style={{
-            background: `linear-gradient(135deg, rgb(${from} / 0.28), rgb(${to} / 0.12))`,
-          }}
-        />
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"
+        >
+          <Icon name="layers" size={17} />
+        </span>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
             <span className="truncate text-[15px] font-semibold text-ink">
@@ -83,17 +64,14 @@ export function WorkspaceCard({
   return (
     <Link
       href={`/w/${workspace.id}/overview`}
-      className="focus-ring group flex flex-col overflow-hidden rounded-md border border-line bg-surface transition-colors duration-120 hover:border-line-strong hover:bg-surface-hover"
+      className="focus-ring group flex flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-subtle transition-colors duration-120 hover:border-line-strong"
     >
-      <div
-        aria-hidden="true"
-        className="h-[84px] border-b border-line"
-        style={{
-          background: `linear-gradient(135deg, rgb(${from} / 0.3), rgb(${to} / 0.1) 65%, transparent)`,
-        }}
-      >
-        <div className="flex h-full items-end justify-between px-4 pb-2">
-          <span className="mono text-[10px] uppercase tracking-wider text-muted">
+      <div className="flex h-[76px] items-center justify-between border-b border-line bg-surface-subtle px-4">
+        <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary-soft text-primary">
+          <Icon name="layers" size={17} />
+        </span>
+        <div className="flex items-center gap-2">
+          <span className="mono text-[10px] uppercase tracking-wider text-faint">
             {workspace.template}
           </span>
           <StatusBadge status={workspace.status} showDot={false} />
@@ -145,8 +123,8 @@ export function WorkspaceCard({
                 <span
                   className={cn(
                     "inline-flex items-center gap-1",
-                    stats.pipeline[key] === "failed" && "text-cinnabar",
-                    stats.pipeline[key] === "ready" && "text-signal",
+                    stats.pipeline[key] === "failed" && "text-danger",
+                    stats.pipeline[key] === "ready" && "text-success",
                   )}
                 >
                   <span className="h-1.5 w-1.5 rounded-full bg-current" />

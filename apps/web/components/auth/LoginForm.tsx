@@ -5,11 +5,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { inputClass } from "@/components/ui/Input";
 import { clientApi } from "@/lib/client-api";
 import type { AuthOut } from "@/lib/contracts";
-
-const inputClass =
-  "h-10 w-full rounded-sm border border-line bg-surface px-3 text-sm text-ink outline-none transition-colors placeholder:text-faint focus:border-signal/50 focus:ring-2 focus:ring-signal/15";
 
 const labelClass = "mb-1.5 block text-small font-medium text-ink";
 
@@ -79,7 +77,7 @@ export function LoginForm({ next }: { next: string }) {
       </Button>
       <p className="text-center text-small text-muted">
         还没有账号？{" "}
-        <Link href="/register" className="text-signal hover:underline">
+        <Link href="/register" className="text-primary hover:underline">
           创建账号
         </Link>
       </p>

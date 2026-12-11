@@ -11,8 +11,8 @@ const STORAGE_KEY = "kb-theme";
 const ORDER: Mode[] = ["system", "light", "dark"];
 const META: Record<Mode, { label: string; icon: IconName }> = {
   system: { label: "跟随系统", icon: "monitor" },
-  light: { label: "Paper 亮色", icon: "sun" },
-  dark: { label: "Night Lab 暗色", icon: "moon" },
+  light: { label: "浅色", icon: "sun" },
+  dark: { label: "深色", icon: "moon" },
 };
 
 function resolveMode(mode: Mode): "light" | "dark" {
@@ -52,14 +52,13 @@ export function ThemeToggle({ className }: { className?: string }) {
       type="button"
       onClick={() => setMode(ORDER[(ORDER.indexOf(mode) + 1) % ORDER.length])}
       className={cn(
-        "inline-flex h-9 items-center gap-2 rounded-sm border border-line bg-surface px-2.5 text-small text-muted transition-colors hover:border-line-strong hover:bg-surface-hover focus-ring",
+        "flex h-9 w-9 items-center justify-center rounded-sm border border-line bg-surface text-muted transition-colors hover:border-line-strong hover:bg-surface-hover hover:text-ink focus-ring",
         className,
       )}
       title={`主题：${meta.label}（点击切换）`}
       aria-label={`当前主题：${meta.label}，点击切换`}
     >
-      <Icon name={meta.icon} size={16} />
-      <span className="hidden lg:inline">{meta.label}</span>
+      <Icon name={meta.icon} size={17} />
     </button>
   );
 }
@@ -95,7 +94,7 @@ export function ThemePreference() {
             className={cn(
               "inline-flex items-center gap-2 rounded-sm border px-3 py-2 text-small transition-colors focus-ring",
               active
-                ? "border-signal/40 bg-signal/10 text-signal"
+                ? "border-primary/30 bg-primary-soft text-primary"
                 : "border-line bg-surface text-muted hover:bg-surface-hover",
             )}
           >

@@ -32,25 +32,69 @@ export type NavItem = {
   href: string;
   label: string;
   icon: IconName;
-  capability?: string;
-  phase?: string;
   exact?: boolean;
+  hint?: string;
 };
 
-export const MAIN_NAV: NavItem[] = [
-  { href: "/w", label: "工作台", icon: "home", exact: true },
-  { href: "/workspaces", label: "我的工作区", icon: "layers" },
-  { href: "/kb", label: "知识库", icon: "book", capability: "embedding" },
-  { href: "/notebooks", label: "笔记", icon: "notebook" },
-  { href: "/learn/math", label: "学习中心", icon: "graduation", phase: "P2" },
-  { href: "/memory", label: "记忆", icon: "memory" },
-  { href: "/datasets", label: "数据集", icon: "database" },
-  { href: "/channels", label: "渠道", icon: "plug" },
-];
+export type NavGroup = {
+  label: string;
+  items: NavItem[];
+};
 
-export const FOOTER_NAV: NavItem[] = [
-  { href: "/settings", label: "设置", icon: "settings" },
-];
+/**
+ * 面向研究者的产品导航。基础设施状态（数据库 / Redis / pgvector）
+ * 只出现在设置页，不进入主导航。
+ */
+export function buildNavGroups(workspaceId?: string): NavGroup[] {
+  const workspaceBase = workspaceId ? `/w/${workspaceId}` : "/workspaces";
+  return [
+    {
+      label: "Workspace",
+      items: [
+        { href: "/w", label: "工作台", icon: "home", exact: true, hint: "今日概览" },
+        { href: "/kb", label: "我的知识库", icon: "library", hint: "跨资料检索" },
+        { href: "/datasets", label: "文献资料", icon: "folder", hint: "资料库" },
+        { href: "/workspaces", label: "工作区", icon: "layers", hint: "全部工作区" },
+      ],
+    },
+    {
+      label: "AI Tools",
+      items: [
+        {
+          href: `${workspaceBase}/ask`,
+          label: "AI 文献问答",
+          icon: "message",
+          hint: "基于当前工作区",
+        },
+        {
+          href: `${workspaceBase}/map`,
+          label: "知识图谱",
+          icon: "network",
+          hint: "可追溯的知识结构",
+        },
+        { href: "/notebooks", label: "智能笔记", icon: "notebook", hint: "沉淀理解" },
+      ],
+    },
+    {
+      label: "Personal",
+      items: [
+        {
+          href: `${workspaceBase}/explain`,
+          label: "阅读历史",
+          icon: "history",
+          hint: "最近阅读",
+        },
+        {
+          href: "/workspaces?view=favorites",
+          label: "收藏",
+          icon: "bookmark",
+          hint: "已收藏的工作区",
+        },
+        { href: "/settings", label: "设置", icon: "settings", hint: "偏好与账户" },
+      ],
+    },
+  ];
+}
 
 export function lensHref(workspaceId: string, slug: LensSlug): string {
   return `/w/${workspaceId}/${slug}`;

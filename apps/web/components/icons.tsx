@@ -52,7 +52,18 @@ export type IconName =
   | "zoom-in"
   | "trash"
   | "history"
-  | "dots";
+  | "dots"
+  | "chevron-down"
+  | "menu"
+  | "panel-left-close"
+  | "panel-left-open"
+  | "bell"
+  | "library"
+  | "folder"
+  | "bookmark"
+  | "upload"
+  | "check-circle"
+  | "help";
 
 type IconProps = SVGProps<SVGSVGElement> & {
   name: IconName;
@@ -329,6 +340,61 @@ const paths: Record<IconName, React.ReactNode> = {
       <circle cx="5" cy="12" r="1" />
       <circle cx="12" cy="12" r="1" />
       <circle cx="19" cy="12" r="1" />
+    </>
+  ),
+  "chevron-down": <path d="m6 9 6 6 6-6" />,
+  menu: <path d="M4 6h16M4 12h16M4 18h16" />,
+  "panel-left-close": (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16" />
+      <path d="m16 9-3 3 3 3" />
+    </>
+  ),
+  "panel-left-open": (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16" />
+      <path d="m13 9 3 3-3 3" />
+    </>
+  ),
+  bell: (
+    <>
+      <path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 7h18s-3 0-3-7" />
+      <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+    </>
+  ),
+  library: (
+    <>
+      <path d="M4 19V5a1 1 0 0 1 1-1h3v16H5a1 1 0 0 1-1-1Z" />
+      <path d="M9 4h4v16H9z" />
+      <path d="m14.4 4.6 3.4-.9 3.6 15.1-3.9 1-3.1-15.2Z" />
+    </>
+  ),
+  folder: (
+    <>
+      <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
+      <path d="M3 10h18" />
+    </>
+  ),
+  bookmark: <path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4V4Z" />,
+  upload: (
+    <>
+      <path d="M12 16V4m0 0L7 9m5-5 5 5" />
+      <path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+    </>
+  ),
+  "check-circle": (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m8 12 2.6 2.6L16 9" />
+    </>
+  ),
+  help: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.6 9.2a2.5 2.5 0 1 1 3.4 2.6c-.8.4-1 1-1 1.9" />
+      <path d="M12 17h.01" />
     </>
   ),
 };

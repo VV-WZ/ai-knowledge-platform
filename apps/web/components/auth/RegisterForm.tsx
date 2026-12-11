@@ -5,11 +5,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { inputClass } from "@/components/ui/Input";
 import { clientApi } from "@/lib/client-api";
 import type { AuthOut } from "@/lib/contracts";
-
-const inputClass =
-  "h-10 w-full rounded-sm border border-line bg-surface px-3 text-sm text-ink outline-none transition-colors placeholder:text-faint focus:border-signal/50 focus:ring-2 focus:ring-signal/15";
 
 const labelClass = "mb-1.5 block text-small font-medium text-ink";
 
@@ -115,7 +113,7 @@ export function RegisterForm() {
         />
       </div>
       {error ? (
-        <p className="rounded-sm border border-cinnabar/25 bg-cinnabar/5 px-3 py-2 text-small text-cinnabar">
+        <p className="rounded-sm border border-danger/25 bg-danger/5 px-3 py-2 text-small text-danger">
           {error}
         </p>
       ) : null}
@@ -124,7 +122,7 @@ export function RegisterForm() {
       </Button>
       <p className="text-center text-small text-muted">
         已有账号？{" "}
-        <Link href="/login" className="text-signal hover:underline">
+        <Link href="/login" className="text-primary hover:underline">
           登录
         </Link>
       </p>

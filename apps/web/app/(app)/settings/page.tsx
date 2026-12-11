@@ -46,7 +46,11 @@ export default async function SettingsPage() {
           </>
         }
         title="设置"
-        description="账号、外观与就绪矩阵。设置项均来自真实端点；未提供的设置不会显示为可编辑状态。"
+        description={
+          me?.is_admin
+            ? "账号、外观与管理员就绪矩阵。设置项均来自真实端点；未提供的设置不会显示为可编辑状态。"
+            : "账号与外观偏好。设置项均来自真实端点；未提供的设置不会显示为可编辑状态。"
+        }
         actions={
           <>
             <Link href="/workspaces" className={buttonClass("secondary", "md")}>
@@ -169,6 +173,7 @@ export default async function SettingsPage() {
         </CardContent>
       </Card>
 
+      {me?.is_admin ? (
       <Card className="mt-4 scroll-mt-24" id="readiness">
         <CardHeader>
           <div>
@@ -205,6 +210,7 @@ export default async function SettingsPage() {
           )}
         </CardContent>
       </Card>
+      ) : null}
 
       <Card className="mt-4">
         <CardHeader>

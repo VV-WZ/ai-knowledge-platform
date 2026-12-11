@@ -10,7 +10,7 @@ export function Table({
   children: ReactNode;
 }) {
   return (
-    <div className="overflow-x-auto scroll-thin rounded-md border border-line bg-surface">
+    <div className="overflow-x-auto scroll-thin rounded-lg border border-line bg-surface">
       <table className={cn("w-full border-collapse text-left text-sm", className)}>
         {children}
       </table>
@@ -20,7 +20,7 @@ export function Table({
 
 export function THead({ children }: { children: ReactNode }) {
   return (
-    <thead className="border-b border-line bg-surface-hover/70 text-caption uppercase tracking-wide text-muted">
+    <thead className="border-b border-line bg-surface-subtle text-caption uppercase tracking-wide text-muted">
       {children}
     </thead>
   );

@@ -4,7 +4,7 @@ import "./globals.css";
 import "katex/dist/katex.min.css";
 
 export const metadata: Metadata = {
-  title: "知识平台 · 墨与信号",
+  title: "知识平台 · AI 研究工作台",
   description:
     "把资料变成可讲解的解读、可追溯的导图、可提问的上下文、可沉淀的研究与可复习的笔记。",
 };
@@ -13,8 +13,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f4ec" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b1118" },
+    { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b1220" },
   ],
 };
 

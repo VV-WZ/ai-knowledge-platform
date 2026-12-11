@@ -12,15 +12,15 @@ export type ButtonSize = "sm" | "md" | "lg" | "icon";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    "bg-ink text-paper border border-transparent hover:bg-ink/90 active:bg-ink",
+    "bg-primary text-white border border-transparent shadow-subtle hover:bg-primary-strong active:bg-primary-strong",
   secondary:
     "bg-surface text-ink border border-line hover:border-line-strong hover:bg-surface-hover",
   ghost:
-    "bg-transparent text-ink border border-transparent hover:bg-surface-hover",
+    "bg-transparent text-muted border border-transparent hover:bg-surface-hover hover:text-ink",
   accent:
-    "bg-signal/10 text-signal border border-signal/25 hover:bg-signal/15",
+    "bg-primary-soft text-primary border border-primary/15 hover:bg-primary/15",
   danger:
-    "bg-cinnabar text-white border border-transparent hover:bg-cinnabar/90",
+    "bg-danger text-white border border-transparent hover:bg-danger/90",
 };
 
 const SIZES: Record<ButtonSize, string> = {
@@ -36,7 +36,7 @@ export function buttonClass(
   className?: string,
 ): string {
   return cn(
-    "inline-flex select-none items-center justify-center whitespace-nowrap font-medium transition-colors duration-120 ease-signal disabled:pointer-events-none disabled:opacity-45",
+    "inline-flex select-none items-center justify-center whitespace-nowrap font-medium transition-colors duration-120 ease-signal disabled:pointer-events-none disabled:opacity-50",
     SIZES[size],
     VARIANTS[variant],
     className,

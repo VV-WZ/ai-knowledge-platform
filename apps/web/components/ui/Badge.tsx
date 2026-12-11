@@ -5,11 +5,11 @@ import { cn } from "@/lib/cn";
 export type Tone = "signal" | "amber" | "cinnabar" | "iris" | "sage" | "muted";
 
 const TONES: Record<Tone, string> = {
-  signal: "border-signal/25 bg-signal/10 text-signal",
-  amber: "border-amber/25 bg-amber/10 text-amber",
-  cinnabar: "border-cinnabar/25 bg-cinnabar/10 text-cinnabar",
-  iris: "border-iris/25 bg-iris/10 text-iris",
-  sage: "border-sage/30 bg-sage/10 text-sage",
+  signal: "border-primary/15 bg-primary-soft text-primary",
+  amber: "border-warning/20 bg-warning/10 text-warning",
+  cinnabar: "border-danger/20 bg-danger/10 text-danger",
+  iris: "border-iris/20 bg-iris/10 text-iris",
+  sage: "border-success/20 bg-success/10 text-success",
   muted: "border-line bg-surface-hover text-muted",
 };
 
@@ -27,7 +27,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-xs border px-2 py-0.5 text-[11px] font-medium leading-5",
+        "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium leading-5",
         TONES[tone],
         className,
       )}
@@ -48,15 +48,15 @@ const STATUS_META: Record<string, StatusMeta> = {
   active: { tone: "signal", label: "活跃" },
   succeeded: { tone: "signal", label: "已完成" },
   completed: { tone: "signal", label: "已完成" },
-  degraded: { tone: "amber", label: "降级" },
-  partial: { tone: "amber", label: "部分完成" },
-  queued: { tone: "amber", label: "排队中" },
-  running: { tone: "amber", label: "进行中" },
   parsing: { tone: "amber", label: "解析中" },
   indexing: { tone: "amber", label: "索引中" },
   generating: { tone: "amber", label: "生成中" },
   pending: { tone: "amber", label: "待处理" },
-  in_progress: { tone: "amber", label: "进行中" },
+  pending_manual: { tone: "amber", label: "待解析" },
+  queued: { tone: "amber", label: "排队中" },
+  running: { tone: "amber", label: "进行中" },
+  partial: { tone: "amber", label: "部分完成" },
+  degraded: { tone: "amber", label: "降级" },
   error: { tone: "cinnabar", label: "错误" },
   failed: { tone: "cinnabar", label: "失败" },
   conflict: { tone: "cinnabar", label: "冲突" },

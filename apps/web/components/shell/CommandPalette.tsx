@@ -17,19 +17,6 @@ type Item = {
   keywords?: string;
 };
 
-const STATIC_ITEMS: Item[] = [
-  { id: "nav-w", group: "导航", label: "工作台", href: "/w", icon: "home", keywords: "home dashboard 今日" },
-  { id: "nav-ws", group: "导航", label: "我的工作区", href: "/workspaces", icon: "layers", keywords: "workspace 项目" },
-  { id: "nav-kb", group: "导航", label: "知识库", href: "/kb", icon: "book", keywords: "knowledge base 索引" },
-  { id: "nav-notes", group: "导航", label: "笔记", href: "/notebooks", icon: "notebook", keywords: "notebook notes" },
-  { id: "nav-memory", group: "导航", label: "记忆", href: "/memory", icon: "memory", keywords: "memory 记忆" },
-  { id: "nav-datasets", group: "导航", label: "数据集", href: "/datasets", icon: "database", keywords: "dataset 数据" },
-  { id: "nav-channels", group: "导航", label: "渠道", href: "/channels", icon: "plug", keywords: "channel 飞书 telegram" },
-  { id: "nav-settings", group: "导航", label: "设置", href: "/settings", icon: "settings", keywords: "settings 就绪 嵌入模型" },
-  { id: "action-new-ws", group: "动作", label: "新建工作区", hint: "选择模板", href: "/workspaces?new=1", icon: "plus", keywords: "create new workspace" },
-  { id: "action-settings-ready", group: "动作", label: "打开就绪矩阵", hint: "模型 / 嵌入 / 沙箱", href: "/settings#readiness", icon: "activity", keywords: "readiness 就绪" },
-];
-
 export function CommandPalette({
   workspaces,
   trigger = "button",
@@ -44,6 +31,7 @@ export function CommandPalette({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const items = useMemo<Item[]>(() => {
+    const first = workspaces[0]?.id;
     const workspaceItems: Item[] = workspaces.map((workspace) => ({
       id: `ws-${workspace.id}`,
       group: "工作区",
@@ -53,7 +41,35 @@ export function CommandPalette({
       icon: "layers",
       keywords: workspace.id,
     }));
-    return [...workspaceItems, ...STATIC_ITEMS];
+    return [
+      ...workspaceItems,
+      { id: "nav-w", group: "导航", label: "工作台", href: "/w", icon: "home", keywords: "home dashboard 首页" },
+      { id: "nav-ws", group: "导航", label: "工作区", href: "/workspaces", icon: "layers", keywords: "workspace 项目" },
+      { id: "nav-kb", group: "导航", label: "我的知识库", href: "/kb", icon: "library", keywords: "knowledge 索引" },
+      { id: "nav-sources", group: "导航", label: "文献资料", href: "/datasets", icon: "folder", keywords: "source 资料" },
+      { id: "nav-notes", group: "导航", label: "智能笔记", href: "/notebooks", icon: "notebook", keywords: "notebook notes" },
+      { id: "nav-settings", group: "导航", label: "设置", href: "/settings", icon: "settings", keywords: "settings 偏好 账户" },
+      {
+        id: "ai-ask",
+        group: "AI 工具",
+        label: "AI 文献问答",
+        hint: first ? "当前工作区" : "先创建工作区",
+        href: first ? `/w/${first}/ask` : "/workspaces",
+        icon: "message",
+        keywords: "ask qa 问答",
+      },
+      {
+        id: "ai-map",
+        group: "AI 工具",
+        label: "知识图谱",
+        hint: first ? "当前工作区" : "先创建工作区",
+        href: first ? `/w/${first}/map` : "/workspaces",
+        icon: "network",
+        keywords: "mindmap graph 导图",
+      },
+      { id: "action-new-ws", group: "动作", label: "新建工作区", hint: "选择模板", href: "/workspaces?new=1", icon: "plus", keywords: "create new workspace" },
+      { id: "action-import", group: "动作", label: "导入资料", hint: "PDF / DOCX / PPTX", href: "/import", icon: "upload", keywords: "upload import 上传" },
+    ];
   }, [workspaces]);
 
   const filtered = useMemo(() => {
@@ -131,19 +147,19 @@ export function CommandPalette({
         className={cn(
           "focus-ring inline-flex h-9 items-center gap-2 rounded-sm border border-line bg-surface text-small text-muted transition-colors hover:border-line-strong hover:bg-surface-hover",
           trigger === "button"
-            ? "w-9 justify-center px-2 md:w-[260px] md:justify-between md:px-3"
+            ? "w-9 justify-center px-0 xl:w-[230px] xl:justify-start xl:px-3"
             : "h-9 w-9 justify-center",
         )}
-        aria-label="打开命令面板"
+        aria-label="打开搜索"
       >
-        <span className="flex min-w-0 items-center gap-2">
-          <Icon name="search" size={16} />
-          {trigger === "button" ? (
-            <span className="hidden truncate md:inline">搜索工作区、页面、命令…</span>
-          ) : null}
-        </span>
+        <Icon name="search" size={16} />
         {trigger === "button" ? (
-          <kbd className="mono hidden rounded-xs border border-line bg-paper px-1.5 py-0.5 text-[10px] text-faint md:inline-block">
+          <span className="hidden min-w-0 flex-1 truncate text-left xl:inline">
+            搜索工作区、页面、命令…
+          </span>
+        ) : null}
+        {trigger === "button" ? (
+          <kbd className="mono hidden rounded-xs border border-line bg-surface-subtle px-1.5 py-0.5 text-[10px] text-faint xl:inline-block">
             Ctrl K
           </kbd>
         ) : null}
@@ -158,8 +174,8 @@ export function CommandPalette({
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="命令面板"
-            className="w-full max-w-2xl overflow-hidden rounded-lg border border-line bg-surface shadow-modal"
+            aria-label="搜索"
+            className="w-full max-w-[560px] overflow-hidden rounded-xl border border-line bg-surface shadow-modal"
             onMouseDown={(event) => event.stopPropagation()}
           >
             <div className="flex items-center gap-3 border-b border-line px-4 py-3">
@@ -169,10 +185,10 @@ export function CommandPalette({
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 onKeyDown={onInputKeyDown}
-                placeholder="搜索工作区、页面、命令、设置…"
+                placeholder="搜索工作区、页面、命令…"
                 className="h-8 min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-faint"
               />
-              <kbd className="mono rounded-xs border border-line bg-paper px-1.5 py-0.5 text-[10px] text-faint">
+              <kbd className="mono rounded-xs border border-line bg-surface-subtle px-1.5 py-0.5 text-[10px] text-faint">
                 Esc
               </kbd>
             </div>
@@ -180,7 +196,7 @@ export function CommandPalette({
             <div className="max-h-[52vh] overflow-y-auto scroll-thin px-2 py-2">
               {filtered.length === 0 ? (
                 <div className="px-3 py-8 text-center text-small text-muted">
-                  没有匹配项。命令面板当前只检索导航与真实工作区名称。
+                  没有匹配项。搜索范围是导航与真实工作区名称。
                 </div>
               ) : (
                 filtered.map((item, index) => {
@@ -189,7 +205,7 @@ export function CommandPalette({
                   return (
                     <div key={item.id}>
                       {showGroup ? (
-                        <p className="px-2 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-wider text-faint">
+                        <p className="px-2 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">
                           {item.group}
                         </p>
                       ) : null}
@@ -199,10 +215,16 @@ export function CommandPalette({
                         onClick={() => go(item)}
                         className={cn(
                           "flex w-full items-center gap-3 rounded-sm px-2.5 py-2 text-left transition-colors",
-                          index === active ? "bg-signal/10 text-signal" : "text-ink hover:bg-surface-hover",
+                          index === active
+                            ? "bg-primary-soft text-primary"
+                            : "text-ink hover:bg-surface-hover",
                         )}
                       >
-                        <Icon name={item.icon} size={16} className={index === active ? "text-signal" : "text-muted"} />
+                        <Icon
+                          name={item.icon}
+                          size={16}
+                          className={index === active ? "text-primary" : "text-muted"}
+                        />
                         <span className="min-w-0 flex-1 truncate text-small">{item.label}</span>
                         {item.hint ? (
                           <span className="truncate text-caption text-faint">{item.hint}</span>
@@ -215,9 +237,9 @@ export function CommandPalette({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-surface-hover/60 px-4 py-2 text-caption text-faint">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-surface-subtle px-4 py-2 text-caption text-faint">
               <span>↑↓ 选择 · Enter 打开 · Esc 关闭</span>
-              <span>跨页面全文搜索端点未提供</span>
+              <span>只检索导航与真实工作区</span>
             </div>
           </div>
         </div>

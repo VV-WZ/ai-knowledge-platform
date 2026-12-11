@@ -31,7 +31,7 @@ export function SkeletonLines({
 
 export function SkeletonCard() {
   return (
-    <div className="rounded-md border border-line bg-surface p-5" aria-hidden="true">
+    <div className="rounded-lg border border-line bg-surface p-5" aria-hidden="true">
       <Skeleton className="h-4 w-1/3" />
       <div className="mt-4 space-y-3">
         <Skeleton className="h-3 w-full" />

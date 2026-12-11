@@ -10,7 +10,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-md border border-line bg-surface shadow-none",
+        "rounded-lg border border-line bg-surface shadow-subtle",
         className,
       )}
       {...props}
@@ -28,7 +28,7 @@ export function CardHeader({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4",
+        "flex flex-wrap items-start justify-between gap-3 px-5 pb-0 pt-5",
         className,
       )}
       {...props}
@@ -68,7 +68,7 @@ export function CardContent({
   ...props
 }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("px-5 py-4", className)} {...props}>
+    <div className={cn("px-5 py-5", className)} {...props}>
       {children}
     </div>
   );
@@ -93,5 +93,5 @@ export function CardFooter({
 }
 
 export function CardStack({ children }: { children: ReactNode }) {
-  return <div className="space-y-3">{children}</div>;
+  return <div className="space-y-4">{children}</div>;
 }

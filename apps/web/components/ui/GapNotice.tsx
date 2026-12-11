@@ -21,13 +21,13 @@ export function GapNotice({
   return (
     <div
       className={cn(
-        "rounded-md border border-amber/30 bg-amber/5",
+        "rounded-lg border border-warning/25 bg-warning/5",
         compact ? "px-4 py-3" : "px-5 py-5",
         className,
       )}
     >
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 text-amber">
+        <span className="mt-0.5 text-warning">
           <Icon name="alert" size={18} />
         </span>
         <div className="min-w-0 flex-1">
