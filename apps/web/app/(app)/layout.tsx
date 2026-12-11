@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { MobileNav, Sidebar } from "@/components/shell/Sidebar";
@@ -6,6 +7,7 @@ import { capabilityMap } from "@/components/shell/ReadinessMatrix";
 import { ErrorState } from "@/components/ui/States";
 import type { Capabilities, Ready, User, Workspace } from "@/lib/contracts";
 import { serverApi } from "@/lib/server-api";
+import { sessionCookieName } from "@/lib/server/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +17,12 @@ export default async function AppLayout({
   const session = await serverApi<User>("/api/v1/users/me");
   if (!session.ok) {
     if (session.status === 401) {
-      redirect("/login");
+      // A browser that still carries the session cookie but is rejected had an
+      // expired or revoked session. Say so once instead of dropping the user on
+      // a bare login form that looks like a logout.
+      const cookieStore = await cookies();
+      const hadSession = Boolean(cookieStore.get(sessionCookieName())?.value);
+      redirect(hadSession ? "/login?expired=1" : "/login");
     }
     return (
       <div className="mx-auto flex min-h-screen max-w-2xl items-center px-5">
@@ -57,7 +64,7 @@ export default async function AppLayout({
         capabilities={capabilityStatus}
       />
       <MobileNav />
-      <div className="pb-16 md:pb-0 md:pl-[76px]">
+      <div className="pb-20 md:pb-0 md:pl-[76px]">
         <Topbar
           user={session.data}
           workspaces={workspaceList}

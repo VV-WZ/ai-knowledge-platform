@@ -89,7 +89,7 @@ export default async function SourcesLensPage({
           <EmptyState
             icon="file"
             title="还没有资料"
-            description="上传 PDF / DOCX / PPTX / XLSX / TXT / MD，或粘贴网页链接。解析完成后即可生成解读。"
+            description="上传 PDF / TXT / MD，或粘贴网页链接。解析完成后即可生成解读；DOCX / PPTX / XLSX 比赛版暂不支持。"
             action={
               <Link href="/import" className={buttonClass("primary", "md")}>
                 <Icon name="file" size={16} />

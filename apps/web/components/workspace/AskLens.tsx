@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import { Icon } from "@/components/icons";
 import { Badge } from "@/components/ui/Badge";
@@ -53,7 +53,41 @@ type QaAnswer = {
     total_tokens: number;
   } | null;
   latency_ms: number;
+  thread_id?: string | null;
+  message_id?: string | null;
+  persisted?: boolean;
 };
+
+type QaThread = {
+  id: string;
+  title: string | null;
+  scope_type: string;
+  scope_id: string | null;
+  last_message_at: string | null;
+  created_at: string;
+  message_count: number;
+};
+
+type QaHistoryCitation = {
+  source_span_id: string | null;
+  title: string | null;
+  quote: string | null;
+  rank: number;
+};
+
+type QaHistoryMessage = {
+  id: string;
+  role: string;
+  content: string | null;
+  status: string;
+  model: string | null;
+  latency_ms: number | null;
+  mode: string | null;
+  created_at: string;
+  citations: QaHistoryCitation[];
+};
+
+type QaThreadDetail = { thread: QaThread; messages: QaHistoryMessage[] };
 
 type RequestError = {
   status: number;
@@ -130,8 +164,49 @@ export function AskLens({
   const [slow, setSlow] = useState(false);
   const [answer, setAnswer] = useState<QaAnswer | null>(null);
   const [error, setError] = useState<RequestError | null>(null);
+  const [threads, setThreads] = useState<QaThread[]>([]);
+  const [threadsLoading, setThreadsLoading] = useState(true);
+  const [threadsError, setThreadsError] = useState("");
+  const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
+  const [history, setHistory] = useState<QaHistoryMessage[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
   const abortRef = useRef<AbortController | null>(null);
   const cancelReasonRef = useRef<"user" | "timeout" | null>(null);
+
+  const loadThreads = useCallback(async () => {
+    setThreadsLoading(true);
+    const response = await clientApi<{ items: QaThread[] }>(
+      `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/qa/threads?limit=20`,
+    );
+    setThreadsLoading(false);
+    if (!response.ok) {
+      setThreadsError(response.error);
+      return;
+    }
+    setThreadsError("");
+    setThreads(response.data.items);
+  }, [workspaceId]);
+
+  const openThread = useCallback(async (threadId: string) => {
+    setActiveThreadId(threadId);
+    setHistoryLoading(true);
+    setHistoryError("");
+    const response = await clientApi<QaThreadDetail>(
+      `/api/v1/qa/threads/${encodeURIComponent(threadId)}/messages`,
+    );
+    setHistoryLoading(false);
+    if (!response.ok) {
+      setHistoryError(response.error);
+      setHistory([]);
+      return;
+    }
+    setHistory(response.data.messages);
+  }, []);
+
+  useEffect(() => {
+    void loadThreads();
+  }, [loadThreads]);
 
   useEffect(() => {
     return () => {
@@ -175,6 +250,9 @@ export function AskLens({
     if (scopeId) {
       body.scope = { source_id: scopeId };
     }
+    if (activeThreadId) {
+      body.thread_id = activeThreadId;
+    }
 
     try {
       const response = await clientApi<QaAnswer>(
@@ -187,6 +265,12 @@ export function AskLens({
       );
       if (response.ok) {
         setAnswer(response.data);
+        if (response.data.persisted) {
+          void loadThreads();
+          if (activeThreadId) {
+            void openThread(activeThreadId);
+          }
+        }
       } else if (response.status === 0 && cancelReasonRef.current) {
         setError({
           status: 0,
@@ -336,6 +420,108 @@ export function AskLens({
         </CardContent>
       </Card>
 
+      <Card className="mt-4">
+        <CardHeader>
+          <div className="min-w-0">
+            <CardTitle>问答历史</CardTitle>
+            <p className="mt-1 text-small text-muted">
+              线程与消息真实写入 qa_threads / qa_messages / citations；选中一个线程后继续提问会追加在同一线程里。
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge tone="muted">{threads.length} 个线程</Badge>
+            {activeThreadId ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setActiveThreadId(null);
+                  setHistory([]);
+                  setHistoryError("");
+                }}
+              >
+                新对话
+              </Button>
+            ) : null}
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {threadsLoading ? (
+            <p className="text-small text-muted">正在加载历史线程…</p>
+          ) : threadsError ? (
+            <p className="text-small text-cinnabar">历史线程加载失败：{threadsError}</p>
+          ) : threads.length === 0 ? (
+            <p className="text-small text-muted">
+              还没有历史线程。提出第一个问题后，这里会出现真实落库的线程。
+            </p>
+          ) : (
+            <ul className="max-h-52 space-y-1 overflow-y-auto scroll-thin">
+              {threads.map((thread) => (
+                <li key={thread.id}>
+                  <button
+                    type="button"
+                    onClick={() => void openThread(thread.id)}
+                    className={`flex w-full items-center justify-between gap-2 rounded-sm border px-2.5 py-2 text-left transition-colors ${
+                      activeThreadId === thread.id
+                        ? "border-signal/40 bg-signal/10"
+                        : "border-line bg-paper hover:bg-surface-hover"
+                    }`}
+                  >
+                    <span className="min-w-0 flex-1 truncate text-small text-ink">
+                      {thread.title ?? "未命名线程"}
+                    </span>
+                    <span className="mono shrink-0 text-caption text-faint">
+                      {thread.message_count} 条 · {thread.last_message_at?.slice(0, 16).replace("T", " ") ?? "—"}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {activeThreadId ? (
+            <div className="border-t border-line pt-3">
+              {historyLoading ? (
+                <p className="text-small text-muted">正在读取线程消息…</p>
+              ) : historyError ? (
+                <p className="text-small text-cinnabar">线程消息加载失败：{historyError}</p>
+              ) : history.length === 0 ? (
+                <p className="text-small text-muted">这个线程还没有消息。</p>
+              ) : (
+                <ol className="space-y-2">
+                  {history.map((message) => (
+                    <li
+                      key={message.id}
+                      className={`rounded-sm border px-3 py-2 ${
+                        message.role === "user"
+                          ? "border-line bg-paper"
+                          : "border-sage/30 bg-sage/5"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center gap-2 text-caption text-faint">
+                        <span className="mono">{message.role === "user" ? "我" : "助手"}</span>
+                        {message.role === "assistant" ? (
+                          <Badge tone={message.mode === "model" ? "sage" : "amber"}>
+                            {message.mode === "model" ? "真实模型" : "演示模式"}
+                          </Badge>
+                        ) : null}
+                        <span>{message.created_at.slice(0, 16).replace("T", " ")}</span>
+                        {message.citations.length > 0 ? (
+                          <span>引用 {message.citations.length} 条</span>
+                        ) : null}
+                      </div>
+                      <p className="mt-1 whitespace-pre-wrap break-words text-small leading-6 text-ink">
+                        {message.content ?? ""}
+                      </p>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          ) : null}
+        </CardContent>
+      </Card>
+
       {error ? (
         <div className="mt-4">
           <ErrorState
@@ -354,6 +540,18 @@ export function AskLens({
 
       {answer ? (
         <div className="mt-6 min-w-0 space-y-4">
+          {answer.persisted === false ? (
+            <div
+              role="status"
+              className="rounded-md border border-cinnabar/40 bg-cinnabar/5 px-4 py-3 text-small text-cinnabar"
+            >
+              本次回答已生成，但历史未能写入数据库（persisted=false），刷新后不会出现在「问答历史」里。
+            </div>
+          ) : answer.thread_id ? (
+            <p className="text-caption text-faint">
+              已写入问答线程 {answer.thread_id}，可在上方「问答历史」继续提问。
+            </p>
+          ) : null}
           {answer.mode === "demo" ? (
             <div
               role="status"

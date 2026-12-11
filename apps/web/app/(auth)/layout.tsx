@@ -29,7 +29,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           </p>
           <dl className="mt-8 grid grid-cols-3 gap-4 border-t border-line pt-5">
             {[
-              ["8", "镜头"],
+              ["7", "镜头"],
               ["3", "层导航"],
               ["1", "证据链"],
             ].map(([value, label]) => (

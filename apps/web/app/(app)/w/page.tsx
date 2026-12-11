@@ -121,7 +121,7 @@ export default async function WorkbenchPage() {
               </CardHeader>
               <CardContent>
                 <p className="text-small leading-6 text-muted">
-                  上传 PDF / DOCX / PPTX / XLSX / TXT / MD，或粘贴网页链接；解析完成后回到工作区生成解读。
+                  上传 PDF / TXT / MD，或粘贴网页链接；解析完成后回到工作区生成解读。DOCX / PPTX / XLSX 比赛版暂不支持。
                 </p>
                 <Link href="/import" className={`${buttonClass("secondary", "md")} mt-3`}>
                   <Icon name="file" size={16} />

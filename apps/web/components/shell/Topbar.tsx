@@ -31,7 +31,7 @@ export function Topbar({
         <CommandPalette workspaces={workspaces} />
         <span className="hidden items-center gap-2 text-caption text-faint lg:flex">
           <Icon name="clock" size={12} />
-          会话内数据均来自 8010 API
+          会话内数据均来自真实接口
         </span>
       </div>
 

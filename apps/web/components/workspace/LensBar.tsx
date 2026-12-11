@@ -40,6 +40,11 @@ export function LensBar({ workspaceId }: { workspaceId: string }) {
               >
                 <Icon name={lens.icon} size={16} />
                 <span className="whitespace-nowrap">{lens.label}</span>
+                {lens.unavailable ? (
+                  <span className="rounded-xs border border-amber/40 px-1 py-0.5 text-[9px] text-amber">
+                    未开放
+                  </span>
+                ) : null}
               </Link>
             );
           })}

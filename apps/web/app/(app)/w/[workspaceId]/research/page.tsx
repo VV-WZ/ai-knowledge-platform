@@ -1,6 +1,4 @@
-import { ResearchWorkbench } from "@/components/research/ResearchWorkbench";
-import type { ResearchIssueList, SourceList } from "@/lib/contracts";
-import { serverApi } from "@/lib/server-api";
+import { ModuleUnavailable } from "@/components/shell/ModuleUnavailable";
 
 export const dynamic = "force-dynamic";
 
@@ -10,22 +8,17 @@ export default async function ResearchLensPage({
   params: Promise<{ workspaceId: string }>;
 }) {
   const { workspaceId } = await params;
-  const [issuesResponse, sourcesResponse] = await Promise.all([
-    serverApi<ResearchIssueList>(`/api/v1/workspaces/${workspaceId}/research/issues`),
-    serverApi<SourceList>(`/api/v1/workspaces/${workspaceId}/sources?limit=50`),
-  ]);
-
-  const emptyIssues: ResearchIssueList = { items: [], total: 0, status_counts: {} };
-  const errors: string[] = [];
-  if (!issuesResponse.ok) errors.push(`问题账本加载失败：${issuesResponse.error}`);
-  if (!sourcesResponse.ok) errors.push(`资料列表加载失败：${sourcesResponse.error}`);
-
   return (
-    <ResearchWorkbench
-      workspaceId={workspaceId}
-      initialIssues={issuesResponse.ok ? issuesResponse.data : emptyIssues}
-      initialSources={sourcesResponse.ok ? sourcesResponse.data.items : []}
-      initialError={errors.length ? errors.join("；") : undefined}
+    <ModuleUnavailable
+      title="研究 · 问题账本"
+      description="研究问题、证据矩阵、更新候选与检索记录尚未在比赛版迁移。本页不再发起会返回 501 的请求，也不会用示例问题填充账本。"
+      endpoints={[
+        "GET /api/v1/workspaces/{workspace_id}/research/issues",
+        "GET /api/v1/research/issues/{issue_id}/evidence",
+        "POST /api/v1/workspaces/{workspace_id}/research/issues/extract",
+      ]}
+      backHref={`/w/${workspaceId}/overview`}
+      backLabel="返回工作区总览"
     />
   );
 }

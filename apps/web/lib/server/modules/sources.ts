@@ -792,11 +792,24 @@ function normalizePages(body: Record<string, unknown>): {
   return { pages, characters, pageTotal, truncated, extractorVersion };
 }
 
-function isPdf(filename: string, mime: string | null): boolean {
-  if (mime?.toLowerCase().includes("pdf")) {
-    return true;
+type ExtractionKind = "pdf" | "text";
+
+/**
+ * Formats the browser can really extract. PDF goes through pdf.js; plain text
+ * and Markdown are read with `File.text()` and split into pages. Office
+ * formats have no extractor in the contest build and are rejected at upload
+ * time instead of being advertised.
+ */
+function extractionKind(filename: string, mime: string | null): ExtractionKind | null {
+  const name = filename.toLowerCase();
+  const type = (mime ?? "").toLowerCase();
+  if (type.includes("pdf") || name.endsWith(".pdf")) {
+    return "pdf";
   }
-  return filename.toLowerCase().endsWith(".pdf");
+  if (type.startsWith("text/") || name.endsWith(".txt") || name.endsWith(".md") || name.endsWith(".markdown")) {
+    return "text";
+  }
+  return null;
 }
 
 async function submitExtractedText(
@@ -827,12 +840,15 @@ async function submitExtractedText(
     if (!file) {
       throw new ApiError(409, "file_not_found", "资料原始文件不存在");
     }
-    if (!isPdf(file.original_name, file.mime)) {
+    const kind = extractionKind(file.original_name, file.mime);
+    if (!kind) {
       throw new ApiError(415, "unsupported_source_format", "比赛版暂不支持该格式解析", {
         filename: file.original_name,
         mime: file.mime,
       });
     }
+    const parser = kind === "pdf" ? "browser-pdfjs" : "browser-text";
+    const extractor = kind === "pdf" ? "browser_pdfjs" : "browser_text";
 
     const version = await latestVersion(tx, source);
     if (!version) {
@@ -856,14 +872,14 @@ async function submitExtractedText(
       characters,
       page_total: pageTotal,
       truncated: truncated || (pageTotal !== null && pages.length < pageTotal),
-      extractor: "browser_pdfjs",
+      extractor,
       extractor_version: extractorVersion,
     };
 
     await tx`
       delete from parse_artifacts
       where source_version_id = ${version.id}
-        and parser = 'browser-pdfjs'
+        and parser in ('browser-pdfjs', 'browser-text')
     `;
     await tx`
       insert into parse_artifacts (
@@ -872,7 +888,7 @@ async function submitExtractedText(
       )
       values (
         ${source.id}, ${version.id}, ${source.workspace_id},
-        'browser-pdfjs', ${extractorVersion}, 'ready', ${pagesExtracted},
+        ${parser}, ${extractorVersion}, 'ready', ${pagesExtracted},
         ${JSON.stringify(stats)}::jsonb, ${JSON.stringify(warnings)}::jsonb
       )
     `;
@@ -895,7 +911,7 @@ async function submitExtractedText(
           'page', v.locator::jsonb, v.quote, v.hash
         from unnest(
           ${tx.array(
-            pages.map((page) => JSON.stringify({ page: page.page, extractor: "browser_pdfjs" })),
+            pages.map((page) => JSON.stringify({ page: page.page, extractor })),
           )}::text[],
           ${tx.array(pages.map((page) => page.text))}::text[],
           ${tx.array(

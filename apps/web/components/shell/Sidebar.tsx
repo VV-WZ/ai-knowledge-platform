@@ -57,7 +57,9 @@ export function Sidebar({
               title={
                 locked
                   ? `${item.label}：${item.capability} 尚未就绪，点击查看设置`
-                  : item.label
+                  : item.unavailable
+                    ? `${item.label}：比赛版暂未开放`
+                    : item.label
               }
               className={cn(
                 "relative flex h-10 shrink-0 items-center gap-3 rounded-sm px-3 transition-colors duration-120 focus-ring",
@@ -75,6 +77,11 @@ export function Sidebar({
               </span>
               <span className="ml-auto flex items-center gap-1 opacity-0 transition-opacity duration-120 group-hover/sidebar:opacity-100">
                 {locked ? <Icon name="lock" size={13} className="text-faint" /> : null}
+                {item.unavailable ? (
+                  <span className="rounded-xs border border-amber/40 px-1 py-0.5 text-[9px] text-amber">
+                    未开放
+                  </span>
+                ) : null}
                 {item.phase ? (
                   <span className="rounded-xs border border-line px-1 py-0.5 text-[9px] text-faint">
                     {item.phase}
