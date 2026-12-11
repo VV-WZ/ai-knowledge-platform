@@ -24,12 +24,15 @@ const MIME_OVERRIDES: Record<string, string> = {
   ".csv": "text/csv",
   ".json": "application/json",
   ".txt": "text/plain",
-  ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-  ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 };
 
-export const SUPPORTED_SOURCE_EXTENSIONS = [".pdf", ".txt", ".md", ".docx", ".pptx", ".xlsx"];
+/**
+ * Only formats the browser can actually extract text from are accepted. The
+ * contest build has no server-side office parser, so DOCX / PPTX / XLSX would
+ * upload fine but could never become a readable source; listing them here
+ * would keep a promise the pipeline cannot keep.
+ */
+export const SUPPORTED_SOURCE_EXTENSIONS = [".pdf", ".txt", ".md", ".markdown"];
 
 type StorageConfig = {
   endpoint: URL;
@@ -204,27 +207,79 @@ export function presignGetUrl(
   return signRequest(config, { method: "GET", key, expiresSeconds });
 }
 
+const STORAGE_TIMEOUT_MS = 8_000;
+const STORAGE_ATTEMPTS = 2;
+
+/**
+ * Supabase Storage sits behind Cloudflare and answers `connection: close`. A
+ * reused pooled socket can therefore stall a HEAD/GET for minutes, so every
+ * storage call is bounded and retried once instead of hanging the request.
+ */
+async function storageFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < STORAGE_ATTEMPTS; attempt += 1) {
+    try {
+      return await fetch(url, { ...init, signal: AbortSignal.timeout(STORAGE_TIMEOUT_MS) });
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  console.error(
+    "[storage] request failed",
+    lastError instanceof Error ? lastError.message : "unknown error",
+  );
+  throw new ApiError(503, "storage_timeout", "对象存储响应超时，请稍后重试");
+}
+
 export async function headObject(key: string): Promise<{ size: number; contentType: string | null }> {
   const config = storageReady();
   const url = signRequest(config, { method: "HEAD", key, expiresSeconds: 120 });
-  const response = await fetch(url, { method: "HEAD" });
+  const response = await storageFetch(url, { method: "HEAD" });
   if (response.status === 404) {
     throw new ApiError(409, "file_not_uploaded", "对象尚未写入对象存储");
   }
   if (!response.ok) {
     throw new ApiError(503, "storage_unavailable", `对象存储 HEAD 失败：HTTP ${response.status}`);
   }
-  const length = Number(response.headers.get("content-length") ?? "0");
-  return {
-    size: Number.isFinite(length) && length > 0 ? length : 0,
-    contentType: response.headers.get("content-type"),
-  };
+  const contentType = response.headers.get("content-type");
+  const length = Number(response.headers.get("content-length") ?? "");
+  if (Number.isFinite(length) && length > 0) {
+    return { size: length, contentType };
+  }
+  return { size: await rangedObjectSize(config, key), contentType };
+}
+
+/**
+ * Supabase Storage compresses `text/*` objects and answers their HEAD with
+ * `content-encoding: gzip` and no `content-length` at all. Trusting HEAD alone
+ * therefore made every TXT/MD upload look empty and `/complete` rejected it
+ * with 409 `file_empty`, even though the PUT had stored the bytes. A one-byte
+ * ranged GET reports the real object size in `Content-Range: bytes 0-0/<total>`.
+ */
+async function rangedObjectSize(config: StorageConfig, key: string): Promise<number> {
+  const url = signRequest(config, { method: "GET", key, expiresSeconds: 120 });
+  const response = await storageFetch(url, { headers: { Range: "bytes=0-0" } });
+  if (response.status === 404) {
+    throw new ApiError(409, "file_not_uploaded", "对象尚未写入对象存储");
+  }
+  if (!response.ok) {
+    throw new ApiError(503, "storage_unavailable", `对象存储读取失败：HTTP ${response.status}`);
+  }
+  await response.body?.cancel();
+  if (response.status === 206) {
+    const match = /\/(\d+)\s*$/.exec(response.headers.get("content-range") ?? "");
+    if (match) {
+      return Number(match[1]);
+    }
+  }
+  const length = Number(response.headers.get("content-length") ?? "");
+  return Number.isFinite(length) && length > 0 ? length : 0;
 }
 
 export async function deleteObject(key: string): Promise<void> {
   const config = storageReady();
   const url = signRequest(config, { method: "DELETE", key, expiresSeconds: 120 });
-  const response = await fetch(url, { method: "DELETE" });
+  const response = await storageFetch(url, { method: "DELETE" });
   if (!response.ok && response.status !== 404) {
     throw new ApiError(503, "storage_unavailable", `对象存储 DELETE 失败：HTTP ${response.status}`);
   }

@@ -11,6 +11,15 @@
 
 export const MAX_PDF_PAGES = 10;
 
+/** Plain-text sources are paginated so the reader has pages to page through. */
+export const MAX_TEXT_CHARS_PER_PAGE = 3000;
+
+/**
+ * Only the head of a large text file is read: the server rejects extracted
+ * text above 2 MB, and a 25 MB file read whole would waste browser memory.
+ */
+const TEXT_READ_LIMIT_BYTES = 600_000;
+
 export type ExtractedPage = { page: number; text: string };
 
 export type PdfExtraction = {
@@ -20,6 +29,21 @@ export type PdfExtraction = {
   truncated: boolean;
   extractorVersion: string;
 };
+
+export type SourceKind = "pdf" | "text";
+
+/** Mirrors the server's accepted formats; office files have no extractor. */
+export function sourceKindFor(file: File): SourceKind | null {
+  const name = file.name.toLowerCase();
+  const type = (file.type || "").toLowerCase();
+  if (type.includes("pdf") || name.endsWith(".pdf")) {
+    return "pdf";
+  }
+  if (type.startsWith("text/") || name.endsWith(".txt") || name.endsWith(".md") || name.endsWith(".markdown")) {
+    return "text";
+  }
+  return null;
+}
 
 export async function sha256Hex(blob: Blob): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
@@ -84,4 +108,43 @@ export async function extractPdfText(
   } finally {
     await doc.destroy();
   }
+}
+
+/**
+ * Reads TXT / Markdown in the browser and splits it into reader-sized pages.
+ * Splitting on a blank line when one is close to the limit keeps paragraphs
+ * intact; the reported truncation flag is what the server stores, so a large
+ * file never looks fully parsed when only its head was read.
+ */
+export async function extractPlainText(
+  file: File,
+  maxPages = MAX_PDF_PAGES,
+): Promise<PdfExtraction> {
+  const slice = file.slice(0, TEXT_READ_LIMIT_BYTES);
+  const raw = await slice.text();
+  const normalized = raw.replace(/\r\n?/g, "\n").trim();
+  const pages: ExtractedPage[] = [];
+  let cursor = 0;
+  while (cursor < normalized.length && pages.length < maxPages) {
+    let end = Math.min(cursor + MAX_TEXT_CHARS_PER_PAGE, normalized.length);
+    if (end < normalized.length) {
+      const boundary = normalized.lastIndexOf("\n\n", end);
+      if (boundary > cursor + MAX_TEXT_CHARS_PER_PAGE / 2) {
+        end = boundary;
+      }
+    }
+    const text = normalized.slice(cursor, end).trim();
+    if (text) {
+      pages.push({ page: pages.length + 1, text });
+    }
+    cursor = end;
+  }
+  const characters = pages.reduce((sum, page) => sum + page.text.length, 0);
+  return {
+    pages,
+    pageTotal: pages.length,
+    characters,
+    truncated: cursor < normalized.length || file.size > TEXT_READ_LIMIT_BYTES,
+    extractorVersion: "text-utf8",
+  };
 }

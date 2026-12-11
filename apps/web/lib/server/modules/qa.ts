@@ -5,7 +5,8 @@ import {
   type TxSql,
 } from "@/lib/server/db";
 import { ApiError, jsonResponse, validationError } from "@/lib/server/errors";
-import { requireUuidParam } from "@/lib/server/modules/common";
+import { toIso } from "@/lib/server/serialize";
+import { requireUuidParam, requireWorkspace } from "@/lib/server/modules/common";
 
 import {
   type AiMessage,
@@ -508,9 +509,7 @@ async function recordAiCall(call: AuditCall): Promise<void> {
 
 function sseFrame(event: string, data: unknown): string {
   return `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
-}
-
-function streamHeaders(requestId: string): HeadersInit {
+}function streamHeaders(requestId: string): HeadersInit {
   return {
     "content-type": "text/event-stream; charset=utf-8",
     "cache-control": "no-store",
@@ -518,6 +517,303 @@ function streamHeaders(requestId: string): HeadersInit {
     "x-accel-buffering": "no",
     "x-request-id": requestId,
   };
+}
+
+function parseThreadId(body: Record<string, unknown>): string | null {
+  if (body.thread_id === undefined || body.thread_id === null || body.thread_id === "") {
+    return null;
+  }
+  return optionalUuid(body.thread_id, "thread_id");
+}
+
+/**
+ * A thread id from the client must belong to this workspace and still be
+ * visible under RLS. Validating it before retrieval means a stale id answers a
+ * clean 404 instead of failing after the model has already produced an answer.
+ */
+async function requireThread(
+  tx: TxSql,
+  workspaceId: string,
+  threadId: string,
+): Promise<void> {
+  const rows = await tx<{ id: string }[]>`
+    select id
+    from qa_threads
+    where id = ${threadId}
+      and workspace_id = ${workspaceId}
+      and deleted_at is null
+    limit 1
+  `;
+  if (!rows[0]) {
+    throw new ApiError(404, "thread_not_found", "问答线程不存在或无权访问");
+  }
+}
+
+type PersistInput = {
+  userId: string;
+  workspaceId: string;
+  threadId: string | null;
+  scope: QaScope;
+  question: string;
+  answer: string;
+  mode: QaMode;
+  model: string | null;
+  usage: AiUsage | null;
+  latencyMs: number;
+  citations: Citation[];
+};
+
+type PersistResult = {
+  thread_id: string | null;
+  message_id: string | null;
+  persisted: boolean;
+};
+
+/**
+ * Writes the exchange exactly as it was answered: one qa_thread (created on the
+ * first question), the user message, the assistant message and one citation row
+ * per real `source_spans` hit. The chat history and the workspace counter both
+ * read these tables, so the answer would otherwise be invisible forever.
+ */
+async function persistExchange(input: PersistInput): Promise<PersistResult> {
+  try {
+    return await withTransaction(async (tx) => {
+      await setCurrentUser(tx, input.userId);
+      await requireWorkspace(tx, input.userId, input.workspaceId);
+
+      let threadId = input.threadId;
+      const scopeType = input.scope.sourceId ? "source" : "workspace";
+      const scopeId = input.scope.sourceId;
+      if (threadId) {
+        await tx`
+          update qa_threads
+          set last_message_at = now(),
+              scope_type = ${scopeType},
+              scope_id = ${scopeId}
+          where id = ${threadId}
+        `;
+      } else {
+        const created = await tx<{ id: string }[]>`
+          insert into qa_threads (
+            workspace_id, user_id, title, scope_type, scope_id, last_message_at
+          )
+          values (
+            ${input.workspaceId}, ${input.userId}, ${input.question.slice(0, 80)},
+            ${scopeType}, ${scopeId}, now()
+          )
+          returning id
+        `;
+        threadId = created[0]?.id ?? null;
+        if (!threadId) {
+          throw new Error("qa_thread insert returned no id");
+        }
+      }
+
+      await tx`
+        insert into qa_messages (
+          thread_id, workspace_id, role, content, status, content_json, created_at
+        )
+        values (
+          ${threadId}, ${input.workspaceId}, 'user', ${input.question}, 'completed',
+          ${tx.json({ mode: input.mode, retrieval_method: "keyword_trgm" })},
+          clock_timestamp()
+        )
+      `;
+
+      const assistant = await tx<{ id: string }[]>`
+        insert into qa_messages (
+          thread_id, workspace_id, role, content, status, model,
+          prompt_tokens, completion_tokens, latency_ms, content_json, created_at
+        )
+        values (
+          ${threadId}, ${input.workspaceId}, 'assistant', ${input.answer}, 'completed',
+          ${input.model}, ${input.usage?.prompt_tokens ?? null},
+          ${input.usage?.completion_tokens ?? null}, ${Math.round(input.latencyMs)},
+          ${tx.json({
+            mode: input.mode,
+            answer_is_demo: input.mode === "demo",
+            citations_are_demo: false,
+            citation_count: input.citations.length,
+          })},
+          clock_timestamp()
+        )
+        returning id
+      `;
+      const messageId = assistant[0]?.id ?? null;
+
+      if (messageId && input.citations.length > 0) {
+        await tx`
+          insert into citations (message_id, workspace_id, source_span_id, title, quote, rank)
+          select
+            ${messageId}::uuid, ${input.workspaceId}::uuid,
+            v.source_span_id::uuid, v.title, v.quote, v.rank
+          from unnest(
+            ${tx.array(input.citations.map((citation) => citation.source_span_id))}::uuid[],
+            ${tx.array(input.citations.map((citation) => citation.source_title))}::text[],
+            ${tx.array(input.citations.map((citation) => citation.quote))}::text[],
+            ${tx.array(input.citations.map((_, index) => index + 1))}::int[]
+          ) as v(source_span_id, title, quote, rank)
+        `;
+      }
+
+      return { thread_id: threadId, message_id: messageId, persisted: true };
+    });
+  } catch (error) {
+    // The answer itself stays usable, but the caller is told the history did
+    // not land instead of silently losing it.
+    console.error(
+      "[qa] failed to persist exchange",
+      error instanceof Error ? error.message : "unknown error",
+    );
+    return { thread_id: null, message_id: null, persisted: false };
+  }
+}
+
+type ThreadRow = {
+  id: string;
+  workspace_id: string;
+  title: string | null;
+  scope_type: string;
+  scope_id: string | null;
+  last_message_at: Date | null;
+  created_at: Date;
+  message_count: number;
+};
+
+function toThreadOut(row: ThreadRow): Record<string, unknown> {
+  return {
+    id: row.id,
+    title: row.title,
+    scope_type: row.scope_type,
+    scope_id: row.scope_id,
+    last_message_at: toIso(row.last_message_at ?? row.created_at),
+    created_at: toIso(row.created_at),
+    message_count: Number(row.message_count) || 0,
+  };
+}
+
+async function listThreads(
+  request: Request,
+  context: RouteContext,
+): Promise<Response> {
+  const user = await requireUser(request);
+  const workspaceId = requireUuidParam(context.params, "workspaceId");
+  const url = new URL(request.url);
+  const rawLimit = Number(url.searchParams.get("limit") ?? "20");
+  const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(Math.trunc(rawLimit), 1), 50) : 20;
+
+  const rows = await withTransaction(async (tx) => {
+    await setCurrentUser(tx, user.id);
+    await requireWorkspace(tx, user.id, workspaceId);
+    return tx<ThreadRow[]>`
+      select t.id, t.workspace_id, t.title, t.scope_type, t.scope_id, t.last_message_at, t.created_at,
+             (select count(*)::int from qa_messages m where m.thread_id = t.id) as message_count
+      from qa_threads t
+      where t.workspace_id = ${workspaceId}
+        and t.deleted_at is null
+      order by coalesce(t.last_message_at, t.created_at) desc, t.created_at desc
+      limit ${limit}
+    `;
+  });
+
+  return jsonResponse({ items: rows.map(toThreadOut), total: rows.length }, 200, context.requestId);
+}
+
+type MessageRow = {
+  id: string;
+  thread_id: string;
+  role: string;
+  content: string | null;
+  status: string;
+  model: string | null;
+  latency_ms: number | null;
+  content_json: Record<string, unknown> | null;
+  created_at: Date;
+};
+
+type CitationRow = {
+  message_id: string;
+  source_span_id: string | null;
+  title: string | null;
+  quote: string | null;
+  rank: number;
+};
+
+async function listThreadMessages(
+  request: Request,
+  context: RouteContext,
+): Promise<Response> {
+  const user = await requireUser(request);
+  const threadId = requireUuidParam(context.params, "threadId");
+
+  const result = await withTransaction(async (tx) => {
+    await setCurrentUser(tx, user.id);
+    const threads = await tx<ThreadRow[]>`
+      select t.id, t.workspace_id, t.title, t.scope_type, t.scope_id, t.last_message_at, t.created_at,
+             (select count(*)::int from qa_messages m where m.thread_id = t.id) as message_count
+      from qa_threads t
+      where t.id = ${threadId}
+        and t.deleted_at is null
+      limit 1
+    `;
+    const thread = threads[0];
+    if (!thread) {
+      throw new ApiError(404, "thread_not_found", "问答线程不存在或无权访问");
+    }
+    await requireWorkspace(tx, user.id, thread.workspace_id);
+
+    const messages = await tx<MessageRow[]>`
+      select id, thread_id, role, content, status, model, latency_ms, content_json, created_at
+      from qa_messages
+      where thread_id = ${threadId}
+      order by created_at asc, case role when 'user' then 0 else 1 end asc, id asc
+      limit 200
+    `;
+    const messageIds = messages.map((message) => message.id);
+    const citations = messageIds.length
+      ? await tx<CitationRow[]>`
+          select message_id, source_span_id, title, quote, rank
+          from citations
+          where message_id in ${tx(messageIds)}
+          order by rank asc
+        `
+      : [];
+    return { thread, messages, citations };
+  });
+
+  const byMessage = new Map<string, CitationRow[]>();
+  for (const citation of result.citations) {
+    const list = byMessage.get(citation.message_id) ?? [];
+    list.push(citation);
+    byMessage.set(citation.message_id, list);
+  }
+
+  return jsonResponse(
+    {
+      thread: toThreadOut(result.thread),
+      messages: result.messages.map((message) => ({
+        id: message.id,
+        role: message.role,
+        content: message.content,
+        status: message.status,
+        model: message.model,
+        latency_ms: message.latency_ms,
+        mode:
+          message.content_json && typeof message.content_json.mode === "string"
+            ? message.content_json.mode
+            : null,
+        created_at: toIso(message.created_at),
+        citations: (byMessage.get(message.id) ?? []).map((citation) => ({
+          source_span_id: citation.source_span_id,
+          title: citation.title,
+          quote: citation.quote,
+          rank: Number(citation.rank) || 0,
+        })),
+      })),
+    },
+    200,
+    context.requestId,
+  );
 }
 
 async function qa(
@@ -533,10 +829,14 @@ async function qa(
   const scope = parseScope(body);
   const limit = parseLimit(body);
   const stream = body.stream === true;
+  const threadId = parseThreadId(body);
   const startedAt = Date.now();
 
   const retrieved = await withTransaction(async (tx) => {
     await setCurrentUser(tx, user.id);
+    if (threadId) {
+      await requireThread(tx, workspaceId, threadId);
+    }
     const resolution = await resolveScope(tx, user.id, workspaceId, scope);
     const result = await retrieveCitations(
       tx,
@@ -573,6 +873,19 @@ async function qa(
   if (mode !== "model") {
     const answer = mode === "demo" ? demoAnswer(retrieved.citations) : noContextAnswer();
     const latencyMs = Date.now() - startedAt;
+    const persistence = await persistExchange({
+      userId: user.id,
+      workspaceId,
+      threadId,
+      scope,
+      question,
+      answer,
+      mode,
+      model: null,
+      usage: null,
+      latencyMs,
+      citations: retrieved.citations,
+    });
     const payload = {
       mode,
       answer,
@@ -580,6 +893,7 @@ async function qa(
       model: null,
       usage: null,
       latency_ms: latencyMs,
+      ...persistence,
     };
 
     await recordAiCall({
@@ -614,6 +928,7 @@ async function qa(
               usage: null,
               latency_ms: latencyMs,
               empty: shared.empty,
+              ...persistence,
             }),
           ),
         );
@@ -633,6 +948,19 @@ async function qa(
     try {
       const result = await completeChat(messages);
       const latencyMs = Date.now() - startedAt;
+      const persistence = await persistExchange({
+        userId: user.id,
+        workspaceId,
+        threadId,
+        scope,
+        question,
+        answer: result.content,
+        mode: "model",
+        model: result.model,
+        usage: result.usage,
+        latencyMs,
+        citations: retrieved.citations,
+      });
       await recordAiCall({
         userId: user.id,
         workspaceId,
@@ -657,6 +985,7 @@ async function qa(
           model: result.model,
           usage: result.usage,
           latency_ms: latencyMs,
+          ...persistence,
         },
         200,
         context.requestId,
@@ -701,6 +1030,7 @@ async function qa(
       send("citations", shared);
       let usage: AiUsage | null = null;
       let failed: ApiError | null = null;
+      let answerText = "";
 
       try {
         for await (const chunk of streamChat(messages)) {
@@ -708,6 +1038,7 @@ async function qa(
             usage = chunk.usage;
           }
           if (chunk.delta) {
+            answerText += chunk.delta;
             if (!send("delta", { delta: chunk.delta })) {
               break;
             }
@@ -727,12 +1058,26 @@ async function qa(
 
       const latencyMs = Date.now() - startedAt;
       if (!failed) {
+        const persistence = await persistExchange({
+          userId: user.id,
+          workspaceId,
+          threadId,
+          scope,
+          question,
+          answer: answerText,
+          mode: "model",
+          model: modelConfig.model,
+          usage,
+          latencyMs,
+          citations: retrieved.citations,
+        });
         send("done", {
           mode: "model",
           model: modelConfig.model,
           usage,
           latency_ms: latencyMs,
           empty: false,
+          ...persistence,
         });
       }
 
@@ -767,4 +1112,14 @@ async function qa(
 
 export const qaRoutes: ModuleRoute[] = [
   { method: "POST", pattern: "/api/v1/workspaces/:workspaceId/qa", handler: qa },
+  {
+    method: "GET",
+    pattern: "/api/v1/workspaces/:workspaceId/qa/threads",
+    handler: listThreads,
+  },
+  {
+    method: "GET",
+    pattern: "/api/v1/qa/threads/:threadId/messages",
+    handler: listThreadMessages,
+  },
 ];

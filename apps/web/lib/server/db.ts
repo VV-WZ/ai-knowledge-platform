@@ -28,6 +28,20 @@ const LIVE_IDLE_THRESHOLD_MS = 5_000;
 const LIVE_PROBE_TIMEOUT_MS = 2_000;
 const LIVE_RECONNECT_TIMEOUT_MS = 6_000;
 
+/**
+ * A freshly started container has no pooled socket yet: the first query pays
+ * the full DNS + TCP + TLS + Supavisor auth handshake. Measured in-container
+ * against aws-1-us-west-2 that is ~2.8-3s, which is longer than both the 2s
+ * liveness probe and the 4s warm health budget. Those budgets are only meant
+ * for reusing an established socket, so until the first query has succeeded
+ * they must not apply or cold start answers 503 before the socket is even up.
+ */
+const COLD_START_GRACE_MS = 8_000;
+
+function hasCompletedQuery(): boolean {
+  return lastDatabaseSuccessAt > 0;
+}
+
 let lastDatabaseSuccessAt = 0;
 
 function envInt(name: string, fallback: number): number {
@@ -44,7 +58,11 @@ function statementTimeoutMs(): number {
 }
 
 function healthTimeoutMs(): number {
-  return envInt("APP_DB_HEALTH_TIMEOUT_MS", DEFAULT_HEALTH_TIMEOUT_MS);
+  const configured = envInt("APP_DB_HEALTH_TIMEOUT_MS", DEFAULT_HEALTH_TIMEOUT_MS);
+  // Readiness is the first caller on a cold instance, so its budget has to
+  // cover the initial handshake too; otherwise the platform sees 503 while the
+  // connection is still being established and restarts a healthy instance.
+  return hasCompletedQuery() ? configured : Math.max(configured, COLD_START_GRACE_MS);
 }
 
 /** Raised when a database operation exceeds its local deadline. */
@@ -226,6 +244,15 @@ function databaseUnavailable(cause: unknown): ApiError {
  * the whole pool when the probe does not answer.
  */
 async function ensureLive(): Promise<void> {
+  // No query has succeeded in this process yet, so there is no reused socket to
+  // validate. Probing here would spend the 2s probe budget on the initial
+  // cross-region Supavisor handshake, time out, and tear the pool down while it
+  // is still connecting; the caller then answered 503. That is exactly how the
+  // first request after a cold start failed. Let the operation dial under its
+  // own read/write deadline instead.
+  if (!hasCompletedQuery()) {
+    return;
+  }
   if (Date.now() - lastDatabaseSuccessAt < LIVE_IDLE_THRESHOLD_MS) {
     return;
   }

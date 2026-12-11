@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; expired?: string }>;
 }) {
   const session = await serverApi<User>("/api/v1/users/me");
   if (session.ok) {
@@ -21,6 +21,7 @@ export default async function LoginPage({
     params.next && params.next.startsWith("/") && !params.next.startsWith("//")
       ? params.next
       : "/w";
+  const expired = params.expired === "1";
 
   return (
     <div>
@@ -28,6 +29,14 @@ export default async function LoginPage({
       <p className="mt-2 text-small text-muted">
         使用你的账号进入工作台。会话由后端 HttpOnly Cookie 管理。
       </p>
+      {expired ? (
+        <div
+          role="status"
+          className="mt-4 rounded-sm border border-amber/40 bg-amber/10 px-3 py-2 text-small text-amber"
+        >
+          登录状态已过期或已被吊销，请重新登录后继续刚才的操作。本次提示只出现一次。
+        </div>
+      ) : null}
       <div className="mt-7">
         <LoginForm next={next} />
       </div>

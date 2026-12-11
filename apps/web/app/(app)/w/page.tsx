@@ -273,7 +273,7 @@ export default async function WorkbenchPage() {
                   <EmptyState
                     icon="upload"
                     title="还在等第一份资料"
-                    description="上传 PDF、Word、PPT 或 Markdown，解析完成后就能生成解读与问答。"
+                    description="上传 PDF / TXT / MD，解析完成后就能生成解读与问答。"
                     action={
                       <Link href="/import" className={buttonClass("primary", "md")}>
                         <Icon name="upload" size={16} />
@@ -355,7 +355,7 @@ export default async function WorkbenchPage() {
               </CardHeader>
               <CardContent className="pt-4">
                 <div className="space-y-1">
-                  <QuickLink href="/import" icon="upload" label="导入资料" hint="PDF / DOCX / PPTX" />
+                  <QuickLink href="/import" icon="upload" label="导入资料" hint="PDF / TXT / MD" />
                   <QuickLink
                     href={primaryWorkspace ? `/w/${primaryWorkspace.id}/research` : "/workspaces"}
                     icon="compass"
@@ -409,7 +409,7 @@ function UploadCard({ hasSources }: { hasSources: boolean }) {
               {hasSources ? "继续添加资料" : "从第一份资料开始"}
             </h2>
             <p className="mt-1 max-w-xl text-pretty text-small leading-5 text-muted">
-              支持 PDF、DOCX、PPTX、XLSX、TXT 与 Markdown；解析完成后可以生成解读、导图与带来源的问答。
+              支持 PDF / TXT / MD；解析完成后可以生成解读、导图与带来源的问答。DOCX / PPTX / XLSX 比赛版暂不支持。
             </p>
           </div>
         </div>

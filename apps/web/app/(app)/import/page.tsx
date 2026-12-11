@@ -15,7 +15,13 @@ import {
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ErrorState } from "@/components/ui/States";
 import { clientApi } from "@/lib/client-api";
-import { MAX_PDF_PAGES, extractPdfText, sha256Hex } from "@/lib/browser-extract";
+import {
+  MAX_PDF_PAGES,
+  extractPdfText,
+  extractPlainText,
+  sha256Hex,
+  sourceKindFor,
+} from "@/lib/browser-extract";
 
 type Workspace = { id: string; name: string };
 
@@ -36,10 +42,6 @@ type SourceDetail = {
   } | null;
   outline: { level: number; title: string; page?: number }[];
 };
-
-function isPdfFile(file: File): boolean {
-  return file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
-}
 
 /** Browser computes SHA-256; the server records it as a client-reported value. */
 async function uploadFile(workspaceId: string, file: File, title: string): Promise<string> {
@@ -121,7 +123,7 @@ export default function ImportPage() {
     () =>
       file
         ? `${file.name} · ${(file.size / 1024).toFixed(1)} KB`
-        : "单文件上限 25 MB；支持 PDF / DOCX / PPTX / XLSX / TXT / MD",
+        : "单文件上限 25 MB；支持 PDF / TXT / MD",
     [file],
   );
 
@@ -155,13 +157,19 @@ export default function ImportPage() {
 
   async function extractInBrowser() {
     if (!file || !result) throw new Error("请先上传文件");
-    if (!isPdfFile(file)) {
-      throw new Error("比赛版暂不支持该格式解析");
+    const kind = sourceKindFor(file);
+    if (!kind) {
+      throw new Error("比赛版暂不支持该格式解析（仅 PDF / TXT / MD）");
     }
-    setMessage("浏览器提取 PDF 文本…");
-    const extraction = await extractPdfText(file);
+    setMessage(kind === "pdf" ? "浏览器提取 PDF 文本…" : "浏览器读取文本并分页…");
+    const extraction =
+      kind === "pdf" ? await extractPdfText(file) : await extractPlainText(file);
     if (extraction.characters === 0) {
-      throw new Error("PDF 未提取到文本（可能是扫描件），未写入数据库");
+      throw new Error(
+        kind === "pdf"
+          ? "PDF 未提取到文本（可能是扫描件），未写入数据库"
+          : "文件未读取到文本，未写入数据库",
+      );
     }
     setMessage(`提取到 ${extraction.pages.length} 页，写入数据库…`);
     const response = await clientApi<SourceDetail>(`/api/v1/sources/${result.id}/text`, {
@@ -206,7 +214,7 @@ export default function ImportPage() {
           </>
         }
         title="导入一份真实资料"
-        description="浏览器直传私有对象存储（不再经过服务端中转）；比赛版没有 Python 解析器，PDF 由浏览器 pdf.js 提取文本后写回数据库，状态如实记录为 pending_manual / parsed_browser。"
+        description="浏览器直传私有对象存储（不再经过服务端中转）；比赛版没有 Python 解析器，PDF 由浏览器 pdf.js 提取文本、TXT / MD 由浏览器读取后分页，写回数据库，状态如实记录为 pending_manual / parsed_browser。DOCX / PPTX / XLSX 当前没有浏览器端提取能力，未列入支持范围。"
         meta={
           <>
             <Badge tone="signal" dot>
@@ -265,10 +273,13 @@ export default function ImportPage() {
                   <input
                     className="w-full text-small text-muted file:mr-3 file:rounded-sm file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-sm file:text-ink"
                     type="file"
-                    accept=".pdf,.docx,.pptx,.xlsx,.txt,.md"
+                    accept=".pdf,.txt,.md"
                     onChange={(event) => setFile(event.target.files?.[0] ?? null)}
                   />
                   <span className="text-caption text-faint">{fileHint}</span>
+                  <span className="text-caption text-amber">
+                    DOCX / PPTX / XLSX 比赛版暂不支持：既没有浏览器端提取能力，也不会出现在可选格式里。
+                  </span>
                 </label>
               </div>
 
@@ -293,8 +304,8 @@ export default function ImportPage() {
             </CardHeader>
             <CardContent>
               <p className="text-small text-muted">
-                当前只支持文件直传；DOCX / PPTX / XLSX / TXT / MD 可以完成上传登记，但文本解析同样标记为 pending_manual，
-                调用文本接口会返回「比赛版暂不支持该格式解析」。
+                当前只支持文件直传。PDF / TXT / MD 上传登记后可在浏览器完成提取；DOCX / PPTX / XLSX
+                没有浏览器端提取能力，上传接口会直接返回「比赛版暂不支持该格式解析」，页面不再提供入口。
               </p>
             </CardContent>
           </Card>
@@ -321,7 +332,7 @@ export default function ImportPage() {
                         文件已登记，服务端未解析（比赛版没有 Python 解析器），状态保持
                         pending_manual。
                       </p>
-                      {file && isPdfFile(file) ? (
+                      {file && sourceKindFor(file) ? (
                         <Button
                           variant="secondary"
                           size="sm"
@@ -330,7 +341,9 @@ export default function ImportPage() {
                           onClick={() => run(extractInBrowser)}
                         >
                           <Icon name="file" size={15} />
-                          浏览器提取 PDF 文本（前 {MAX_PDF_PAGES} 页）
+                          {sourceKindFor(file) === "pdf"
+                            ? `浏览器提取 PDF 文本（前 ${MAX_PDF_PAGES} 页）`
+                            : "浏览器读取文本并分页"}
                         </Button>
                       ) : (
                         <p className="mt-2 text-cinnabar">比赛版暂不支持该格式解析。</p>
@@ -400,7 +413,7 @@ export default function ImportPage() {
                 </div>
               ) : (
                 <p className="text-small text-muted">
-                  上传后先显示 pending_manual 与直传结果；PDF 点击上方按钮由浏览器提取文本，
+                  上传后先显示 pending_manual 与直传结果；PDF / TXT / MD 点击上方按钮由浏览器提取文本，
                   成功后状态变为 parsed_browser，并展示真实页数与字符数。
                 </p>
               )}

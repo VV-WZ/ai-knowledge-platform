@@ -586,6 +586,7 @@ export function NotebookWorkbench({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [query, setQuery] = useState("");
+  const [searching, setSearching] = useState(false);
   const [searchResult, setSearchResult] = useState<NotebookSearch | null>(null);
   const [dragBlockId, setDragBlockId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<{ id: string; position: "before" | "after" } | null>(
@@ -838,14 +839,20 @@ export function NotebookWorkbench({
       setSearchResult(null);
       return;
     }
-    const response = await clientApi<NotebookSearch>(
-      `/api/v1/notebooks/${activeId}/search?q=${encodeURIComponent(query.trim())}`,
-    );
-    if (!response.ok) {
-      setError(response.error);
-      return;
+    setSearching(true);
+    setError("");
+    try {
+      const response = await clientApi<NotebookSearch>(
+        `/api/v1/notebooks/${activeId}/search?q=${encodeURIComponent(query.trim())}`,
+      );
+      if (!response.ok) {
+        setError(response.error);
+        return;
+      }
+      setSearchResult(response.data);
+    } finally {
+      setSearching(false);
     }
-    setSearchResult(response.data);
   }
 
   async function exportMarkdown() {
@@ -1085,11 +1092,23 @@ export function NotebookWorkbench({
                 }}
                 placeholder="笔记本全文搜索（标题 / 正文 / 标签）"
                 className="focus-ring h-8 w-full rounded-sm border border-line bg-surface pl-8 pr-2 text-[11px] text-ink"
+                disabled={searching}
               />
             </div>
-            <Button size="sm" variant="primary" onClick={() => void runSearch()}>
-              搜索
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => void runSearch()}
+              disabled={searching || !query.trim()}
+            >
+              {searching ? "搜索中…" : "搜索"}
             </Button>
+            {searching ? (
+              <span role="status" className="text-[11px] text-muted">
+                <Icon name="clock" size={12} className="mr-1 inline align-[-2px] text-amber" />
+                正在检索笔记本，首次搜索可能需要数秒…
+              </span>
+            ) : null}
             {query ? (
               <Button
                 size="sm"

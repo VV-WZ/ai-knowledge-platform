@@ -15,6 +15,8 @@ export type LensItem = {
   label: string;
   icon: IconName;
   hint: string;
+  /** Reachable for navigation, but the contest build has no implementation. */
+  unavailable?: boolean;
 };
 
 export const LENSES: LensItem[] = [
@@ -23,8 +25,8 @@ export const LENSES: LensItem[] = [
   { slug: "explain", label: "解读", icon: "presentation", hint: "一页页理解资料" },
   { slug: "map", label: "导图", icon: "network", hint: "可追溯的知识结构" },
   { slug: "ask", label: "问答", icon: "message", hint: "带来源的上下文问答" },
-  { slug: "research", label: "研究", icon: "compass", hint: "问题账本与证据" },
-  { slug: "sim", label: "仿真", icon: "flask", hint: "真实运行与可视化" },
+  { slug: "research", label: "研究", icon: "compass", hint: "比赛版暂未开放", unavailable: true },
+  { slug: "sim", label: "仿真", icon: "flask", hint: "比赛版暂未开放", unavailable: true },
   { slug: "notes", label: "笔记", icon: "sticky", hint: "沉淀自己的理解" },
 ];
 
