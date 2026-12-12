@@ -1,0 +1,71 @@
+{
+  "citationLabel": "在阅读器定位第 2 页",
+  "citation": {
+    "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/662dca2c-8b3c-46da-a725-2f9cd0d441f2/explain?source=a2e3ace4-a354-42fd-b7d8-81d45ef5a0ee&sourcePage=2&deck=41959595-02e8-4efb-9acd-f1cff5580a11&page=7fc2f3d1-31d6-485a-bccc-ea729e9236b7",
+    "sourcePageParam": "2",
+    "highlightedCount": 1,
+    "highlightedText": "原文 p.21 段锚点2 Method: Scaled Dot-Product Attention\n\nThe method compares a query with a set of keys using scaled dot-produ"
+  },
+  "noteBlock": {
+    "count": 4,
+    "title": "How is scaled dot-product attention computed?",
+    "answerLength": 1281,
+    "answerHead": "【演示模式】这是演示数据，未调用真实模型。\n已从资料库检索到 4 条真实原文片段，下面只是按检索结果做的摘录提示，不代表模型生成：\n1. 《demo-sourc",
+    "hasBody": true
+  },
+  "upload": {
+    "title": "upload-check-141755",
+    "status": "parsed_browser",
+    "pagesExtracted": 4,
+    "pageTotal": 4,
+    "characters": 1828,
+    "truncated": false
+  },
+  "readerToolbar": {
+    "found": true,
+    "count": 8,
+    "controls": [
+      {
+        "label": "收起目录",
+        "w": 32,
+        "h": 32
+      },
+      {
+        "label": "切换解读",
+        "w": 145,
+        "h": 32
+      },
+      {
+        "label": "新建",
+        "w": 55,
+        "h": 32
+      },
+      {
+        "label": "收藏本页",
+        "w": 32,
+        "h": 32
+      },
+      {
+        "label": "页面批注",
+        "w": 32,
+        "h": 32
+      },
+      {
+        "label": "版本记录",
+        "w": 32,
+        "h": 32
+      },
+      {
+        "label": "全屏",
+        "w": 32,
+        "h": 32
+      },
+      {
+        "label": "收起阅读器问答",
+        "w": 45,
+        "h": 32
+      }
+    ]
+  },
+  "askMobileNewChat": null
+}

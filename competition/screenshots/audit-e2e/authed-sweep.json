@@ -1,0 +1,797 @@
+{
+  "base": "https://37oui8aeb5r2kwugzn9.traesite.cn",
+  "facts": {
+    "steps": [
+      {
+        "n": "workbench",
+        "url": "/w",
+        "status": 200,
+        "heading": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 09 审计甲 09040927 2 个工作区 搜索工作区、页面、",
+        "empty": true,
+        "errorState": false,
+        "len": 956
+      },
+      {
+        "n": "workspaces",
+        "url": "/workspaces",
+        "status": 200,
+        "heading": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 09 审计甲 09040927 2 个工作区 搜索工作区、页面、",
+        "empty": false,
+        "errorState": false,
+        "len": 464
+      },
+      {
+        "n": "overview",
+        "url": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/overview",
+        "status": 200,
+        "heading": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 09 审计甲 09040927 2 个工作区 搜索工作区、页面、",
+        "empty": true,
+        "errorState": false,
+        "len": 1417
+      },
+      {
+        "n": "sources",
+        "url": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/sources",
+        "status": 200,
+        "heading": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 09 审计甲 09040927 2 个工作区 搜索工作区、页面、",
+        "empty": true,
+        "errorState": false,
+        "len": 582
+      },
+      {
+        "n": "explain",
+        "url": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/explain?deck=eaf6fbad-3da6-4a3a-8ec0-285ae2813301&page=53b42906-5a1a-45e4-a8fe-105eab6a7f72",
+        "status": 200,
+        "heading": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 09 审计甲 09040927 2 个工作区 搜索工作区、页面、",
+        "empty": false,
+        "errorState": false,
+        "len": 1485
+      },
+      {
+        "n": "ask",
+        "url": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/ask",
+        "status": 200,
+        "heading": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 09 审计甲 09040927 2 个工作区 搜索工作区、页面、",
+        "empty": false,
+        "errorState": false,
+        "len": 554
+      },
+      {
+        "n": "map",
+        "url": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/map",
+        "status": 200,
+        "heading": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 09 审计甲 09040927 2 个工作区 搜索工作区、页面、",
+        "empty": true,
+        "errorState": false,
+        "len": 1123
+      },
+      {
+        "n": "notes",
+        "url": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/notes",
+        "status": 200,
+        "heading": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 09 审计甲 09040927 2 个工作区 搜索工作区、页面、",
+        "empty": false,
+        "errorState": false,
+        "len": 910
+      },
+      {
+        "n": "research",
+        "url": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/research",
+        "status": 200,
+        "heading": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 09 审计甲 09040927 2 个工作区 搜索工作区、页面、",
+        "empty": true,
+        "errorState": true,
+        "len": 778
+      },
+      {
+        "n": "sim",
+        "url": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/sim",
+        "status": 200,
+        "heading": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 09 审计甲 09040927 2 个工作区 搜索工作区、页面、",
+        "empty": true,
+        "errorState": true,
+        "len": 837
+      },
+      {
+        "n": "kb",
+        "url": "/kb",
+        "status": 200,
+        "heading": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 09 审计甲 09040927 2 个工作区 搜索工作区、页面、",
+        "empty": false,
+        "errorState": false,
+        "len": 180
+      },
+      {
+        "n": "notebooks-global",
+        "url": "/notebooks",
+        "status": 200,
+        "heading": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 09 审计甲 09040927 2 个工作区 搜索工作区、页面、",
+        "empty": false,
+        "errorState": false,
+        "len": 234
+      },
+      {
+        "n": "memory",
+        "url": "/memory",
+        "status": 200,
+        "heading": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 09 审计甲 09040927 2 个工作区 搜索工作区、页面、",
+        "empty": false,
+        "errorState": false,
+        "len": 168
+      },
+      {
+        "n": "datasets",
+        "url": "/datasets",
+        "status": 200,
+        "heading": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 09 审计甲 09040927 2 个工作区 搜索工作区、页面、",
+        "empty": false,
+        "errorState": true,
+        "len": 451
+      },
+      {
+        "n": "channels",
+        "url": "/channels",
+        "status": 200,
+        "heading": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 09 审计甲 09040927 2 个工作区 搜索工作区、页面、",
+        "empty": false,
+        "errorState": true,
+        "len": 515
+      },
+      {
+        "n": "learn-lang",
+        "url": "/learn/lang",
+        "status": 200,
+        "heading": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 09 审计甲 09040927 2 个工作区 搜索工作区、页面、",
+        "empty": false,
+        "errorState": false,
+        "len": 389
+      },
+      {
+        "n": "learn-math",
+        "url": "/learn/math",
+        "status": 200,
+        "heading": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 09 审计甲 09040927 2 个工作区 搜索工作区、页面、",
+        "empty": false,
+        "errorState": false,
+        "len": 439
+      },
+      {
+        "n": "settings",
+        "url": "/settings",
+        "status": 200,
+        "heading": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 09 审计甲 09040927 2 个工作区 搜索工作区、页面、",
+        "empty": true,
+        "errorState": true,
+        "len": 1174
+      },
+      {
+        "n": "import",
+        "url": "/import",
+        "status": 200,
+        "heading": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 09 审计甲 09040927 2 个工作区 搜索工作区、页面、",
+        "empty": true,
+        "errorState": false,
+        "len": 647
+      },
+      {
+        "n": "stats",
+        "url": "/import",
+        "status": 200,
+        "body": {
+          "workspace_id": "9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2",
+          "counts": {
+            "sources": 2,
+            "decks": 1,
+            "pages": 4,
+            "mindmap_nodes": 1,
+            "qa_threads": 0,
+            "research_issues": 0,
+            "notebooks": 1
+          },
+          "pipeline": {
+            "parse": "pending",
+            "index": "ready",
+            "deck": "ready"
+          },
+          "last_activity_at": "2026-12-11T17:11:11.358+00:00"
+        }
+      },
+      {
+        "n": "logout",
+        "url": "/login",
+        "hasLoginForm": true
+      },
+      {
+        "n": "login",
+        "url": "/w",
+        "showsWorkspace": true
+      }
+    ]
+  },
+  "log": {
+    "console": [
+      {
+        "page": "authed",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      },
+      {
+        "page": "authed",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 501 ()"
+      },
+      {
+        "page": "authed",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 501 ()"
+      },
+      {
+        "page": "authed",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 501 ()"
+      },
+      {
+        "page": "authed",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 501 ()"
+      },
+      {
+        "page": "authed",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 501 ()"
+      }
+    ],
+    "failed": [
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/notebooks?_rsc=X6B9gozf0plhsHkG",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/settings?_rsc=ycP_2DwIC2OCocL2",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/workspaces?status=active&view=list&_rsc=ycP_2DwIC2OCocL2",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/workspaces?status=archived&view=grid&_rsc=ycP_2DwIC2OCocL2",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/kb?_rsc=a6dtwGIMtg336gV1",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/map?_rsc=a6dtwGIMtg336gV1",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/notes?_rsc=a6dtwGIMtg336gV1",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/import?_rsc=zhfCj0vD8fbFpB3Q",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/kb?_rsc=LtpwJSwmMiWfu6nG",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/sources?_rsc=LtpwJSwmMiWfu6nG",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/settings?_rsc=LtpwJSwmMiWfu6nG",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/channels?_rsc=LtpwJSwmMiWfu6nG",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/research?_rsc=LtpwJSwmMiWfu6nG",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/ask?_rsc=O9EXnuzBfW35WOJj",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/decks/eaf6fbad-3da6-4a3a-8ec0-285ae2813301/progress",
+        "method": "POST",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w?_rsc=MOxMkHSRKG3fr6oH",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/channels?_rsc=YHAPkq1NF0zEtLxQ",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/sim?_rsc=YHAPkq1NF0zEtLxQ",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w?_rsc=cCnSV1TrQTqPKDCd",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/workspaces?_rsc=AMaovT6hQCd4HwyS",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w?_rsc=AMaovT6hQCd4HwyS",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/datasets?_rsc=AMaovT6hQCd4HwyS",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/memory?_rsc=UhlWxsHsqx1Qm2nR",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/notebooks?_rsc=5GZxY0uqXfv5WwUA",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/map?_rsc=5GZxY0uqXfv5WwUA",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/workspaces?_rsc=KuvqJlcaYhVAZOrI",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/memory?_rsc=K30U8QTYdd-kTgdj",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/explain?_rsc=K30U8QTYdd-kTgdj",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/ask?_rsc=K30U8QTYdd-kTgdj",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/settings?_rsc=K30U8QTYdd-kTgdj",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/map?_rsc=K30U8QTYdd-kTgdj",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/notebooks?_rsc=DPYAP3gB50usbBtD",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/memory?_rsc=DPYAP3gB50usbBtD",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/settings?_rsc=DPYAP3gB50usbBtD",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/datasets?_rsc=ffK4qztzd8hVKW3G",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/memory?_rsc=ffK4qztzd8hVKW3G",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/learn/math?_rsc=ffK4qztzd8hVKW3G",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/knowledge?q=&limit=200",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/knowledge/graph?q=&limit=200",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/notebooks?_rsc=ffK4qztzd8hVKW3G",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/datasets?_rsc=K2LeT9GHTgTdj3Su",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/channels?_rsc=zjCJ0-Y0cH1teZ9D",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/workspaces?_rsc=_BICkq-GBlX73Mjn",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/notebooks?_rsc=6UMUVQJJqOBeYZ86",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w?_rsc=6UMUVQJJqOBeYZ86",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/kb?_rsc=Vu8J0HpGeCO4WPCU",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/datasets?_rsc=Vu8J0HpGeCO4WPCU",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/channels?_rsc=j-_vjoKOn8bxlRO7",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/memory?_rsc=j-_vjoKOn8bxlRO7",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w?_rsc=m9R-wef6jQlf2psS",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/workspaces?_rsc=j-_vjoKOn8bxlRO7",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w?_rsc=sW2A7HEmFQnSVIMx",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/login?_rsc=2PWn4eNgFwgEGU5W",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w?_rsc=f3BC_7iwyAAuU3K2",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "authed",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w?_rsc=vW0DbnWsmAWFjL7L",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      }
+    ],
+    "requests": [
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/workspaces",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/overview",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/sources",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/explain",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/ask",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/map",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/notes",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/research",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/sim",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/kb",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces",
+        "status": 200,
+        "type": "fetch"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/notebooks",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/memory",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/memory/overview",
+        "status": 501,
+        "type": "fetch"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/memory/events?limit=8",
+        "status": 501,
+        "type": "fetch"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/memory/session",
+        "status": 501,
+        "type": "fetch"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/memory/profile",
+        "status": 501,
+        "type": "fetch"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/memory/facts?limit=200",
+        "status": 501,
+        "type": "fetch"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces",
+        "status": 200,
+        "type": "fetch"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/datasets",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/channels",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/learn/lang",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/learn/math",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/settings",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/import",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces",
+        "status": 200,
+        "type": "fetch"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/stats",
+        "status": 200,
+        "type": "fetch"
+      },
+      {
+        "page": "authed",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/settings",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "authed",
+        "method": "POST",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/auth/logout",
+        "status": 204,
+        "type": "fetch"
+      },
+      {
+        "page": "authed",
+        "method": "POST",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/auth/login",
+        "status": 200,
+        "type": "fetch"
+      }
+    ],
+    "steps": []
+  }
+}

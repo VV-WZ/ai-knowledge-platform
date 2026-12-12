@@ -1,0 +1,66 @@
+{
+  "results": [
+    {
+      "name": "online login",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "online sources",
+      "ok": true,
+      "detail": "status=200 ready=true overflow=false"
+    },
+    {
+      "name": "online reader",
+      "ok": true,
+      "detail": "status=200 ready=true overflow=false"
+    },
+    {
+      "name": "online ask",
+      "ok": true,
+      "detail": "status=200 ready=true overflow=false"
+    },
+    {
+      "name": "online map",
+      "ok": true,
+      "detail": "status=200 ready=true overflow=false"
+    },
+    {
+      "name": "online notes",
+      "ok": true,
+      "detail": "status=200 ready=true overflow=false"
+    },
+    {
+      "name": "online kb",
+      "ok": true,
+      "detail": "status=200 ready=true overflow=false"
+    },
+    {
+      "name": "online ask citation jump",
+      "ok": true,
+      "detail": "/w/73eea0dd-3d37-4b52-b87c-1cabf9edb06e/explain?source=43748e13-7619-4d78-a4a7-a1896deedfda&sourcePage=1 -> /w/73eea0dd-3d37-4b52-b87c-1cabf9edb06e/explain?source=43748e13-7619-4d78-a4a7-a1896deedfda&sourcePage=1&deck=4b62f235-ef7d-4792-97bf-8126230ba01a&page=0d31ccfe-bd53-49e0-ac87-5e208e70c9dc"
+    },
+    {
+      "name": "online reader anchor",
+      "ok": true,
+      "detail": "#source-page-1"
+    },
+    {
+      "name": "online map locate source",
+      "ok": true,
+      "detail": "nodes=13"
+    },
+    {
+      "name": "online console clean",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "online requests",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "consoleErrors": [],
+  "failedRequests": []
+}

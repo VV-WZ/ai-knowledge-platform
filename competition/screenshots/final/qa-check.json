@@ -1,0 +1,307 @@
+{
+  "capturedAt": "2026-12-11T21:15:39.279Z",
+  "site": "https://37oui8aeb5r2kwugzn9.traesite.cn",
+  "deployment": "dep_6b1c5e8a81c37875af0ed45d",
+  "workspaceId": "0651937a-dc0c-41ac-812a-5c4a499a14f8",
+  "sourceId": "15706609-18c7-4456-805e-d12c3e19719d",
+  "answerMode": "demo",
+  "answerLatencyMs": 2005,
+  "persisted": true,
+  "threadId": "7855b96c-a4b9-4b8b-b2f0-d09f50685938",
+  "citations": 1,
+  "qaThreadsCount": 1,
+  "threadListTotal": 1,
+  "steps": [
+    {
+      "label": "注册",
+      "request": "POST /api/v1/auth/register",
+      "status": 201,
+      "ms": 4271,
+      "body": {
+        "user": {
+          "id": "e8c9769f-deb3-4c50-a3bb-a1e7a6298c1c",
+          "email": "final.qa.1797023695141@example.com",
+          "display_name": "qa check",
+          "locale": "zh-CN",
+          "timezone": "Asia/Shanghai",
+          "is_admin": false,
+          "created_at": "2026-12-11T21:14:56.873+00:00"
+        },
+        "session": {
+          "expires_at": "2027-01-10T21:14:59.078+00:00"
+        }
+      }
+    },
+    {
+      "label": "建工作区",
+      "request": "POST /api/v1/workspaces",
+      "status": 201,
+      "ms": 4935,
+      "body": {
+        "id": "0651937a-dc0c-41ac-812a-5c4a499a14f8",
+        "owner_id": "e8c9769f-deb3-4c50-a3bb-a1e7a6298c1c",
+        "name": "问答复核 1797023695141",
+        "template": "free",
+        "status": "active",
+        "last_activity_at": "2026-12-11T21:15:02.961+00:00",
+        "version": 1,
+        "created_at": "2026-12-11T21:15:02.961+00:00"
+      }
+    },
+    {
+      "label": "init",
+      "request": "POST /api/v1/workspaces/0651937a-dc0c-41ac-812a-5c4a499a14f8/uploads",
+      "status": 201,
+      "ms": 2010,
+      "body": {
+        "file": {
+          "id": "c4705dd7-5c5d-45f5-8938-8d2be024b9f4",
+          "workspace_id": "0651937a-dc0c-41ac-812a-5c4a499a14f8",
+          "purpose": "source",
+          "original_name": "qa-check.txt",
+          "mime": "text/plain",
+          "size_bytes": 180,
+          "sha256": null,
+          "status": "pending",
+          "created_at": "2026-12-11T21:15:05.151+00:00"
+        },
+        "upload": {
+          "mode": "single",
+          "method": "PUT",
+          "url": "https://sgciymlsqsrwjgbenvpy.storage.supabase.co/storage/v1/s3/kb-files/workspaces/0651937a-dc0c-41ac-812a-5c4a499a14f8/files/c4705dd7-5c5d-45f5-8938-8d2be024b9f4/qa-check.txt?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=773563d666ab5ad54ed77abfb15695a6%2F20261211%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261211T211505Z&X-Amz-Expires=900&X-Amz-SignedHeaders=host&X-Amz-Signature=9d419a0c5a62fa6c27b77243b6cf76d0f327dd499abe0233536fc5b429e252c4",
+          "headers": {
+            "Content-Type": "text/plain"
+          },
+          "expires_at": "2026-12-11T21:30:05.065+00:00"
+        },
+        "object_key": "workspaces/0651937a-dc0c-41ac-812a-5c4a499a14f8/files/c4705dd7-5c5d-45f5-8938-8d2be024b9f4/qa-check.txt"
+      }
+    },
+    {
+      "label": "complete",
+      "request": "POST /api/v1/uploads/c4705dd7-5c5d-45f5-8938-8d2be024b9f4/complete",
+      "status": 200,
+      "ms": 5784,
+      "body": {
+        "id": "c4705dd7-5c5d-45f5-8938-8d2be024b9f4",
+        "workspace_id": "0651937a-dc0c-41ac-812a-5c4a499a14f8",
+        "purpose": "source",
+        "original_name": "qa-check.txt",
+        "mime": "text/plain",
+        "size_bytes": 180,
+        "sha256": null,
+        "status": "ready",
+        "created_at": "2026-12-11T21:15:05.151+00:00"
+      }
+    },
+    {
+      "label": "建资料",
+      "request": "POST /api/v1/workspaces/0651937a-dc0c-41ac-812a-5c4a499a14f8/sources",
+      "status": 201,
+      "ms": 5754,
+      "body": {
+        "source": {
+          "id": "15706609-18c7-4456-805e-d12c3e19719d",
+          "workspace_id": "0651937a-dc0c-41ac-812a-5c4a499a14f8",
+          "owner_id": "e8c9769f-deb3-4c50-a3bb-a1e7a6298c1c",
+          "type": "file",
+          "title": "qa-check",
+          "status": "pending_manual",
+          "index_status": "none",
+          "current_version_id": "8230d813-eb2e-4cf9-99d7-1e0cd9e65f97",
+          "file_id": "c4705dd7-5c5d-45f5-8938-8d2be024b9f4",
+          "origin_url": null,
+          "license": null,
+          "language": null,
+          "error": null,
+          "meta": {
+            "import": {
+              "type": "file",
+              "file_id": "c4705dd7-5c5d-45f5-8938-8d2be024b9f4",
+              "filename": "qa-check.txt",
+              "mime": "text/plain",
+              "size_bytes": 180,
+              "sha256": null
+            },
+            "parser_plan": "browser_pdf_text"
+          },
+          "created_at": "2026-12-11T21:15:16.205+00:00",
+          "updated_at": "2026-12-11T21:15:16.205+00:00"
+        },
+        "current_version": {
+          "id": "8230d813-eb2e-4cf9-99d7-1e0cd9e65f97",
+          "source_id": "15706609-18c7-4456-805e-d12c3e19719d",
+          "workspace_id": "0651937a-dc0c-41ac-812a-5c4a499a14f8",
+          "version_no": 1,
+          "file_id": "c4705dd7-5c5d-45f5-8938-8d2be024b9f4",
+          "sha256": null,
+          "fetched_at": "2026-12-11T21:15:16.205+00:00",
+          "parse_status": "pending",
+          "created_at": "2026-12-11T21:15:16.205+00:00"
+        },
+        "job": null
+      }
+    },
+    {
+      "label": "提交文本",
+      "request": "POST /api/v1/sources/15706609-18c7-4456-805e-d12c3e19719d/text",
+      "status": 200,
+      "ms": 6403,
+      "body": {
+        "id": "15706609-18c7-4456-805e-d12c3e19719d",
+        "workspace_id": "0651937a-dc0c-41ac-812a-5c4a499a14f8",
+        "owner_id": "e8c9769f-deb3-4c50-a3bb-a1e7a6298c1c",
+        "type": "file",
+        "title": "qa-check",
+        "status": "parsed_browser",
+        "index_status": "none",
+        "current_version_id": "8230d813-eb2e-4cf9-99d7-1e0cd9e65f97",
+        "file_id": "c4705dd7-5c5d-45f5-8938-8d2be024b9f4",
+        "origin_url": null,
+        "license": null,
+        "language": null,
+        "error": null,
+        "meta": {},
+        "created_at": "2026-12-11T21:15:16.205+00:00",
+        "updated_at": "2026-12-11T21:15:19.655+00:00",
+        "current_version": {
+          "id": "8230d813-eb2e-4cf9-99d7-1e0cd9e65f97",
+          "source_id": "15706609-18c7-4456-805e-d12c3e19719d",
+          "workspace_id": "0651937a-dc0c-41ac-812a-5c4a499a14f8",
+          "version_no": 1,
+          "file_id": "c4705dd7-5c5d-45f5-8938-8d2be024b9f4",
+          "sha256": null,
+          "fetched_at": "2026-12-11T21:15:16.205+00:00",
+          "parse_status": "ready",
+          "created_at": "2026-12-11T21:15:16.205+00:00"
+        },
+        "artifact": {
+          "id": "372cc138-74c8-4c95-b2a6-784817add9ee",
+          "source_id": "15706609-18c7-4456-805e-d12c3e19719d",
+          "source_version_id": "8230d813-eb2e-4cf9-99d7-1e0cd9e65f97",
+          "parser": "browser-text",
+          "parser_version": "text-utf8",
+          "status": "ready",
+          "page_count": 1,
+          "stats": {
+            "pages_extracted": 1,
+            "characters": 180,
+            "page_total": 2,
+            "truncated": true,
+            "extractor": "browser_text",
+            "extractor_version": "text-utf8"
+          },
+          "warnings": [
+            {
+              "code": "pages_truncated",
+              "message": "仅提取前 1/2 页"
+            }
+          ],
+          "error": null,
+          "created_at": "2026-12-11T21:15:19.655+00:00"
+        },
+        "outline": [],
+        "span_count": 1
+      }
+    },
+    {
+      "label": "提问",
+      "request": "POST /api/v1/workspaces/0651937a-dc0c-41ac-812a-5c4a499a14f8/qa",
+      "status": 200,
+      "ms": 8899,
+      "body": {
+        "mode": "demo",
+        "answer": "【演示模式】这是演示数据，未调用真实模型。\n已从资料库检索到 1 条真实原文片段，下面只是按检索结果做的摘录提示，不代表模型生成：\n1. 《qa-check》第 2 页：Scaled dot-product attention divides the dot product of queries and keys by the square root of the key dimension before the softmax. The method is described on page 2 of the paper.\n配置 AI_BASE_URL / AI_API_KEY / AI_MODEL 后，系统会把同样的检索片段作为提示词调用模型生成回答。",
+        "citations": [
+          {
+            "rank": 1,
+            "source_id": "15706609-18c7-4456-805e-d12c3e19719d",
+            "source_title": "qa-check",
+            "source_type": "file",
+            "source_span_id": "ef3e8a56-b90c-4702-aa00-c10c75c274d9",
+            "page": 2,
+            "section": null,
+            "location": "第 2 页",
+            "quote": "Scaled dot-product attention divides the dot product of queries and keys by the square root of the key dimension before the softmax. The method is described on page 2 of the paper.",
+            "score": 0.235772356390953,
+            "keyword_hits": 4,
+            "demo": false
+          }
+        ],
+        "citations_are_demo": false,
+        "answer_is_demo": true,
+        "demo_notice": "这是演示数据，未调用真实模型",
+        "retrieval": {
+          "method": "keyword_trgm",
+          "scope": {
+            "source_id": null,
+            "source_ids": null,
+            "deck_id": null
+          },
+          "total_hits": 1,
+          "tokens": [
+            "scaled",
+            "dot",
+            "product",
+            "attention",
+            "在第几页",
+            "在第",
+            "第几",
+            "几页"
+          ]
+        },
+        "empty": false,
+        "model": null,
+        "usage": null,
+        "latency_ms": 2005,
+        "thread_id": "7855b96c-a4b9-4b8b-b2f0-d09f50685938",
+        "message_id": "37a01cf9-8a34-4b76-a095-0f360cc27608",
+        "persisted": true
+      }
+    },
+    {
+      "label": "stats",
+      "request": "GET /api/v1/workspaces/0651937a-dc0c-41ac-812a-5c4a499a14f8/stats",
+      "status": 200,
+      "ms": 3065,
+      "body": {
+        "workspace_id": "0651937a-dc0c-41ac-812a-5c4a499a14f8",
+        "counts": {
+          "sources": 1,
+          "decks": 0,
+          "pages": 0,
+          "mindmap_nodes": 0,
+          "qa_threads": 1,
+          "research_issues": 0,
+          "notebooks": 0
+        },
+        "pipeline": {
+          "parse": "ready",
+          "index": "ready",
+          "deck": "none"
+        },
+        "last_activity_at": "2026-12-11T21:15:02.961+00:00"
+      }
+    },
+    {
+      "label": "线程列表",
+      "request": "GET /api/v1/workspaces/0651937a-dc0c-41ac-812a-5c4a499a14f8/qa/threads",
+      "status": 200,
+      "ms": 2065,
+      "body": {
+        "items": [
+          {
+            "id": "7855b96c-a4b9-4b8b-b2f0-d09f50685938",
+            "title": "scaled dot-product attention 在第几页？",
+            "scope_type": "workspace",
+            "scope_id": null,
+            "last_message_at": "2026-12-11T21:15:30.260+00:00",
+            "created_at": "2026-12-11T21:15:30.260+00:00",
+            "message_count": 2
+          }
+        ],
+        "total": 1
+      }
+    }
+  ]
+}

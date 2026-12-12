@@ -1,0 +1,83 @@
+{
+  "out": {
+    "steps": [
+      {
+        "n": "link-visible",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/ask",
+        "visible": true,
+        "href": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/explain?source=e81859dc-e682-4efc-be54-4a3886a75ee0&sourcePage=2",
+        "count": 1
+      },
+      {
+        "n": "after-click",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/explain?source=e81859dc-e682-4efc-be54-4a3886a75ee0&sourcePage=2",
+        "result": "navigated"
+      },
+      {
+        "n": "after-wait",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/explain?source=e81859dc-e682-4efc-be54-4a3886a75ee0&sourcePage=2&deck=eaf6fbad-3da6-4a3a-8ec0-285ae2813301&page=53b42906-5a1a-45e4-a8fe-105eab6a7f72",
+        "pageIndicator": "2 / 4",
+        "chip": "原文 p.2"
+      }
+    ]
+  },
+  "log": {
+    "console": [
+      {
+        "page": "cite-retry",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      }
+    ],
+    "failed": [
+      {
+        "page": "cite-retry",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w?_rsc=MOxMkHSRKG3fr6oH",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "cite-retry",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/workspaces?_rsc=YHAPkq1NF0zEtLxQ",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "cite-retry",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/learn/math?_rsc=YHAPkq1NF0zEtLxQ",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "cite-retry",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/explain?_rsc=YHAPkq1NF0zEtLxQ",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      }
+    ],
+    "requests": [
+      {
+        "page": "cite-retry",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/ask",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "cite-retry",
+        "method": "POST",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/qa",
+        "status": 200,
+        "type": "fetch"
+      },
+      {
+        "page": "cite-retry",
+        "method": "POST",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/decks/eaf6fbad-3da6-4a3a-8ec0-285ae2813301/progress",
+        "status": 200,
+        "type": "fetch"
+      }
+    ],
+    "steps": []
+  }
+}

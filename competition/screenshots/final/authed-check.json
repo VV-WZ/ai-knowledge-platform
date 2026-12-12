@@ -1,0 +1,55 @@
+{
+  "capturedAt": "2026-12-11T21:04:38.796Z",
+  "site": "https://37oui8aeb5r2kwugzn9.traesite.cn",
+  "account": {
+    "email": "final.check.1797023050940@example.com",
+    "passwordNotRecorded": true,
+    "registerStatus": 201,
+    "registerBody": "{\"user\":{\"id\":\"23656087-4b6f-4c37-8377-b7f55ee5606e\",\"email\":\"final.check.1797023050940@example.com\",\"display_name\":\"final check\",\"locale\":\"zh-CN\",\"timezone\":\"A"
+  },
+  "workbench": {
+    "route": "/w",
+    "screenshot": "03-workbench-live.png",
+    "httpStatus": 200,
+    "finalUrl": "/w",
+    "domReadyMs": 5355,
+    "errorCardText": false,
+    "has501Text": false,
+    "textSample": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 未开放 数据集 未开放 渠道 未开放 设置 FI final check 0 个工作区 搜索工作区、页面、命令… Ctrl K 会话内数据均来自真实接口 正常 跟随系统 FI final check A 入口 / 12月12日星期六 早上好，final check 从上次停下的地方继续；或者新建一个工作区，把资料变成可讲解、可追溯、可沉淀的知识。 我的工作区 新建工作区 从第一份资料开始 选择论文 / 教材 / 产品模板，或从空白工作区开始。创建后会进入真实的总览页。 工作区名称 模板 论文 论文精读、证据与问题研究 教材 教材章节、知识",
+    "apiCalls": []
+  },
+  "memory": {
+    "route": "/memory",
+    "screenshot": "04-memory-module-unavailable.png",
+    "httpStatus": 200,
+    "finalUrl": "/memory",
+    "domReadyMs": 2028,
+    "errorCardText": false,
+    "has501Text": true,
+    "textSample": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 未开放 数据集 未开放 渠道 未开放 设置 FI final check 0 个工作区 搜索工作区、页面、命令… Ctrl K 会话内数据均来自真实接口 正常 跟随系统 FI final check 比赛版暂未开放 本页不会请求会返回 501 的接口 长期记忆 三层记忆（事件 / 事实 / 画像）与整理预览、锁定、导出都还没有在比赛版迁移。侧边栏仍保留入口，但这里会明确说明未开放，而不是先渲染骨架再报 501。 该模块的数据模型已经存在，但当前部署没有对应的接口实现，因此页面不展示占位数据，也不模拟成功状态。 后续版本接入接口后，这里会替",
+    "apiCalls": []
+  },
+  "apiProbes": [
+    {
+      "path": "/api/backend/api/v1/users/me",
+      "status": 200,
+      "body": "{\"id\":\"23656087-4b6f-4c37-8377-b7f55ee5606e\",\"email\":\"final.check.1797023050940@example.com\",\"display_name\":\"final check"
+    },
+    {
+      "path": "/api/backend/api/v1/workspaces",
+      "status": 200,
+      "body": "[]"
+    },
+    {
+      "path": "/api/backend/api/v1/memory/overview",
+      "status": 501,
+      "body": "{\"error\":{\"code\":\"capability_unavailable\",\"message\":\"该模块比赛版尚未迁移\",\"details\":{\"capability\":\"/api/v1/memory/overview\",\"meth"
+    },
+    {
+      "path": "/api/backend/api/v1/datasets",
+      "status": 501,
+      "body": "{\"error\":{\"code\":\"capability_unavailable\",\"message\":\"该模块比赛版尚未迁移\",\"details\":{\"capability\":\"/api/v1/datasets\",\"method\":\"GE"
+    }
+  ],
+  "consoleErrors": []
+}

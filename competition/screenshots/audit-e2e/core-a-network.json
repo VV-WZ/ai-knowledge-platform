@@ -1,0 +1,156 @@
+{
+  "requests": [
+    {
+      "page": "core-a",
+      "method": "GET",
+      "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/register",
+      "status": 200,
+      "type": "document"
+    },
+    {
+      "page": "core-a",
+      "method": "POST",
+      "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/auth/register",
+      "status": 201,
+      "type": "fetch"
+    },
+    {
+      "page": "core-a",
+      "method": "POST",
+      "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces",
+      "status": 201,
+      "type": "fetch"
+    },
+    {
+      "page": "core-a",
+      "method": "GET",
+      "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/import",
+      "status": 200,
+      "type": "document"
+    },
+    {
+      "page": "core-a",
+      "method": "GET",
+      "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces",
+      "status": 200,
+      "type": "fetch"
+    },
+    {
+      "page": "core-a",
+      "method": "POST",
+      "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/uploads",
+      "status": 201,
+      "type": "fetch"
+    },
+    {
+      "page": "core-a",
+      "method": "POST",
+      "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/uploads/f4bf90d9-30cb-430c-a0dd-e6fac0ff9be5/complete",
+      "status": 200,
+      "type": "fetch"
+    },
+    {
+      "page": "core-a",
+      "method": "POST",
+      "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/sources",
+      "status": 201,
+      "type": "fetch"
+    },
+    {
+      "page": "core-a",
+      "method": "GET",
+      "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/sources/e81859dc-e682-4efc-be54-4a3886a75ee0",
+      "status": 200,
+      "type": "fetch"
+    },
+    {
+      "page": "core-a",
+      "method": "POST",
+      "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/sources/e81859dc-e682-4efc-be54-4a3886a75ee0/text",
+      "status": 200,
+      "type": "fetch"
+    },
+    {
+      "page": "core-a",
+      "method": "GET",
+      "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/sources",
+      "status": 200,
+      "type": "document"
+    }
+  ],
+  "failed": [
+    {
+      "page": "core-a",
+      "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w?_rsc=Uq7W6zVczEWg5LCv",
+      "method": "GET",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "page": "core-a",
+      "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w?_rsc=vW0DbnWsmAWFjL7L",
+      "method": "GET",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "page": "core-a",
+      "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/overview?_rsc=jraacm6FQVfWCx7F",
+      "method": "GET",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "page": "core-a",
+      "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w?_rsc=a6dtwGIMtg336gV1",
+      "method": "GET",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "page": "core-a",
+      "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/settings?_rsc=a6dtwGIMtg336gV1",
+      "method": "GET",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "page": "core-a",
+      "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/overview?_rsc=kwZVipPLY4ruErsW",
+      "method": "GET",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "page": "core-a",
+      "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/explain?_rsc=a6dtwGIMtg336gV1",
+      "method": "GET",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "page": "core-a",
+      "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/memory?_rsc=-xBKD8-28OWPVmq7",
+      "method": "GET",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "page": "core-a",
+      "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/notebooks?_rsc=-xBKD8-28OWPVmq7",
+      "method": "GET",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "page": "core-a",
+      "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/channels?_rsc=-xBKD8-28OWPVmq7",
+      "method": "GET",
+      "failure": "net::ERR_ABORTED"
+    },
+    {
+      "page": "core-a",
+      "url": "https://sgciymlsqsrwjgbenvpy.storage.supabase.co/storage/v1/s3/kb-files/workspaces/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/files/f4bf90d9-30cb-430c-a0dd-e6fac0ff9be5/demo-source.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=773563d666ab5ad54ed77abfb15695a6%2F20261211%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261211T171140Z&X-Amz-Expires=900&X-Amz-SignedHeaders=host&X-Amz-Signature=402217543e067b9acf06052f0ed3179f9581398bed8f923bcc583fef30254b17",
+      "method": "PUT",
+      "failure": "net::ERR_ABORTED"
+    }
+  ],
+  "console": [
+    {
+      "page": "core-a",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 ()"
+    }
+  ]
+}

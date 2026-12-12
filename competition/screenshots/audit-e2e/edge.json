@@ -1,0 +1,198 @@
+{
+  "base": "https://37oui8aeb5r2kwugzn9.traesite.cn",
+  "facts": {
+    "steps": [
+      {
+        "n": "oversize-25mb",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/import",
+        "uploadStatus": 413,
+        "uploadBody": "{\"error\":{\"code\":\"payload_too_large\",\"message\":\"文件超过 25MB 限制\",\"details\":{\"max_mb\":25},\"request_id\":\"f4604eae-e883-469e-89e3-060941e0e3a9\"}}",
+        "uiError": true,
+        "uiErrorSnippet": " 任务状态 已停止 本次导入未完成 文件超过 25MB 限制"
+      },
+      {
+        "n": "double-submit",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/import",
+        "uploadPosts": 1,
+        "statuses": [
+          201
+        ]
+      },
+      {
+        "n": "empty-workspace-name",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/workspaces?new=1",
+        "nativeValidation": "请填写此字段。",
+        "postCount": 0
+      },
+      {
+        "n": "FAILED",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w",
+        "error": "TimeoutError: page.fill: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#display_name')\u001b[22m\n"
+      },
+      {
+        "n": "expired-session",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/login",
+        "cookieNames": [
+          "sid"
+        ],
+        "meStatus": 401,
+        "text": "墨 知识平台 Ink & Signal 七个镜头 · 同一份知识资产 像纸一样安静， 像仪器一样精确。 资料导入、解读、导图、问答、研究、仿真与笔记，共享同一个工作区与同一套证据链。 所有 AI 内容都会标明来源或推断，所有写入都走提案。 8 镜头 3 层导航 1 证据链 Mote 墨点 · 进度只来自真实任务状态 登录 使用你的账号进入工作台。会话由后端 HttpOnly Cookie 管理。 "
+      }
+    ]
+  },
+  "apiResponses": [],
+  "log": {
+    "console": [
+      {
+        "page": "edge",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      },
+      {
+        "page": "edge",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 413 ()"
+      },
+      {
+        "page": "edge",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 503 ()"
+      },
+      {
+        "page": "expiry",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 401 ()"
+      }
+    ],
+    "failed": [
+      {
+        "page": "edge",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w?_rsc=-xBKD8-28OWPVmq7",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "edge",
+        "url": "https://sgciymlsqsrwjgbenvpy.storage.supabase.co/storage/v1/s3/kb-files/workspaces/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/files/26c01627-8290-4952-977e-d4706180d819/demo-source.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=773563d666ab5ad54ed77abfb15695a6%2F20261211%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261211T173411Z&X-Amz-Expires=900&X-Amz-SignedHeaders=host&X-Amz-Signature=7cce0f81496dbed8ecbabf542309427fbd10eefe5aeb712d3f52958ab1352839",
+        "method": "PUT",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "edge",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/sources",
+        "method": "POST",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "edge",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/datasets?_rsc=qJDZTuExLQHW24yN",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "edge",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/memory?_rsc=ycP_2DwIC2OCocL2",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "edge",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/workspaces?status=active&view=list&_rsc=ycP_2DwIC2OCocL2",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "expiry",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/register?_rsc=sW2A7HEmFQnSVIMx",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "expiry",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w?_rsc=sW2A7HEmFQnSVIMx",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      }
+    ],
+    "requests": [
+      {
+        "page": "edge",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/import",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "edge",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces",
+        "status": 200,
+        "type": "fetch"
+      },
+      {
+        "page": "edge",
+        "method": "POST",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/uploads",
+        "status": 413,
+        "type": "fetch"
+      },
+      {
+        "page": "edge",
+        "method": "POST",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/uploads",
+        "status": 201,
+        "type": "fetch"
+      },
+      {
+        "page": "edge",
+        "method": "POST",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/uploads/26c01627-8290-4952-977e-d4706180d819/complete",
+        "status": 200,
+        "type": "fetch"
+      },
+      {
+        "page": "edge",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/workspaces?new=1",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "edge",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/register",
+        "status": 307,
+        "type": "document"
+      },
+      {
+        "page": "edge",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "expiry",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w",
+        "status": 307,
+        "type": "document"
+      },
+      {
+        "page": "expiry",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/login",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "expiry",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/users/me",
+        "status": 401,
+        "type": "fetch"
+      }
+    ],
+    "steps": []
+  }
+}

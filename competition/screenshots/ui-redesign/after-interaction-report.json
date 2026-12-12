@@ -1,0 +1,70 @@
+{
+  "results": [
+    {
+      "name": "sources upload",
+      "ok": true,
+      "detail": "PDF demo-source 浏览器已解析 4.3 KB 未建立索引 2026/12/12 09:22 · 多传感器融合研究 阅读进度 未开始 生成解读"
+    },
+    {
+      "name": "ask thread history",
+      "ok": true,
+      "detail": "demo labeled"
+    },
+    {
+      "name": "ask citation jump",
+      "ok": true,
+      "detail": "/w/73eea0dd-3d37-4b52-b87c-1cabf9edb06e/explain?source=43748e13-7619-4d78-a4a7-a1896deedfda&sourcePage=1 -> /w/73eea0dd-3d37-4b52-b87c-1cabf9edb06e/explain?source=43748e13-7619-4d78-a4a7-a1896deedfda&sourcePage=1"
+    },
+    {
+      "name": "reader horizontal overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "reader left resize",
+      "ok": true,
+      "detail": "272 -> 360"
+    },
+    {
+      "name": "reader ask",
+      "ok": true,
+      "detail": "demo"
+    },
+    {
+      "name": "reader citation jump",
+      "ok": true,
+      "detail": "p.1"
+    },
+    {
+      "name": "map node details",
+      "ok": true,
+      "detail": "/w/73eea0dd-3d37-4b52-b87c-1cabf9edb06e/explain?page=ea35bc2c-297a-4e05-a09c-007e90e4540b"
+    },
+    {
+      "name": "notes save state",
+      "ok": true,
+      "detail": "已保存"
+    },
+    {
+      "name": "notes favorite",
+      "ok": true,
+      "detail": "[\"2f53e5f8-092c-4626-ab37-847133b96a67\"]"
+    },
+    {
+      "name": "kb loaded",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile reader overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile map inspector",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "errors": []
+}

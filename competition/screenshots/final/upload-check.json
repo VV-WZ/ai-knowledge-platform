@@ -1,0 +1,292 @@
+{
+  "capturedAt": "2026-12-11T21:11:27.961Z",
+  "site": "https://37oui8aeb5r2kwugzn9.traesite.cn",
+  "deployment": "dep_6b1c5e8a81c37875af0ed45d",
+  "account": "final.upload.1797023453054@example.com",
+  "workspaceId": "dc45e687-efde-404c-b733-ce4081f52365",
+  "fileId": "760818c4-ed35-400a-958f-99c6410ae12b",
+  "sourceId": "50e134fb-1602-4586-8be9-7b9e9285bd87",
+  "steps": [
+    {
+      "label": "注册",
+      "request": "POST /api/v1/auth/register",
+      "status": 201,
+      "ms": 4055,
+      "body": {
+        "user": {
+          "id": "06450c6e-60d6-4064-b448-5295e9752d8c",
+          "email": "final.upload.1797023453054@example.com",
+          "display_name": "upload check",
+          "locale": "zh-CN",
+          "timezone": "Asia/Shanghai",
+          "is_admin": false,
+          "created_at": "2026-12-11T21:10:54.725+00:00"
+        },
+        "session": {
+          "expires_at": "2027-01-10T21:10:56.779+00:00"
+        }
+      }
+    },
+    {
+      "label": "建工作区",
+      "request": "POST /api/v1/workspaces",
+      "status": 201,
+      "ms": 4633,
+      "body": {
+        "id": "dc45e687-efde-404c-b733-ce4081f52365",
+        "owner_id": "06450c6e-60d6-4064-b448-5295e9752d8c",
+        "name": "上传复核 1797023453054",
+        "template": "free",
+        "status": "active",
+        "last_activity_at": "2026-12-11T21:11:00.309+00:00",
+        "version": 1,
+        "created_at": "2026-12-11T21:11:00.309+00:00"
+      }
+    },
+    {
+      "label": "workspaceId",
+      "value": "dc45e687-efde-404c-b733-ce4081f52365"
+    },
+    {
+      "label": "TXT init",
+      "request": "POST /api/v1/workspaces/dc45e687-efde-404c-b733-ce4081f52365/uploads",
+      "status": 201,
+      "ms": 2114,
+      "body": {
+        "file": {
+          "id": "760818c4-ed35-400a-958f-99c6410ae12b",
+          "workspace_id": "dc45e687-efde-404c-b733-ce4081f52365",
+          "purpose": "source",
+          "original_name": "final-check.txt",
+          "mime": "text/plain",
+          "size_bytes": 181,
+          "sha256": null,
+          "status": "pending",
+          "created_at": "2026-12-11T21:11:02.553+00:00"
+        },
+        "upload": {
+          "mode": "single",
+          "method": "PUT",
+          "url": "https://sgciymlsqsrwjgbenvpy.storage.supabase.co/storage/v1/s3/kb-files/workspaces/dc45e687-efde-404c-b733-ce4081f52365/files/760818c4-ed35-400a-958f-99c6410ae12b/final-check.txt?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=773563d666ab5ad54ed77abfb15695a6%2F20261211%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261211T211102Z&X-Amz-Expires=900&X-Amz-SignedHeaders=host&X-Amz-Signature=8cd998443b96fa2c0c4e27097e41973cbc4e21df6a6415e6d4c27097dce5f234",
+          "headers": {
+            "Content-Type": "text/plain"
+          },
+          "expires_at": "2026-12-11T21:26:02.454+00:00"
+        },
+        "object_key": "workspaces/dc45e687-efde-404c-b733-ce4081f52365/files/760818c4-ed35-400a-958f-99c6410ae12b/final-check.txt"
+      }
+    },
+    {
+      "label": "Storage PUT",
+      "status": 200,
+      "ms": 1070,
+      "url": "presigned PUT (Supabase Storage)"
+    },
+    {
+      "label": "complete",
+      "request": "POST /api/v1/uploads/760818c4-ed35-400a-958f-99c6410ae12b/complete",
+      "status": 200,
+      "ms": 5667,
+      "body": {
+        "id": "760818c4-ed35-400a-958f-99c6410ae12b",
+        "workspace_id": "dc45e687-efde-404c-b733-ce4081f52365",
+        "purpose": "source",
+        "original_name": "final-check.txt",
+        "mime": "text/plain",
+        "size_bytes": 181,
+        "sha256": "4e08480ea8427a10bd6328b1580e91bb83e29f77bc1506be8c8cc4a46131f0c3",
+        "status": "ready",
+        "created_at": "2026-12-11T21:11:02.553+00:00"
+      }
+    },
+    {
+      "label": "建资料",
+      "request": "POST /api/v1/workspaces/dc45e687-efde-404c-b733-ce4081f52365/sources",
+      "status": 201,
+      "ms": 5445,
+      "body": {
+        "source": {
+          "id": "50e134fb-1602-4586-8be9-7b9e9285bd87",
+          "workspace_id": "dc45e687-efde-404c-b733-ce4081f52365",
+          "owner_id": "06450c6e-60d6-4064-b448-5295e9752d8c",
+          "type": "file",
+          "title": "final-check",
+          "status": "pending_manual",
+          "index_status": "none",
+          "current_version_id": "15c9e7bf-f386-4b5f-9824-15d06370dc86",
+          "file_id": "760818c4-ed35-400a-958f-99c6410ae12b",
+          "origin_url": null,
+          "license": null,
+          "language": null,
+          "error": null,
+          "meta": {
+            "import": {
+              "type": "file",
+              "file_id": "760818c4-ed35-400a-958f-99c6410ae12b",
+              "filename": "final-check.txt",
+              "mime": "text/plain",
+              "size_bytes": 181,
+              "sha256": "4e08480ea8427a10bd6328b1580e91bb83e29f77bc1506be8c8cc4a46131f0c3"
+            },
+            "parser_plan": "browser_pdf_text"
+          },
+          "created_at": "2026-12-11T21:11:13.658+00:00",
+          "updated_at": "2026-12-11T21:11:13.658+00:00"
+        },
+        "current_version": {
+          "id": "15c9e7bf-f386-4b5f-9824-15d06370dc86",
+          "source_id": "50e134fb-1602-4586-8be9-7b9e9285bd87",
+          "workspace_id": "dc45e687-efde-404c-b733-ce4081f52365",
+          "version_no": 1,
+          "file_id": "760818c4-ed35-400a-958f-99c6410ae12b",
+          "sha256": "4e08480ea8427a10bd6328b1580e91bb83e29f77bc1506be8c8cc4a46131f0c3",
+          "fetched_at": "2026-12-11T21:11:13.658+00:00",
+          "parse_status": "pending",
+          "created_at": "2026-12-11T21:11:13.658+00:00"
+        },
+        "job": null
+      }
+    },
+    {
+      "label": "提交提取文本",
+      "request": "POST /api/v1/sources/50e134fb-1602-4586-8be9-7b9e9285bd87/text",
+      "status": 200,
+      "ms": 6873,
+      "body": {
+        "id": "50e134fb-1602-4586-8be9-7b9e9285bd87",
+        "workspace_id": "dc45e687-efde-404c-b733-ce4081f52365",
+        "owner_id": "06450c6e-60d6-4064-b448-5295e9752d8c",
+        "type": "file",
+        "title": "final-check",
+        "status": "parsed_browser",
+        "index_status": "none",
+        "current_version_id": "15c9e7bf-f386-4b5f-9824-15d06370dc86",
+        "file_id": "760818c4-ed35-400a-958f-99c6410ae12b",
+        "origin_url": null,
+        "license": null,
+        "language": null,
+        "error": null,
+        "meta": {},
+        "created_at": "2026-12-11T21:11:13.658+00:00",
+        "updated_at": "2026-12-11T21:11:16.862+00:00",
+        "current_version": {
+          "id": "15c9e7bf-f386-4b5f-9824-15d06370dc86",
+          "source_id": "50e134fb-1602-4586-8be9-7b9e9285bd87",
+          "workspace_id": "dc45e687-efde-404c-b733-ce4081f52365",
+          "version_no": 1,
+          "file_id": "760818c4-ed35-400a-958f-99c6410ae12b",
+          "sha256": "4e08480ea8427a10bd6328b1580e91bb83e29f77bc1506be8c8cc4a46131f0c3",
+          "fetched_at": "2026-12-11T21:11:13.658+00:00",
+          "parse_status": "ready",
+          "created_at": "2026-12-11T21:11:13.658+00:00"
+        },
+        "artifact": {
+          "id": "79dc4470-d406-4865-9a73-bb30402a78b9",
+          "source_id": "50e134fb-1602-4586-8be9-7b9e9285bd87",
+          "source_version_id": "15c9e7bf-f386-4b5f-9824-15d06370dc86",
+          "parser": "browser-text",
+          "parser_version": "text-utf8",
+          "status": "ready",
+          "page_count": 1,
+          "stats": {
+            "pages_extracted": 1,
+            "characters": 181,
+            "page_total": 1,
+            "truncated": false,
+            "extractor": "browser_text",
+            "extractor_version": "text-utf8"
+          },
+          "warnings": [],
+          "error": null,
+          "created_at": "2026-12-11T21:11:16.862+00:00"
+        },
+        "outline": [],
+        "span_count": 1
+      }
+    },
+    {
+      "label": "回读资料",
+      "request": "GET /api/v1/sources/50e134fb-1602-4586-8be9-7b9e9285bd87",
+      "status": 200,
+      "ms": 4990,
+      "body": {
+        "id": "50e134fb-1602-4586-8be9-7b9e9285bd87",
+        "workspace_id": "dc45e687-efde-404c-b733-ce4081f52365",
+        "owner_id": "06450c6e-60d6-4064-b448-5295e9752d8c",
+        "type": "file",
+        "title": "final-check",
+        "status": "parsed_browser",
+        "index_status": "none",
+        "current_version_id": "15c9e7bf-f386-4b5f-9824-15d06370dc86",
+        "file_id": "760818c4-ed35-400a-958f-99c6410ae12b",
+        "origin_url": null,
+        "license": null,
+        "language": null,
+        "error": null,
+        "meta": {},
+        "created_at": "2026-12-11T21:11:13.658+00:00",
+        "updated_at": "2026-12-11T21:11:16.862+00:00",
+        "current_version": {
+          "id": "15c9e7bf-f386-4b5f-9824-15d06370dc86",
+          "source_id": "50e134fb-1602-4586-8be9-7b9e9285bd87",
+          "workspace_id": "dc45e687-efde-404c-b733-ce4081f52365",
+          "version_no": 1,
+          "file_id": "760818c4-ed35-400a-958f-99c6410ae12b",
+          "sha256": "4e08480ea8427a10bd6328b1580e91bb83e29f77bc1506be8c8cc4a46131f0c3",
+          "fetched_at": "2026-12-11T21:11:13.658+00:00",
+          "parse_status": "ready",
+          "created_at": "2026-12-11T21:11:13.658+00:00"
+        },
+        "artifact": {
+          "id": "79dc4470-d406-4865-9a73-bb30402a78b9",
+          "source_id": "50e134fb-1602-4586-8be9-7b9e9285bd87",
+          "source_version_id": "15c9e7bf-f386-4b5f-9824-15d06370dc86",
+          "parser": "browser-text",
+          "parser_version": "text-utf8",
+          "status": "ready",
+          "page_count": 1,
+          "stats": {
+            "pages_extracted": 1,
+            "characters": 181,
+            "page_total": 1,
+            "truncated": false,
+            "extractor": "browser_text",
+            "extractor_version": "text-utf8"
+          },
+          "warnings": [],
+          "error": null,
+          "created_at": "2026-12-11T21:11:16.862+00:00"
+        },
+        "outline": [],
+        "span_count": 1
+      }
+    },
+    {
+      "label": "DOCX init（应 415）",
+      "request": "POST /api/v1/workspaces/dc45e687-efde-404c-b733-ce4081f52365/uploads",
+      "status": 415,
+      "ms": 59,
+      "body": {
+        "error": {
+          "code": "unsupported_source_format",
+          "message": "比赛版暂不支持该格式解析",
+          "details": {
+            "filename": "final-check.docx",
+            "supported": [
+              ".pdf",
+              ".txt",
+              ".md",
+              ".markdown"
+            ]
+          },
+          "request_id": "6dea28b5-5f4c-4a32-b59a-4e26a5e3d53f"
+        }
+      }
+    },
+    {
+      "label": "DOCX 期望",
+      "expected": 415,
+      "actual": 415
+    }
+  ]
+}

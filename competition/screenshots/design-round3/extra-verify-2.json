@@ -1,0 +1,22 @@
+{
+  "m8": {
+    "hits": true,
+    "cardArticles": 0,
+    "tableRows": 1,
+    "tableViewPressed": true
+  },
+  "n7": {
+    "blockAdded": true,
+    "blockText": "⠿\n\n分隔线\ndivider\n\n收藏到笔记\n自动\n摘要卡\n公式卡\n问答卡\n结论卡\n图表卡\n实验卡\n参考文献卡\n节点卡\n图像卡\n分隔线\n标签（逗号分隔）\n批注\n无来源锚点\n拖入外部内容可插入到这张卡片下方",
+    "labelInsideBlock": true,
+    "cleanupStatus": 204
+  },
+  "w6": {
+    "register": 201,
+    "guide": {
+      "found": true,
+      "open": false,
+      "collapsedBodyHeight": 161
+    }
+  }
+}

@@ -1,0 +1,252 @@
+{
+  "base": "https://37oui8aeb5r2kwugzn9.traesite.cn",
+  "capturedAt": "2026-12-11T18:26:18.514Z",
+  "rows": [
+    {
+      "name": "login",
+      "route": "/login",
+      "docStatus": 200,
+      "docMs": 1011,
+      "api": [
+        {
+          "method": "GET",
+          "url": "/login",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "name": "workbench",
+      "route": "/w",
+      "docStatus": 200,
+      "docMs": 8805,
+      "api": [
+        {
+          "method": "GET",
+          "url": "/w",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "name": "workspaces",
+      "route": "/workspaces",
+      "docStatus": 200,
+      "docMs": 6117,
+      "api": [
+        {
+          "method": "GET",
+          "url": "/workspaces",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "name": "overview",
+      "route": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/overview",
+      "docStatus": 200,
+      "docMs": 6602,
+      "api": [
+        {
+          "method": "GET",
+          "url": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/overview",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "name": "sources",
+      "route": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/sources",
+      "docStatus": 200,
+      "docMs": 6334,
+      "api": [
+        {
+          "method": "GET",
+          "url": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/sources",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "name": "reader",
+      "route": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/explain?deck=eaf6fbad-3da6-4a3a-8ec0-285ae2813301",
+      "docStatus": 200,
+      "docMs": 13965,
+      "api": [
+        {
+          "method": "GET",
+          "url": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/explain?deck=eaf6fbad-3da6-4a3a-8ec0-285ae2813301",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "name": "ask",
+      "route": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/ask",
+      "docStatus": 200,
+      "docMs": 7185,
+      "api": [
+        {
+          "method": "GET",
+          "url": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/ask",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "name": "map",
+      "route": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/map",
+      "docStatus": 200,
+      "docMs": 7198,
+      "api": [
+        {
+          "method": "GET",
+          "url": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/map",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "name": "notes",
+      "route": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/notes",
+      "docStatus": 200,
+      "docMs": 11111,
+      "api": [
+        {
+          "method": "GET",
+          "url": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/notes",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "name": "kb",
+      "route": "/kb",
+      "docStatus": 200,
+      "docMs": 6285,
+      "api": [
+        {
+          "method": "GET",
+          "url": "/kb",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "name": "notebooks-global",
+      "route": "/notebooks",
+      "docStatus": 200,
+      "docMs": 4242,
+      "api": [
+        {
+          "method": "GET",
+          "url": "/notebooks",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "name": "memory",
+      "route": "/memory",
+      "docStatus": 200,
+      "docMs": 4882,
+      "api": [
+        {
+          "method": "GET",
+          "url": "/memory",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "/api/backend/api/v1/memory/facts?limit=200",
+          "status": 501
+        },
+        {
+          "method": "GET",
+          "url": "/api/backend/api/v1/memory/overview",
+          "status": 501
+        },
+        {
+          "method": "GET",
+          "url": "/api/backend/api/v1/memory/profile",
+          "status": 501
+        },
+        {
+          "method": "GET",
+          "url": "/api/backend/api/v1/memory/session",
+          "status": 501
+        },
+        {
+          "method": "GET",
+          "url": "/api/backend/api/v1/memory/events?limit=8",
+          "status": 501
+        }
+      ]
+    },
+    {
+      "name": "datasets",
+      "route": "/datasets",
+      "docStatus": 200,
+      "docMs": 2426,
+      "api": [
+        {
+          "method": "GET",
+          "url": "/datasets",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "name": "channels",
+      "route": "/channels",
+      "docStatus": 200,
+      "docMs": 2421,
+      "api": [
+        {
+          "method": "GET",
+          "url": "/channels",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "name": "learn-lang",
+      "route": "/learn/lang",
+      "docStatus": 200,
+      "docMs": 4837,
+      "api": [
+        {
+          "method": "GET",
+          "url": "/learn/lang",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "name": "settings",
+      "route": "/settings",
+      "docStatus": 200,
+      "docMs": 2600,
+      "api": [
+        {
+          "method": "GET",
+          "url": "/settings",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "name": "import",
+      "route": "/import",
+      "docStatus": 200,
+      "docMs": 3413,
+      "api": [
+        {
+          "method": "GET",
+          "url": "/import",
+          "status": 200
+        }
+      ]
+    }
+  ]
+}

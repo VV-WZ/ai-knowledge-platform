@@ -1,0 +1,19 @@
+{
+  "home": {
+    "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w",
+    "hasErrorCard": false,
+    "text": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 KB KB Accept 1 个工作区 搜索工作区、页面、命令… Ctrl K 会话内数据均来自 8010 API 正常 跟随系统 KB KB Accept A 入口 / 12月12日星期六 夜深了，KB"
+  },
+  "api": [
+    {
+      "status": 200,
+      "method": "POST",
+      "url": "/api/backend/api/v1/auth/login",
+      "ms": -1
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+  ],
+  "failedRequests": []
+}

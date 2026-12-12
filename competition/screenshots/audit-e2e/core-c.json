@@ -1,0 +1,164 @@
+{
+  "base": "https://37oui8aeb5r2kwugzn9.traesite.cn",
+  "facts": {
+    "workspaceId": "9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2",
+    "steps": [
+      {
+        "n": "mindmap-create",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/map",
+        "status": 201,
+        "mapId": "e8d1378e-c03c-40c4-9b6f-e36b158c82fa",
+        "title": "审计导图 889612"
+      },
+      {
+        "n": "mindmap-open",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/map",
+        "showsTitle": true,
+        "nodeHint": "1 节点"
+      },
+      {
+        "n": "notebook-created",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/notes",
+        "title": "审计笔记本 911654"
+      },
+      {
+        "n": "note-saved",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/notes?notebook=5e0535ac-440b-42c6-b2c3-c2e7cf363def",
+        "savedNotice": false,
+        "titlePresent": false,
+        "contentPresent": false
+      },
+      {
+        "n": "note-search",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/notes?notebook=5e0535ac-440b-42c6-b2c3-c2e7cf363def",
+        "resultLine": null,
+        "hit": true
+      }
+    ]
+  },
+  "log": {
+    "console": [
+      {
+        "page": "core-c",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      }
+    ],
+    "failed": [
+      {
+        "page": "core-c",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/ask?_rsc=cCnSV1TrQTqPKDCd",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-c",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/sources?_rsc=AMaovT6hQCd4HwyS",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-c",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/overview?_rsc=AMaovT6hQCd4HwyS",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-c",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/notebooks?_rsc=YApoA4wuIyDJdCjL",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-c",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/learn/math?_rsc=YApoA4wuIyDJdCjL",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-c",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w?_rsc=UhlWxsHsqx1Qm2nR",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-c",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/workspaces?_rsc=UhlWxsHsqx1Qm2nR",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-c",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/sim?_rsc=UhlWxsHsqx1Qm2nR",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      }
+    ],
+    "requests": [
+      {
+        "page": "core-c",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/map",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "core-c",
+        "method": "POST",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/mindmaps",
+        "status": 201,
+        "type": "fetch"
+      },
+      {
+        "page": "core-c",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/mindmaps/e8d1378e-c03c-40c4-9b6f-e36b158c82fa/graph",
+        "status": 200,
+        "type": "fetch"
+      },
+      {
+        "page": "core-c",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/notes",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "core-c",
+        "method": "POST",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/notebooks",
+        "status": 201,
+        "type": "fetch"
+      },
+      {
+        "page": "core-c",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/notebooks/5e0535ac-440b-42c6-b2c3-c2e7cf363def",
+        "status": 200,
+        "type": "fetch"
+      },
+      {
+        "page": "core-c",
+        "method": "POST",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/notebook-pages/468808ae-e15c-4439-871c-5eef29440b43/blocks",
+        "status": 201,
+        "type": "fetch"
+      },
+      {
+        "page": "core-c",
+        "method": "PATCH",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/note-blocks/91357c07-2f6c-4165-a9ee-2986ea070503",
+        "status": 200,
+        "type": "fetch"
+      },
+      {
+        "page": "core-c",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/notebooks/5e0535ac-440b-42c6-b2c3-c2e7cf363def",
+        "status": 200,
+        "type": "fetch"
+      }
+    ],
+    "steps": []
+  }
+}

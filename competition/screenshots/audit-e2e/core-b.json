@@ -1,0 +1,281 @@
+{
+  "base": "https://37oui8aeb5r2kwugzn9.traesite.cn",
+  "facts": {
+    "workspaceId": "9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2",
+    "steps": [
+      {
+        "step": "explain-initial",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/explain",
+        "hasCreatePanel": true,
+        "hasNoDeck": false
+      },
+      {
+        "step": "create-deck",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/explain?deck=eaf6fbad-3da6-4a3a-8ec0-285ae2813301",
+        "status": 201
+      },
+      {
+        "step": "reader-page1",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/explain?deck=eaf6fbad-3da6-4a3a-8ec0-285ae2813301&page=0573bc15-77ef-4d31-8dce-9cd5e70bb004",
+        "pageIndicator": "1 / 4",
+        "progress": "25"
+      },
+      {
+        "step": "reader-page2",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/explain?deck=eaf6fbad-3da6-4a3a-8ec0-285ae2813301&page=53b42906-5a1a-45e4-a8fe-105eab6a7f72",
+        "pageIndicator": "2 / 4",
+        "sourcePageChip": true,
+        "progress": "50"
+      },
+      {
+        "step": "reader-after-reload",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/explain?deck=eaf6fbad-3da6-4a3a-8ec0-285ae2813301&page=53b42906-5a1a-45e4-a8fe-105eab6a7f72",
+        "urlBeforeReload": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/explain?deck=eaf6fbad-3da6-4a3a-8ec0-285ae2813301&page=53b42906-5a1a-45e4-a8fe-105eab6a7f72",
+        "pageIndicator": "2 / 4",
+        "progress": "50"
+      },
+      {
+        "step": "ask",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/ask",
+        "status": 200,
+        "mode": "demo",
+        "latency": 2591,
+        "citations": 1,
+        "firstPage": 2,
+        "firstSource": "demo-source",
+        "quote": "2 Method: Scaled Dot-Product Attention The method compares a query with a set of keys using scaled dot-product attention. Each key returns a weight, and the wei",
+        "method": "keyword_trgm",
+        "tokens": [
+          "这份资料第",
+          "这份",
+          "份资",
+          "资料",
+          "料第",
+          "页对",
+          "scaled",
+          "dot",
+          "product",
+          "attention",
+          "的解释是什么",
+          "的解"
+        ]
+      },
+      {
+        "step": "citation-consistency",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/ask",
+        "citedPage": 2,
+        "quoteInPage2": true,
+        "quotePreview": "2 Method: Scaled Dot-Product Attention The method compares a query with a set of keys using scaled dot-product attention",
+        "page2Preview": "2 Method: Scaled Dot-Product Attention The method compares a query with a set of keys using scaled dot-product attention"
+      },
+      {
+        "step": "citation-link",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/ask",
+        "href": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/explain?source=e81859dc-e682-4efc-be54-4a3886a75ee0&sourcePage=2"
+      },
+      {
+        "step": "citation-reader",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/ask",
+        "pageIndicator": null,
+        "sourcePageChip": null
+      }
+    ]
+  },
+  "log": {
+    "console": [
+      {
+        "page": "core-b",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      }
+    ],
+    "failed": [
+      {
+        "page": "core-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/notebooks?_rsc=O9EXnuzBfW35WOJj",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/datasets?_rsc=O9EXnuzBfW35WOJj",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/ask?_rsc=O9EXnuzBfW35WOJj",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/overview?_rsc=O9EXnuzBfW35WOJj",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/map?_rsc=O9EXnuzBfW35WOJj",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/notes?_rsc=O9EXnuzBfW35WOJj",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/research?_rsc=O9EXnuzBfW35WOJj",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/datasets?_rsc=LtpwJSwmMiWfu6nG",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/sim?_rsc=LtpwJSwmMiWfu6nG",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/notes?_rsc=LtpwJSwmMiWfu6nG",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/kb?_rsc=O9EXnuzBfW35WOJj",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/learn/math?_rsc=O9EXnuzBfW35WOJj",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/learn/math?_rsc=LtpwJSwmMiWfu6nG",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/sources?_rsc=LtpwJSwmMiWfu6nG",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/ask?_rsc=LtpwJSwmMiWfu6nG",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/workspaces?_rsc=O9EXnuzBfW35WOJj",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/explain?_rsc=O9EXnuzBfW35WOJj",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/workspaces?_rsc=YHAPkq1NF0zEtLxQ",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/sim?_rsc=YHAPkq1NF0zEtLxQ",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "core-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/import?_rsc=YHAPkq1NF0zEtLxQ",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      }
+    ],
+    "requests": [
+      {
+        "page": "core-b",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/explain",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "core-b",
+        "method": "POST",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/decks",
+        "status": 201,
+        "type": "fetch"
+      },
+      {
+        "page": "core-b",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/explain?deck=eaf6fbad-3da6-4a3a-8ec0-285ae2813301",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "core-b",
+        "method": "POST",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/decks/eaf6fbad-3da6-4a3a-8ec0-285ae2813301/progress",
+        "status": 200,
+        "type": "fetch"
+      },
+      {
+        "page": "core-b",
+        "method": "POST",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/decks/eaf6fbad-3da6-4a3a-8ec0-285ae2813301/progress",
+        "status": 200,
+        "type": "fetch"
+      },
+      {
+        "page": "core-b",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/explain?deck=eaf6fbad-3da6-4a3a-8ec0-285ae2813301&page=53b42906-5a1a-45e4-a8fe-105eab6a7f72",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "core-b",
+        "method": "POST",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/decks/eaf6fbad-3da6-4a3a-8ec0-285ae2813301/progress",
+        "status": 200,
+        "type": "fetch"
+      },
+      {
+        "page": "core-b",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/ask",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "core-b",
+        "method": "POST",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/qa",
+        "status": 200,
+        "type": "fetch"
+      }
+    ],
+    "steps": []
+  }
+}

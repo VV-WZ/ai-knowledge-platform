@@ -1,0 +1,384 @@
+{
+  "base": "https://37oui8aeb5r2kwugzn9.traesite.cn",
+  "facts": {
+    "emailB": "audit.b11235292@example.com",
+    "steps": [
+      {
+        "n": "b-registered",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w"
+      },
+      {
+        "n": "cross-tenant-api",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w",
+        "workspace": 404,
+        "stats": 404,
+        "sources": 404,
+        "decks": 404,
+        "notes": 404,
+        "mindmaps": 404,
+        "source": 404,
+        "deck": 404,
+        "qa": 404,
+        "upload": 404
+      },
+      {
+        "n": "page-overview",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/overview",
+        "status": 404,
+        "finalUrl": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/overview",
+        "notFound": true,
+        "leaks": [],
+        "snippet": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 11 审计乙 11235292 0 个工作区 搜索工作区、页面、命令… Ctrl K 会话内数据均来自 8010 API 正"
+      },
+      {
+        "n": "page-sources",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/sources",
+        "status": 404,
+        "finalUrl": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/sources",
+        "notFound": true,
+        "leaks": [],
+        "snippet": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 11 审计乙 11235292 0 个工作区 搜索工作区、页面、命令… Ctrl K 会话内数据均来自 8010 API 正"
+      },
+      {
+        "n": "page-explain",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/explain",
+        "status": 404,
+        "finalUrl": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/explain",
+        "notFound": true,
+        "leaks": [],
+        "snippet": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 11 审计乙 11235292 0 个工作区 搜索工作区、页面、命令… Ctrl K 会话内数据均来自 8010 API 正"
+      },
+      {
+        "n": "page-ask",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/ask",
+        "status": 404,
+        "finalUrl": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/ask",
+        "notFound": true,
+        "leaks": [],
+        "snippet": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 11 审计乙 11235292 0 个工作区 搜索工作区、页面、命令… Ctrl K 会话内数据均来自 8010 API 正"
+      },
+      {
+        "n": "page-notes",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/notes",
+        "status": 404,
+        "finalUrl": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/notes",
+        "notFound": true,
+        "leaks": [],
+        "snippet": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 11 审计乙 11235292 0 个工作区 搜索工作区、页面、命令… Ctrl K 会话内数据均来自 8010 API 正"
+      },
+      {
+        "n": "page-map",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/map",
+        "status": 404,
+        "finalUrl": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/map",
+        "notFound": true,
+        "leaks": [],
+        "snippet": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 11 审计乙 11235292 0 个工作区 搜索工作区、页面、命令… Ctrl K 会话内数据均来自 8010 API 正"
+      },
+      {
+        "n": "page-research",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/research",
+        "status": 404,
+        "finalUrl": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/research",
+        "notFound": true,
+        "leaks": [],
+        "snippet": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 11 审计乙 11235292 0 个工作区 搜索工作区、页面、命令… Ctrl K 会话内数据均来自 8010 API 正"
+      },
+      {
+        "n": "page-sim",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/sim",
+        "status": 404,
+        "finalUrl": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/sim",
+        "notFound": true,
+        "leaks": [],
+        "snippet": "墨 知识平台 Ink & Signal 工作台 我的工作区 知识库 笔记 学习中心 P2 记忆 数据集 渠道 设置 11 审计乙 11235292 0 个工作区 搜索工作区、页面、命令… Ctrl K 会话内数据均来自 8010 API 正"
+      }
+    ]
+  },
+  "log": {
+    "console": [
+      {
+        "page": "tenant-b",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      },
+      {
+        "page": "tenant-b",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      },
+      {
+        "page": "tenant-b",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      },
+      {
+        "page": "tenant-b",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      },
+      {
+        "page": "tenant-b",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      },
+      {
+        "page": "tenant-b",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      },
+      {
+        "page": "tenant-b",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      },
+      {
+        "page": "tenant-b",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      },
+      {
+        "page": "tenant-b",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      },
+      {
+        "page": "tenant-b",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      },
+      {
+        "page": "tenant-b",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      },
+      {
+        "page": "tenant-b",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      },
+      {
+        "page": "tenant-b",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      },
+      {
+        "page": "tenant-b",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      },
+      {
+        "page": "tenant-b",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      },
+      {
+        "page": "tenant-b",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      },
+      {
+        "page": "tenant-b",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      },
+      {
+        "page": "tenant-b",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      },
+      {
+        "page": "tenant-b",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      }
+    ],
+    "failed": [
+      {
+        "page": "tenant-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w?_rsc=vW0DbnWsmAWFjL7L",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "tenant-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/learn/math?_rsc=X6B9gozf0plhsHkG",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "tenant-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w?_rsc=Uq7W6zVczEWg5LCv",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "tenant-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/settings?_rsc=a6dtwGIMtg336gV1",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "tenant-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/memory?_rsc=UhlWxsHsqx1Qm2nR",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "tenant-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w?_rsc=5GZxY0uqXfv5WwUA",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "tenant-b",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/notebooks?_rsc=5GZxY0uqXfv5WwUA",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      }
+    ],
+    "requests": [
+      {
+        "page": "tenant-b",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/register",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "tenant-b",
+        "method": "POST",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/auth/register",
+        "status": 201,
+        "type": "fetch"
+      },
+      {
+        "page": "tenant-b",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2",
+        "status": 404,
+        "type": "fetch"
+      },
+      {
+        "page": "tenant-b",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/stats",
+        "status": 404,
+        "type": "fetch"
+      },
+      {
+        "page": "tenant-b",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/sources",
+        "status": 404,
+        "type": "fetch"
+      },
+      {
+        "page": "tenant-b",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/decks",
+        "status": 404,
+        "type": "fetch"
+      },
+      {
+        "page": "tenant-b",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/notebooks",
+        "status": 404,
+        "type": "fetch"
+      },
+      {
+        "page": "tenant-b",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/mindmaps",
+        "status": 404,
+        "type": "fetch"
+      },
+      {
+        "page": "tenant-b",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/sources/e81859dc-e682-4efc-be54-4a3886a75ee0",
+        "status": 404,
+        "type": "fetch"
+      },
+      {
+        "page": "tenant-b",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/decks/eaf6fbad-3da6-4a3a-8ec0-285ae2813301",
+        "status": 404,
+        "type": "fetch"
+      },
+      {
+        "page": "tenant-b",
+        "method": "POST",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/qa",
+        "status": 404,
+        "type": "fetch"
+      },
+      {
+        "page": "tenant-b",
+        "method": "POST",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/uploads",
+        "status": 404,
+        "type": "fetch"
+      },
+      {
+        "page": "tenant-b",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/overview",
+        "status": 404,
+        "type": "document"
+      },
+      {
+        "page": "tenant-b",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/sources",
+        "status": 404,
+        "type": "document"
+      },
+      {
+        "page": "tenant-b",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/explain",
+        "status": 404,
+        "type": "document"
+      },
+      {
+        "page": "tenant-b",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/ask",
+        "status": 404,
+        "type": "document"
+      },
+      {
+        "page": "tenant-b",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/notes",
+        "status": 404,
+        "type": "document"
+      },
+      {
+        "page": "tenant-b",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/map",
+        "status": 404,
+        "type": "document"
+      },
+      {
+        "page": "tenant-b",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/research",
+        "status": 404,
+        "type": "document"
+      },
+      {
+        "page": "tenant-b",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/sim",
+        "status": 404,
+        "type": "document"
+      }
+    ],
+    "steps": []
+  }
+}

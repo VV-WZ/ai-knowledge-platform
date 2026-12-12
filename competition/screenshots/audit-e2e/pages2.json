@@ -1,0 +1,339 @@
+{
+  "out": [
+    {
+      "name": "kb",
+      "url": "/kb",
+      "len": 180,
+      "sentences": []
+    },
+    {
+      "name": "memory",
+      "url": "/memory",
+      "len": 168,
+      "sentences": []
+    },
+    {
+      "name": "datasets",
+      "url": "/datasets",
+      "len": 451,
+      "sentences": [
+        " 关键词 模态 全部模态 图像 文本 视频 音频 时序 表格 3D 任务 许可 筛选 更新时间 不限更新时间 最近 7 天 最近 30 天 最近 90 天 最近 1 年 排序 按来源更新时间 按下载量 按名称 快速实验 仅收藏 数据集加载失败 该模块比赛版尚未迁移"
+      ]
+    },
+    {
+      "name": "channels",
+      "url": "/channels",
+      "len": 515,
+      "sentences": [
+        " 渠道凭据设置 渠道列表加载失败 该模块比赛版尚未迁移 渠道绑定表单尚未实现 后端已提供创建绑定端点，但前端需要渠道凭据与回调配置。"
+      ]
+    },
+    {
+      "name": "notebooks-global",
+      "url": "/notebooks",
+      "len": 234,
+      "sentences": []
+    },
+    {
+      "name": "learn-lang",
+      "url": "/learn/lang",
+      "len": 389,
+      "sentences": []
+    },
+    {
+      "name": "learn-math",
+      "url": "/learn/math",
+      "len": 439,
+      "sentences": []
+    },
+    {
+      "name": "research",
+      "url": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/research",
+      "len": 778,
+      "sentences": [
+        " 共 0 个问题 结论需人工确认 操作未完成 问题账本加载失败：该模块比赛版尚未迁移 全部 0 已有方案可解决 0 部分解决 0 有成果但不直接适用 0 暂未发现可靠方案 0 证据不足 0 已有成果但可能过时 0 还没有符合筛选的问题 可以从右侧手工新建问题，或选择一个已解析资料，用规则提取“局限 / 未来工作”段落中的原句。"
+      ]
+    },
+    {
+      "name": "sim",
+      "url": "/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/sim",
+      "len": 837,
+      "sentences": [
+        "沙箱不可用时后端返回 503，前端如实展示，不伪装成功。",
+        " 返回总览 仿真引擎能力加载失败 该模块比赛版尚未迁移 仿真运行列表与实时事件尚未提供 当前只暴露可行性检查与创建运行。"
+      ]
+    }
+  ],
+  "log": {
+    "console": [
+      {
+        "page": "pages2",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      },
+      {
+        "page": "pages2",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 501 ()"
+      },
+      {
+        "page": "pages2",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 501 ()"
+      },
+      {
+        "page": "pages2",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 501 ()"
+      },
+      {
+        "page": "pages2",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 501 ()"
+      },
+      {
+        "page": "pages2",
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 501 ()"
+      }
+    ],
+    "failed": [
+      {
+        "page": "pages2",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w?_rsc=vW0DbnWsmAWFjL7L",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "pages2",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w?_rsc=f3BC_7iwyAAuU3K2",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "pages2",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/learn/math?_rsc=Fe3ABBQ3GTS_Qk8a",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "pages2",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/notebooks?_rsc=ffK4qztzd8hVKW3G",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "pages2",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/knowledge/graph?q=&limit=200",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "pages2",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/knowledge?q=&limit=200",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "pages2",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "pages2",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/workspaces?_rsc=zjCJ0-Y0cH1teZ9D",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "pages2",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/kb?_rsc=zjCJ0-Y0cH1teZ9D",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "pages2",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/notebooks?_rsc=_BICkq-GBlX73Mjn",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "pages2",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w?_rsc=7Uk9QonGmSbJTMtJ",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "pages2",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/kb?_rsc=7Uk9QonGmSbJTMtJ",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "pages2",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/settings?_rsc=7Uk9QonGmSbJTMtJ",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "pages2",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/kb?_rsc=K2LeT9GHTgTdj3Su",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "pages2",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w?_rsc=6UMUVQJJqOBeYZ86",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "pages2",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/workspaces?_rsc=5GZxY0uqXfv5WwUA",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "pages2",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/map?_rsc=5GZxY0uqXfv5WwUA",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "pages2",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/explain?_rsc=KuvqJlcaYhVAZOrI",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      },
+      {
+        "page": "pages2",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/overview?_rsc=yXesOgWc3gHcaVH7",
+        "method": "GET",
+        "failure": "net::ERR_ABORTED"
+      }
+    ],
+    "requests": [
+      {
+        "page": "pages2",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/login",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "pages2",
+        "method": "POST",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/auth/login",
+        "status": 200,
+        "type": "fetch"
+      },
+      {
+        "page": "pages2",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/kb",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "pages2",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/memory",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "pages2",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/memory/session",
+        "status": 501,
+        "type": "fetch"
+      },
+      {
+        "page": "pages2",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/memory/overview",
+        "status": 501,
+        "type": "fetch"
+      },
+      {
+        "page": "pages2",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/memory/facts?limit=200",
+        "status": 501,
+        "type": "fetch"
+      },
+      {
+        "page": "pages2",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/memory/events?limit=8",
+        "status": 501,
+        "type": "fetch"
+      },
+      {
+        "page": "pages2",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/memory/profile",
+        "status": 501,
+        "type": "fetch"
+      },
+      {
+        "page": "pages2",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/api/backend/api/v1/workspaces",
+        "status": 200,
+        "type": "fetch"
+      },
+      {
+        "page": "pages2",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/datasets",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "pages2",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/channels",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "pages2",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/notebooks",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "pages2",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/learn/lang",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "pages2",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/learn/math",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "pages2",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/research",
+        "status": 200,
+        "type": "document"
+      },
+      {
+        "page": "pages2",
+        "method": "GET",
+        "url": "https://37oui8aeb5r2kwugzn9.traesite.cn/w/9fce9e62-ffbf-41bb-9e5d-3cf75a4ab9c2/sim",
+        "status": 200,
+        "type": "document"
+      }
+    ],
+    "steps": []
+  }
+}

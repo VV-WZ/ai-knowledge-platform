@@ -1,0 +1,32 @@
+{
+  "desktop": {
+    "sourceAction": {
+      "w": 32,
+      "h": 32
+    },
+    "sortControl": {
+      "w": 97,
+      "h": 32
+    },
+    "statusPill": {
+      "w": 54,
+      "h": 32
+    },
+    "viewToggle": {
+      "w": 54,
+      "h": 32
+    }
+  },
+  "mobileSources": {
+    "sourceAction": {
+      "w": 40,
+      "h": 40
+    }
+  },
+  "mobileAsk": {
+    "newChat": {
+      "w": 40,
+      "h": 40
+    }
+  }
+}
