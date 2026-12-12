@@ -596,7 +596,7 @@ export function AskLens({
                       }))}
                       copied={copied === message.id}
                       onCopy={() => void copyText(message.id, message.content ?? "")}
-                      canCollect={Boolean(notebookCollect.notebookId)}
+                      canCollect={Boolean(message.id)}
                       collectBusy={notebookCollect.busy}
                       onCollect={() =>
                         void notebookCollect.collect({ type: "qa_message", id: message.id })
@@ -647,7 +647,7 @@ export function AskLens({
                     }))}
                     copied={copied === answer.message_id}
                     onCopy={() => void copyText(answer.message_id ?? "live", answer.answer)}
-                    canCollect={Boolean(answer.message_id && notebookCollect.notebookId)}
+                    canCollect={Boolean(answer.message_id)}
                     collectBusy={notebookCollect.busy}
                     onCollect={() => {
                       if (answer.message_id) {

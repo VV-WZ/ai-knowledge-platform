@@ -1187,20 +1187,26 @@ async function handleGenerateMap(
       }
     }
 
+    // One bulk insert instead of one round trip per node: against the pooled
+    // database a per-node loop took longer than the gateway timeout.
     const orderByParent = new Map<string, number>();
-    const nextFor = async (parentId: string): Promise<number> => {
-      const cached = orderByParent.get(parentId);
-      if (cached !== undefined) {
-        orderByParent.set(parentId, cached + 1);
-        return cached;
-      }
-      const start = await nextOrder(tx, map.id, parentId);
-      orderByParent.set(parentId, start + 1);
-      return start;
+    const nextFor = (parentId: string): number => {
+      const next = orderByParent.get(parentId) ?? 0;
+      orderByParent.set(parentId, next + 1);
+      return next;
     };
 
     const stack: Array<{ level: number; id: string }> = [{ level: 0, id: root.id }];
-    let generated = 0;
+    const newNodes: Array<{
+      id: string;
+      parentId: string;
+      nodeType: string;
+      title: string;
+      content: string | null;
+      pageId: string | null;
+      sourceSpanId: string | null;
+      orderIndex: number;
+    }> = [];
     for (const item of items.slice(0, 60)) {
       if (item.heading) {
         while (stack.length > 1 && stack[stack.length - 1].level >= item.level) {
@@ -1208,25 +1214,44 @@ async function handleGenerateMap(
         }
       }
       const parentId = stack[stack.length - 1].id;
-      const node = await insertNode(tx, map, {
+      const node = {
+        id: crypto.randomUUID(),
         parentId,
         nodeType: item.nodeType,
         title: item.title,
         content: item.content || null,
         pageId: item.pageId,
         sourceSpanId: item.sourceSpanId,
-        x: null,
-        y: null,
-        style: {},
-        collapsed: false,
-        mastery: "unread",
-        orderIndex: await nextFor(parentId),
-      });
-      generated += 1;
+        orderIndex: nextFor(parentId),
+      };
+      newNodes.push(node);
       if (item.heading) {
         stack.push({ level: item.level, id: node.id });
       }
     }
+    if (newNodes.length > 0) {
+      await tx`
+        insert into mindmap_nodes
+          (id, map_id, workspace_id, parent_id, node_type, title, content, page_id,
+           source_span_id, x, y, style, collapsed, order_index, mastery)
+        select
+          t.id::uuid, ${map.id}::uuid, ${map.workspace_id}::uuid, t.parent_id::uuid,
+          t.node_type, t.title, nullif(t.content, ''), nullif(t.page_id, '')::uuid,
+          nullif(t.source_span_id, '')::uuid, null::double precision,
+          null::double precision, '{}'::jsonb, false, t.order_index::integer, 'unread'
+        from unnest(
+          ${newNodes.map((node) => node.id)}::text[],
+          ${newNodes.map((node) => node.parentId)}::text[],
+          ${newNodes.map((node) => node.nodeType)}::text[],
+          ${newNodes.map((node) => node.title)}::text[],
+          ${newNodes.map((node) => node.content ?? "")}::text[],
+          ${newNodes.map((node) => node.pageId ?? "")}::text[],
+          ${newNodes.map((node) => node.sourceSpanId ?? "")}::text[],
+          ${newNodes.map((node) => String(node.orderIndex))}::text[]
+        ) as t(id, parent_id, node_type, title, content, page_id, source_span_id, order_index)
+      `;
+    }
+    const generated = newNodes.length;
 
     // Give the centre node a real page anchor too, so “定位原文” works on it
     // instead of only on its children.
