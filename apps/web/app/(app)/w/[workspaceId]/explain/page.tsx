@@ -75,6 +75,22 @@ export default async function ExplainLensPage({
     selectedDeckId = decks[0].id;
   }
 
+  // A `?deck=` id this workspace does not own must not silently fall back to
+  // another deck or to the create panel: it is a cross-account or stale link.
+  if (
+    decksResult.ok &&
+    deckIdParam &&
+    !sourceIdParam &&
+    !decks.some((deck) => deck.id === deckIdParam)
+  ) {
+    return (
+      <ErrorState
+        title="解读不存在或无权访问"
+        message="该解读不属于当前工作区，或已被删除。请从资料重新生成解读。"
+      />
+    );
+  }
+
   const deckPagesResult = selectedDeckId
     ? await serverApi<DeckPages>(`/api/v1/decks/${encodeURIComponent(selectedDeckId)}/pages`)
     : null;
