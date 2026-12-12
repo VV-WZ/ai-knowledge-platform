@@ -1,0 +1,295 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------------------------------------------------------------- tokens
+ * Modern AI SaaS · Research Workspace
+ * 浅色为默认主题；[data-theme="dark"] 提供夜间工作模式。
+ * Tailwind 通过 --*-rgb 变量获得 alpha 支持，CSS 直接使用 --* 颜色值。
+ */
+:root {
+  --paper: #f8fafc;
+  --paper-rgb: 248 250 252;
+  --surface: #ffffff;
+  --surface-rgb: 255 255 255;
+  --surface-hover: #f1f5f9;
+  --surface-hover-rgb: 241 245 249;
+  --surface-subtle: #f8fafc;
+  --surface-subtle-rgb: 248 250 252;
+  --ink: #111827;
+  --ink-rgb: 17 24 39;
+  /* 次文字与三级文字：在 #FFFFFF / #F8FAFC 上均达到 AA 对比度。 */
+  --muted: #5b6b80;
+  --muted-rgb: 91 107 128;
+  --faint: #64748b;
+  --faint-rgb: 100 116 139;
+  --line: #e5e7eb;
+  --line-rgb: 229 231 235;
+  --line-strong: #cbd5e1;
+  --line-strong-rgb: 203 213 225;
+
+  --primary: #4f46e5;
+  --primary-rgb: 79 70 229;
+  --primary-strong: #4338ca;
+  --primary-strong-rgb: 67 56 202;
+  --primary-soft: #eef2ff;
+  --primary-soft-rgb: 238 242 255;
+
+  --success: #16a34a;
+  --success-rgb: 22 163 74;
+  --warning: #d97706;
+  --warning-rgb: 217 119 6;
+  --danger: #dc2626;
+  --danger-rgb: 220 38 38;
+  --info: #0284c7;
+  --info-rgb: 2 132 199;
+
+  /* 兼容既有语义类名：signal=主色，iris=AI，sage=成功 */
+  --signal: #4f46e5;
+  --signal-rgb: 79 70 229;
+  --amber: #d97706;
+  --amber-rgb: 217 119 6;
+  --cinnabar: #dc2626;
+  --cinnabar-rgb: 220 38 38;
+  --iris: #6366f1;
+  --iris-rgb: 99 102 241;
+  --sage: #16a34a;
+  --sage-rgb: 22 163 74;
+
+  --chart-1: #4f46e5;
+  --chart-1-rgb: 79 70 229;
+  --chart-2: #0284c7;
+  --chart-2-rgb: 2 132 199;
+  --chart-3: #16a34a;
+  --chart-3-rgb: 22 163 74;
+  --chart-4: #d97706;
+  --chart-4-rgb: 217 119 6;
+  --chart-5: #dc2626;
+  --chart-5-rgb: 220 38 38;
+  --chart-6: #7c3aed;
+  --chart-6-rgb: 124 58 237;
+  --chart-7: #64748b;
+  --chart-7-rgb: 100 116 139;
+
+  --font-cn-body: "Inter", "Geist", "Segoe UI", "Noto Sans SC",
+    "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", system-ui,
+    sans-serif;
+  --font-cn-display: "Inter", "Geist", "Segoe UI", "Noto Sans SC",
+    "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", system-ui,
+    sans-serif;
+  --font-latn: "Inter", "Geist", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Geist Mono", "JetBrains Mono", "Cascadia Code", Consolas,
+    monospace;
+
+  --kb-sidebar-w: 264px;
+
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --paper: #0b1220;
+  --paper-rgb: 11 18 32;
+  --surface: #111827;
+  --surface-rgb: 17 24 39;
+  --surface-hover: #1f2937;
+  --surface-hover-rgb: 31 41 55;
+  --surface-subtle: #0f172a;
+  --surface-subtle-rgb: 15 23 42;
+  --ink: #f1f5f9;
+  --ink-rgb: 241 245 249;
+  --muted: #a8b7c9;
+  --muted-rgb: 168 183 201;
+  --faint: #94a3b8;
+  --faint-rgb: 148 163 184;
+  --line: #1f2937;
+  --line-rgb: 31 41 55;
+  --line-strong: #334155;
+  --line-strong-rgb: 51 65 85;
+
+  --primary: #818cf8;
+  --primary-rgb: 129 140 248;
+  --primary-strong: #a5b4fc;
+  --primary-strong-rgb: 165 180 252;
+  --primary-soft: #1e1b4b;
+  --primary-soft-rgb: 30 27 75;
+
+  --success: #4ade80;
+  --success-rgb: 74 222 128;
+  --warning: #fbbf24;
+  --warning-rgb: 251 191 36;
+  --danger: #f87171;
+  --danger-rgb: 248 113 113;
+  --info: #38bdf8;
+  --info-rgb: 56 189 248;
+
+  --signal: #818cf8;
+  --signal-rgb: 129 140 248;
+  --amber: #fbbf24;
+  --amber-rgb: 251 191 36;
+  --cinnabar: #f87171;
+  --cinnabar-rgb: 248 113 113;
+  --iris: #a5b4fc;
+  --iris-rgb: 165 180 252;
+  --sage: #4ade80;
+  --sage-rgb: 74 222 128;
+
+  --chart-1: #818cf8;
+  --chart-1-rgb: 129 140 248;
+  --chart-2: #38bdf8;
+  --chart-2-rgb: 56 189 248;
+  --chart-3: #4ade80;
+  --chart-3-rgb: 74 222 128;
+  --chart-4: #fbbf24;
+  --chart-4-rgb: 251 191 36;
+  --chart-5: #f87171;
+  --chart-5-rgb: 248 113 113;
+  --chart-6: #c4b5fd;
+  --chart-6-rgb: 196 181 253;
+  --chart-7: #94a3b8;
+  --chart-7-rgb: 148 163 184;
+
+  color-scheme: dark;
+}
+
+/* Focus：跟随系统高对比偏好，不使用独立设置项。 */
+@media (prefers-contrast: more) {
+  :root {
+    --paper: #ffffff;
+    --paper-rgb: 255 255 255;
+    --ink: #000000;
+    --ink-rgb: 0 0 0;
+    --muted: #334155;
+    --muted-rgb: 51 65 85;
+    --faint: #475569;
+    --faint-rgb: 71 85 105;
+    --line: #111827;
+    --line-rgb: 17 24 39;
+    --line-strong: #111827;
+    --line-strong-rgb: 17 24 39;
+  }
+}
+
+@layer base {
+  * {
+    border-color: rgb(var(--line-rgb));
+  }
+
+  html {
+    min-height: 100%;
+    background: rgb(var(--paper-rgb));
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: rgb(var(--paper-rgb));
+    color: rgb(var(--ink-rgb));
+    font-family: var(--font-cn-body);
+    font-size: 15px;
+    line-height: 25px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+    letter-spacing: -0.011em;
+  }
+
+  ::selection {
+    background: rgb(var(--primary-rgb) / 0.18);
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--primary-rgb) / 0.55);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-contrast: more) {
+    * {
+      border-width: 2px;
+    }
+  }
+}
+
+@layer components {
+  .mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .surface-card {
+    background: rgb(var(--surface-rgb));
+    border: 1px solid rgb(var(--line-rgb));
+    border-radius: 16px;
+  }
+
+  .shimmer {
+    position: relative;
+    overflow: hidden;
+    background: rgb(var(--line-rgb) / 0.55);
+  }
+
+  .shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgb(var(--surface-rgb) / 0.75),
+      transparent
+    );
+    animation: shimmer 1.6s linear infinite;
+  }
+
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--line-strong-rgb)) transparent;
+  }
+
+  .scroll-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .scroll-thin::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: rgb(var(--line-strong-rgb));
+  }
+
+  .focus-ring:focus-visible {
+    outline: 2px solid rgb(var(--primary-rgb) / 0.55);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

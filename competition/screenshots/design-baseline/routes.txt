@@ -1,0 +1,36 @@
+# 页面路由清单快照（Next.js App Router）
+# 来源：apps/web/app/**/page.tsx
+# 快照时间：2026-12-12
+# 分支：design-skills-integration（自 ui-redesign @ c5808b9 切出）
+
+/                                  # 落地页（apps/web/app/page.tsx）
+/login                             # 登录（(auth) 组）
+/register                          # 注册（(auth) 组）
+
+# (app) 组：全局页面
+/channels
+/datasets
+/datasets/[datasetId]
+/import
+/kb
+/learn/lang
+/learn/math
+/memory
+/notebooks
+/settings
+/w
+/workspaces
+
+# (app) 组：工作区页面
+/w/[workspaceId]/overview
+/w/[workspaceId]/sources
+/w/[workspaceId]/explain
+/w/[workspaceId]/ask
+/w/[workspaceId]/map
+/w/[workspaceId]/notes
+/w/[workspaceId]/research
+/w/[workspaceId]/research/[issueId]
+/w/[workspaceId]/sim
+
+# 非页面路由（layout 承载的壳层）
+/w/[workspaceId]/layout.tsx        # 工作区三段式外壳（导航/内容/检查器）
