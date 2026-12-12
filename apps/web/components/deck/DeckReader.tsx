@@ -6,6 +6,7 @@ import type { TouchEvent as ReactTouchEvent } from "react";
 import { Icon } from "@/components/icons";
 import { NotebookDock } from "@/components/notebook/NotebookDock";
 import { useNotebookCollect } from "@/components/notebook/useNotebookCollect";
+import { cn } from "@/lib/cn";
 import { clientApi } from "@/lib/client-api";
 import type {
   Deck,
@@ -23,7 +24,9 @@ import { CommentsPanel } from "./CommentsPanel";
 import { DeckBlock } from "./DeckBlock";
 import { DeckCreatePanel } from "./DeckCreatePanel";
 import { EvidencePanel } from "./EvidencePanel";
+import { ReaderAskPanel } from "./ReaderAskPanel";
 import { RevisionsPanel } from "./RevisionsPanel";
+import { useResizablePanel } from "./useResizablePanel";
 import { ZoomModal } from "./ZoomModal";
 
 const PAGE_TYPE_LABELS: Record<string, string> = {
@@ -55,6 +58,7 @@ type Props = {
   initialDeckPages: DeckPages | null;
   initialPageId: string | null;
   initialSourceId?: string | null;
+  initialSourcePage?: number | null;
   currentUserId: string | null;
   loadError: string | null;
   initialNotebooks: Notebook[];
@@ -67,6 +71,7 @@ export function DeckReader({
   initialDeckPages,
   initialPageId,
   initialSourceId = null,
+  initialSourcePage = null,
   currentUserId,
   loadError,
   initialNotebooks,
@@ -94,12 +99,55 @@ export function DeckReader({
   const [progress, setProgress] = useState<ReadingProgress | null>(
     initialDeckPages?.progress ?? null,
   );
+  const [docView, setDocView] = useState<"ai" | "source">(
+    initialSourcePage ? "source" : "ai",
+  );
+  const [askOpen, setAskOpen] = useState(false);
+  const [excerptOpen, setExcerptOpen] = useState(true);
+  const [highlightPage, setHighlightPage] = useState<number | null>(initialSourcePage);
+  const outlinePanel = useResizablePanel("kb.reader.outline", 272, 224, 360, "left");
+  const askPanel = useResizablePanel("kb.reader.ask", 356, 300, 480, "right");
   const touchStart = useRef<number | null>(null);
 
   const page = pages[index] ?? null;
   const total = pages.length;
   const percent = total > 0 ? Math.round(((index + 1) / total) * 100) : 0;
   const sourcePages = sourcePagesOf(page);
+  const sourcePage = sourcePages[0] ?? null;
+
+  const excerpts = useMemo(() => {
+    const seen = new Set<string>();
+    const items: { id: string; page: number | null; section: string | null; quote: string; span: SourceSpan }[] = [];
+    for (const block of page?.blocks ?? []) {
+      const span = block.source_span;
+      if (!span || seen.has(span.id)) continue;
+      seen.add(span.id);
+      const rawPage = span.locator?.page;
+      const pageNo = typeof rawPage === "number" ? rawPage : Number(rawPage);
+      const rawSection = span.locator?.section;
+      items.push({
+        id: span.id,
+        page: Number.isFinite(pageNo) && pageNo > 0 ? pageNo : null,
+        section: typeof rawSection === "string" ? rawSection : null,
+        quote: span.quote ?? "",
+        span,
+      });
+    }
+    return items;
+  }, [page]);
+
+  const excerptGroups = useMemo(() => {
+    const map = new Map<number | null, typeof excerpts>();
+    for (const item of excerpts) {
+      const key = item.page;
+      const list = map.get(key) ?? [];
+      list.push(item);
+      map.set(key, list);
+    }
+    return Array.from(map.entries())
+      .sort(([a], [b]) => (a ?? 9999) - (b ?? 9999))
+      .map(([pageNo, items]) => ({ page: pageNo, items }));
+  }, [excerpts]);
 
   const goTo = useCallback(
     (next: number) => {
@@ -109,6 +157,25 @@ export function DeckReader({
       setDirOpen(false);
     },
     [total],
+  );
+
+  const jumpToSourcePage = useCallback(
+    (target: number) => {
+      const targetIndex = pages.findIndex((item) => sourcePagesOf(item).includes(target));
+      if (targetIndex < 0) {
+        setNotice(`当前解读没有对应原文第 ${target} 页`);
+        return;
+      }
+      setIndex(targetIndex);
+      setDocView("source");
+      setHighlightPage(target);
+      window.setTimeout(() => {
+        document
+          .getElementById(`source-page-${target}`)
+          ?.scrollIntoView({ block: "start", behavior: "smooth" });
+      }, 160);
+    },
+    [pages],
   );
 
   const openWorkspaceUrl = useCallback(
@@ -125,6 +192,18 @@ export function DeckReader({
     const timer = setTimeout(() => setNotice(null), 2600);
     return () => clearTimeout(timer);
   }, [notice]);
+
+  // Citations deep-link with ?sourcePage=<pdf page>; land directly on the
+  // matching excerpt anchor instead of the AI interpretation tab.
+  useEffect(() => {
+    if (!initialSourcePage) return;
+    const timer = window.setTimeout(() => {
+      document
+        .getElementById(`source-page-${initialSourcePage}`)
+        ?.scrollIntoView({ block: "start" });
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [initialSourcePage]);
 
   useEffect(() => {
     if (!deck || !page) return;
@@ -177,6 +256,7 @@ export function DeckReader({
         else if (revisionsOpen) setRevisionsOpen(false);
         else if (commentsOpen) setCommentsOpen(false);
         else if (createOpen) setCreateOpen(false);
+        else if (askOpen) setAskOpen(false);
         else if (dirOpen) setDirOpen(false);
         else if (fullscreen) setFullscreen(false);
         return;
@@ -212,6 +292,7 @@ export function DeckReader({
     revisionsOpen,
     total,
     zoomBlock,
+    askOpen,
   ]);
 
   async function toggleFavorite() {
@@ -291,72 +372,122 @@ export function DeckReader({
     return sources.find((item) => item.id === deck.source_id)?.title ?? null;
   }, [deck?.source_id, sources]);
 
-  function renderDirectory() {
+  function renderOutline() {
     if (!deck) return null;
+    const readingPercent = progress?.percent ?? percent;
+    let lastSourcePage: number | null = null;
     return (
-      <>
-        <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-3">
-          <div className="min-w-0">
-            <p className="text-[10px] uppercase tracking-[0.16em] text-faint">目录</p>
-            <p className="mt-0.5 truncate text-[12px] font-medium text-ink">{deck.title}</p>
+      <div className="flex h-full min-h-0 flex-col bg-surface">
+        <div className="border-b border-line px-3 py-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <Icon name="panel-left" size={13} className="text-faint" />
+              <p className="text-[11px] font-semibold text-ink">目录</p>
+            </div>
+            <span className="mono rounded-full border border-line px-2 py-0.5 text-[10px] text-muted">
+              {total} 页
+            </span>
           </div>
-          <span className="mono shrink-0 rounded-full border border-line px-2 py-0.5 text-[10px] text-muted">
-            {total} 页
-          </span>
+          {sourceTitle ? (
+            <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-faint">
+              源文 · {sourceTitle}
+            </p>
+          ) : null}
+          <div className="mt-2.5 rounded-sm border border-line bg-paper/60 px-2.5 py-2">
+            <div className="flex items-center justify-between text-[10px] text-faint">
+              <span>阅读进度</span>
+              <span className="mono text-muted">{readingPercent}%</span>
+            </div>
+            <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-line">
+              <div
+                className="h-full rounded-full bg-signal transition-all"
+                style={{ width: `${readingPercent}%` }}
+              />
+            </div>
+            <p className="mt-1.5 text-[9px] text-faint">
+              已读 {index + 1} / {total} 页 · 进度已同步
+            </p>
+          </div>
         </div>
-        {sourceTitle ? (
-          <p className="border-b border-line/70 px-3 py-2 text-[10px] leading-4 text-faint">
-            源文：{sourceTitle}
-          </p>
-        ) : null}
-        <nav className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
+        <nav className="scroll-thin min-h-0 flex-1 overflow-y-auto px-2 py-2">
           {pages.map((item, itemIndex) => {
             const active = itemIndex === index;
+            const itemSourcePage = sourcePagesOf(item)[0] ?? null;
+            const showChapter =
+              itemSourcePage !== null && itemSourcePage !== lastSourcePage;
+            if (itemSourcePage !== null) lastSourcePage = itemSourcePage;
             return (
-              <button
-                key={item.id}
-                id={`toc-${item.id}`}
-                type="button"
-                onClick={() => goTo(itemIndex)}
-                className={`mb-0.5 flex w-full items-start gap-2 rounded-sm px-2 py-2 text-left transition ${
-                  active
-                    ? "bg-signal/10 text-ink"
-                    : "text-muted hover:bg-surface-hover hover:text-ink"
-                }`}
-              >
-                <span
-                  className={`mono mt-0.5 flex h-5 min-w-5 items-center justify-center rounded-sm text-[10px] ${
-                    active ? "bg-signal text-white" : "bg-paper text-faint"
-                  }`}
+              <div key={item.id}>
+                {showChapter ? (
+                  <p className="mb-1 mt-2 px-1 text-[9px] uppercase tracking-[0.14em] text-faint first:mt-0">
+                    原文 p.{itemSourcePage}
+                  </p>
+                ) : null}
+                <button
+                  type="button"
+                  id={`toc-${item.id}`}
+                  onClick={() => goTo(itemIndex)}
+                  className={cn(
+                    "mb-0.5 flex w-full items-start gap-2 rounded-sm px-1.5 py-1.5 text-left transition-colors",
+                    active ? "bg-signal/10" : "hover:bg-surface-hover",
+                  )}
                 >
-                  {itemIndex + 1}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="line-clamp-2 text-[12px] leading-5">{item.title}</span>
-                  <span className="mt-0.5 flex items-center gap-1.5 text-[9px] uppercase tracking-[0.12em] text-faint">
-                    {PAGE_TYPE_LABELS[item.page_type] ?? item.page_type}
-                    {item.favorite ? (
-                      <Icon name="star" size={9} className="text-amber" fill="currentColor" />
-                    ) : null}
+                  <span
+                    className={cn(
+                      "mt-0.5 flex h-11 w-8 shrink-0 flex-col gap-1 rounded-xs border px-1 py-1",
+                      active
+                        ? "border-signal/45 bg-signal/5"
+                        : "border-line bg-paper",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "mono text-[7px] leading-none",
+                        active ? "text-signal" : "text-faint",
+                      )}
+                    >
+                      {itemIndex + 1}
+                    </span>
+                    <span
+                      className={cn(
+                        "h-[2px] w-4 rounded-full",
+                        active ? "bg-signal/50" : "bg-line-strong",
+                      )}
+                    />
+                    <span className="h-[2px] w-5 rounded-full bg-line" />
+                    <span className="h-[2px] w-3 rounded-full bg-line" />
                   </span>
-                </span>
-              </button>
+                  <span className="min-w-0 flex-1">
+                    <span className="mono block truncate text-[9px] text-faint">
+                      {PAGE_TYPE_LABELS[item.page_type] ?? item.page_type}
+                      {itemSourcePage ? ` · p.${itemSourcePage}` : ""}
+                    </span>
+                    <span
+                      className={cn(
+                        "mt-0.5 line-clamp-2 block text-[11px] leading-4",
+                        active ? "font-medium text-ink" : "text-muted",
+                      )}
+                    >
+                      {item.title}
+                    </span>
+                  </span>
+                  {item.favorite ? (
+                    <Icon
+                      name="star"
+                      size={10}
+                      className="mt-1 shrink-0 text-amber"
+                      fill="currentColor"
+                    />
+                  ) : null}
+                </button>
+              </div>
             );
           })}
         </nav>
-        <div className="border-t border-line px-3 py-2.5">
-          <div className="flex items-center justify-between text-[10px] text-faint">
-            <span>阅读进度</span>
-            <span className="mono">{progress?.percent ?? percent}%</span>
-          </div>
-          <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-line">
-            <div
-              className="h-full rounded-full bg-signal transition-all"
-              style={{ width: `${progress?.percent ?? percent}%` }}
-            />
-          </div>
+        <div className="border-t border-line px-3 py-2 text-[9px] text-faint">
+          ← → 翻页 · F 全屏 · 目录随阅读自动定位
         </div>
-      </>
+      </div>
     );
   }
 
@@ -400,48 +531,46 @@ export function DeckReader({
     <div
       className={
         fullscreen
-          ? "fixed inset-0 z-50 flex flex-col bg-paper p-2 md:p-4"
-          : "flex flex-col gap-3"
+          ? "fixed inset-0 z-50 flex h-dvh flex-col bg-paper"
+          : "mx-auto flex h-[calc(100dvh-9rem)] min-h-[560px] max-w-[1720px] flex-col bg-paper"
       }
     >
-      <header className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-2 shadow-sm md:flex-nowrap">
+      <header className="flex h-12 shrink-0 items-center gap-1.5 border-b border-line bg-surface px-2 md:px-3">
         <button
           type="button"
           onClick={() => setDirOpen(true)}
-          className="flex h-8 w-8 items-center justify-center rounded-sm border border-line text-muted hover:bg-surface-hover lg:hidden"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-line text-muted hover:bg-surface-hover lg:hidden"
           aria-label="打开目录"
         >
           <Icon name="list" size={16} />
         </button>
 
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <select
-            value={deck.id}
-            onChange={(event) => openWorkspaceUrl(event.target.value)}
-            aria-label="切换解读"
-            className="h-8 max-w-[220px] rounded-sm border border-line bg-surface px-2 text-[12px] font-medium text-ink outline-none focus:border-signal/50 md:max-w-[320px]"
-          >
-            {decks.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.title}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            className="hidden h-8 items-center gap-1 rounded-sm border border-dashed border-line px-2 text-[11px] text-muted hover:border-signal/40 hover:text-signal sm:inline-flex"
-          >
-            <Icon name="plus" size={12} />
-            新建
-          </button>
-          <span className="hidden items-center gap-1 rounded-full bg-sage/10 px-2 py-0.5 text-[10px] text-sage md:inline-flex">
-            结构化解析 · 未调用模型
-          </span>
-        </div>
+        <select
+          value={deck.id}
+          onChange={(event) => openWorkspaceUrl(event.target.value)}
+          aria-label="切换解读"
+          className="h-8 min-w-0 max-w-[160px] rounded-sm border border-line bg-surface px-2 text-[12px] font-medium text-ink outline-none focus:border-signal/50 sm:max-w-[280px]"
+        >
+          {decks.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.title}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          onClick={() => setCreateOpen(true)}
+          className="hidden h-8 shrink-0 items-center gap-1 rounded-sm border border-dashed border-line px-2 text-[11px] text-muted hover:border-signal/40 hover:text-signal md:inline-flex"
+        >
+          <Icon name="plus" size={12} />
+          新建
+        </button>
+        <span className="hidden shrink-0 items-center gap-1 rounded-full bg-sage/10 px-2 py-0.5 text-[10px] text-sage xl:inline-flex">
+          结构化解析 · 未调用模型
+        </span>
 
-        <div className="flex items-center gap-1.5">
-          <span className="mono hidden text-[11px] text-muted sm:inline">
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          <span className="mono hidden text-[11px] text-muted md:inline">
             {index + 1} / {total}
           </span>
           <button
@@ -460,7 +589,7 @@ export function DeckReader({
           <button
             type="button"
             onClick={() => setCommentsOpen(true)}
-            className="relative flex h-8 w-8 items-center justify-center rounded-sm border border-line text-muted hover:bg-surface-hover"
+            className="relative hidden h-8 w-8 items-center justify-center rounded-sm border border-line text-muted hover:bg-surface-hover sm:flex"
             aria-label="页面批注"
             title="页面批注"
           >
@@ -474,7 +603,7 @@ export function DeckReader({
           <button
             type="button"
             onClick={() => setRevisionsOpen(true)}
-            className="flex h-8 w-8 items-center justify-center rounded-sm border border-line text-muted hover:bg-surface-hover"
+            className="hidden h-8 w-8 items-center justify-center rounded-sm border border-line text-muted hover:bg-surface-hover sm:flex"
             aria-label="版本记录"
             title={`版本记录（当前 v${page.version}）`}
           >
@@ -485,7 +614,7 @@ export function DeckReader({
               type="button"
               onClick={regeneratePage}
               disabled={regenerating}
-              className="flex h-8 w-8 items-center justify-center rounded-sm border border-line text-muted hover:bg-surface-hover disabled:opacity-40"
+              className="hidden h-8 w-8 items-center justify-center rounded-sm border border-line text-muted hover:bg-surface-hover disabled:opacity-40 lg:flex"
               aria-label="重新生成本页"
               title="从原始解析结果重新生成本页"
             >
@@ -501,23 +630,50 @@ export function DeckReader({
           >
             <Icon name={fullscreen ? "minimize" : "maximize"} size={15} />
           </button>
+          <button
+            type="button"
+            onClick={() => setAskOpen(true)}
+            className="inline-flex h-8 items-center gap-1 rounded-sm bg-ink px-2 text-[11px] font-medium text-paper hover:bg-ink/90 xl:hidden"
+            aria-label="打开 AI 问答"
+          >
+            <Icon name="sparkles" size={13} />
+            AI
+          </button>
         </div>
       </header>
 
-      <div className="h-0.5 overflow-hidden rounded-full bg-line">
-        <div className="h-full bg-signal transition-all" style={{ width: `${percent}%` }} />
+      <div className="h-0.5 shrink-0 overflow-hidden bg-line">
+        <div
+          className="h-full bg-signal transition-all"
+          style={{ width: `${progress?.percent ?? percent}%` }}
+        />
       </div>
 
-      <NotebookDock
-        workspaceId={workspaceId}
-        collect={notebookCollect}
-        hint="把本页的文字、公式、图表拖到此处；也可以点内容块右上角的收藏。"
-      />
+      <div className="hidden shrink-0 px-3 pt-2 lg:block">
+        <NotebookDock
+          workspaceId={workspaceId}
+          collect={notebookCollect}
+          hint="把本页的文字、公式、图表拖到此处；也可以点内容块右上角的收藏。"
+        />
+      </div>
 
-      <div className="flex min-h-0 flex-1 gap-3">
-        <aside className="hidden w-60 shrink-0 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-sm lg:flex">
-          {renderDirectory()}
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        <aside
+          className="hidden shrink-0 flex-col border-r border-line bg-surface lg:flex"
+          style={{ width: outlinePanel.width }}
+        >
+          {renderOutline()}
         </aside>
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="调整目录宽度"
+          onPointerDown={outlinePanel.onHandlePointerDown}
+          className={cn(
+            "hidden w-1 shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-signal/25 lg:block",
+            outlinePanel.dragging && "bg-signal/30",
+          )}
+        />
 
         {dirOpen ? (
           <div className="fixed inset-0 z-40 lg:hidden">
@@ -527,7 +683,7 @@ export function DeckReader({
               className="absolute inset-0 bg-ink/30 backdrop-blur-[1px]"
               onClick={() => setDirOpen(false)}
             />
-            <aside className="absolute inset-y-0 left-0 flex w-[82vw] max-w-xs flex-col border-r border-line bg-surface shadow-2xl">
+            <aside className="absolute inset-y-0 left-0 flex w-[86vw] max-w-xs flex-col border-r border-line bg-surface shadow-2xl">
               <div className="flex items-center justify-end border-b border-line px-2 py-1.5">
                 <button
                   type="button"
@@ -538,154 +694,374 @@ export function DeckReader({
                   <Icon name="x" size={16} />
                 </button>
               </div>
-              {renderDirectory()}
+              {renderOutline()}
             </aside>
           </div>
         ) : null}
 
         <main
-          className="flex min-h-0 min-w-0 flex-1 flex-col"
+          className="flex min-h-0 min-w-0 flex-1 flex-col bg-paper"
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
         >
-          <article
-            className={`flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-sm ${
-              fullscreen ? "" : "min-h-[64vh]"
-            }`}
-          >
-            <div className="border-b border-line bg-surface-hover/30 px-4 py-3 md:px-7 md:py-4">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="rounded-full bg-iris/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-iris">
-                  {PAGE_TYPE_LABELS[page.page_type] ?? page.page_type}
-                </span>
-                <span className="mono rounded-full border border-line px-2 py-0.5 text-[10px] text-muted">
-                  v{page.version}
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-[10px] text-muted">
-                  <Icon name="shield" size={10} />
-                  证据 {page.evidence_count}
-                </span>
-                {sourcePages.length > 0 ? (
-                  <span className="mono inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-[10px] text-muted">
-                    原文 p.{sourcePages.join(",")}
-                  </span>
-                ) : null}
-                <span className="mono ml-auto text-[10px] text-faint">
-                  {index + 1} / {total}
-                </span>
-              </div>
-              <h1 className="mt-2 text-balance font-display text-[clamp(20px,2.6vw,32px)] font-semibold leading-tight text-ink">
-                {page.title}
-              </h1>
-              {page.summary ? (
-                <p className="mt-1.5 line-clamp-2 max-w-4xl text-pretty text-[12px] leading-6 text-muted md:text-[13px]">
-                  {page.summary}
-                </p>
-              ) : null}
+          <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line bg-surface px-2 md:px-3">
+            <div className="inline-flex shrink-0 rounded-sm border border-line bg-paper p-0.5">
+              <button
+                type="button"
+                onClick={() => setDocView("ai")}
+                aria-pressed={docView === "ai"}
+                className={cn(
+                  "inline-flex h-6 items-center gap-1 rounded-xs px-2 text-[11px] font-medium transition-colors",
+                  docView === "ai"
+                    ? "bg-surface text-ink shadow-sm"
+                    : "text-muted hover:text-ink",
+                )}
+              >
+                <Icon name="sparkles" size={11} />
+                AI 解读
+              </button>
+              <button
+                type="button"
+                onClick={() => setDocView("source")}
+                aria-pressed={docView === "source"}
+                className={cn(
+                  "inline-flex h-6 items-center gap-1 rounded-xs px-2 text-[11px] font-medium transition-colors",
+                  docView === "source"
+                    ? "bg-surface text-ink shadow-sm"
+                    : "text-muted hover:text-ink",
+                )}
+              >
+                <Icon name="quote" size={11} />
+                原文
+              </button>
             </div>
+            {sourcePages.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => setDocView("source")}
+                className="mono hidden h-6 items-center gap-1 rounded-full border border-line px-2 text-[10px] text-muted transition-colors hover:border-signal/40 hover:text-signal sm:inline-flex"
+                title="跳到本页原文摘录"
+              >
+                <Icon name="quote" size={10} />
+                源文 p.{sourcePages.join(",")}
+              </button>
+            ) : null}
+            <span className="hidden min-w-0 truncate text-[10px] text-faint lg:inline">
+              {deck.title}
+            </span>
+            <div className="ml-auto flex shrink-0 items-center gap-1.5">
+              <span className="mono text-[10px] text-faint xl:hidden">
+                {index + 1} / {total}
+              </span>
+              <button
+                type="button"
+                onClick={() => setAskOpen(true)}
+                className="inline-flex h-7 items-center gap-1 rounded-sm border border-line px-2 text-[10px] font-medium text-muted hover:border-signal/40 hover:text-signal xl:hidden"
+              >
+                <Icon name="sparkles" size={11} />
+                AI 问答
+              </button>
+            </div>
+          </div>
 
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 md:space-y-5 md:px-7 md:py-6">
-              {page.blocks?.length === 0 || !page.blocks ? (
-                <div className="rounded-md border border-dashed border-line px-5 py-10 text-center">
-                  <p className="text-[13px] text-muted">本页没有内容块。</p>
-                  {deck.source_id ? (
-                    <button
-                      type="button"
-                      onClick={regenerateDeck}
-                      disabled={regenerating}
-                      className="mt-3 inline-flex h-9 items-center gap-2 rounded-sm bg-signal px-4 text-[12px] font-medium text-white disabled:opacity-50"
-                    >
-                      <Icon name="refresh" size={13} />
-                      从原始资料重新生成整份解读
-                    </button>
+          <div className="scroll-thin min-h-0 flex-1 overflow-y-auto">
+            <article className="mx-auto flex w-full max-w-[820px] flex-col px-4 py-5 md:px-7">
+              <div className="border-b border-line pb-3.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="rounded-full bg-iris/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-iris">
+                    {PAGE_TYPE_LABELS[page.page_type] ?? page.page_type}
+                  </span>
+                  <span className="mono rounded-full border border-line px-2 py-0.5 text-[10px] text-muted">
+                    v{page.version}
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-[10px] text-muted">
+                    <Icon name="shield" size={10} />
+                    证据 {page.evidence_count}
+                  </span>
+                  {sourcePages.length > 0 ? (
+                    <span className="mono inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-[10px] text-muted">
+                      原文 p.{sourcePages.join(",")}
+                    </span>
                   ) : null}
+                  <span className="mono ml-auto text-[10px] text-faint">
+                    {index + 1} / {total}
+                  </span>
+                </div>
+                <h1 className="mt-2 text-balance font-display text-[clamp(19px,2.4vw,27px)] font-semibold leading-tight text-ink">
+                  {page.title}
+                </h1>
+                {page.summary ? (
+                  <p className="mt-1.5 line-clamp-2 max-w-4xl text-pretty text-[12px] leading-6 text-muted">
+                    {page.summary}
+                  </p>
+                ) : null}
+              </div>
+
+              {docView === "ai" ? (
+                <div className="space-y-4 pt-4">
+                  {excerpts.length > 0 ? (
+                    <section className="overflow-hidden rounded-lg border border-line bg-surface">
+                      <button
+                        type="button"
+                        onClick={() => setExcerptOpen((value) => !value)}
+                        aria-expanded={excerptOpen}
+                        className="flex w-full items-center gap-2 px-3 py-2 text-left"
+                      >
+                        <Icon name="quote" size={12} className="text-signal" />
+                        <span className="text-[11px] font-semibold text-ink">原文摘录</span>
+                        <span className="mono text-[10px] text-faint">
+                          {excerpts.length} 段
+                          {sourcePages.length > 0
+                            ? ` · p.${sourcePages.join(",")}`
+                            : ""}
+                        </span>
+                        <Icon
+                          name={excerptOpen ? "chevron-up" : "chevron-down"}
+                          size={13}
+                          className="ml-auto text-faint"
+                        />
+                      </button>
+                      {excerptOpen ? (
+                        <div className="scroll-thin max-h-40 space-y-2 overflow-y-auto border-t border-line px-3 py-2.5">
+                          {excerpts.map((item) => (
+                            <div key={item.id} className="flex items-start gap-2">
+                              <span className="mono mt-0.5 shrink-0 rounded-xs border border-line bg-paper px-1 py-0.5 text-[9px] text-muted">
+                                {item.page ? `p.${item.page}` : "—"}
+                              </span>
+                              <p className="min-w-0 flex-1 text-[11px] leading-5 text-muted">
+                                {item.quote || "该锚点没有可展示的文本引用。"}
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => setEvidence(item.span)}
+                                className="focus-ring shrink-0 rounded-xs px-1 py-0.5 text-[9px] text-signal hover:bg-signal/10"
+                              >
+                                查看
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+                    </section>
+                  ) : null}
+
+                  {page.blocks?.length === 0 || !page.blocks ? (
+                    <div className="rounded-md border border-dashed border-line px-5 py-10 text-center">
+                      <p className="text-[13px] text-muted">本页没有内容块。</p>
+                      {deck.source_id ? (
+                        <button
+                          type="button"
+                          onClick={regenerateDeck}
+                          disabled={regenerating}
+                          className="mt-3 inline-flex h-9 items-center gap-2 rounded-sm bg-signal px-4 text-[12px] font-medium text-white disabled:opacity-50"
+                        >
+                          <Icon name="refresh" size={13} />
+                          从原始资料重新生成整份解读
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : (
+                    (page.blocks ?? []).map((block) => (
+                      <div key={block.id} className="group/collect relative">
+                        <DeckBlock
+                          block={block}
+                          onSource={(span) => setEvidence(span)}
+                          onZoom={(item) => setZoomBlock(item)}
+                        />
+                        <div className="absolute right-1.5 top-1.5 z-10 flex items-center gap-1 opacity-0 transition-opacity duration-120 focus-within:opacity-100 group-hover/collect:opacity-100">
+                          <button
+                            type="button"
+                            draggable
+                            onDragStart={(event) => {
+                              event.dataTransfer.setData(
+                                NOTE_DRAG_MIME,
+                                JSON.stringify({ type: "page_block", id: block.id }),
+                              );
+                              event.dataTransfer.effectAllowed = "copy";
+                            }}
+                            className="inline-flex h-6 cursor-grab items-center rounded-full border border-line bg-surface px-1.5 text-[10px] text-muted shadow-sm hover:border-signal/50 hover:text-signal active:cursor-grabbing"
+                            title="拖到智能笔记本投放区收藏"
+                          >
+                            ⠿
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void notebookCollect.collect({
+                                type: "page_block",
+                                id: block.id,
+                              })
+                            }
+                            disabled={notebookCollect.busy}
+                            className="inline-flex h-6 items-center gap-1 rounded-full border border-line bg-surface px-1.5 text-[10px] font-medium text-muted shadow-sm hover:border-signal/50 hover:text-signal disabled:opacity-50"
+                            title="收藏到当前笔记本"
+                          >
+                            <Icon name="star" size={10} />
+                            收藏
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
               ) : (
-                (page.blocks ?? []).map((block) => (
-                  <div key={block.id} className="group/collect relative">
-                    <DeckBlock
-                      block={block}
-                      onSource={(span) => setEvidence(span)}
-                      onZoom={(item) => setZoomBlock(item)}
-                    />
-                    <div className="absolute right-2 top-2 z-10 flex items-center gap-1 opacity-75 transition-opacity duration-120 focus-within:opacity-100 group-hover/collect:opacity-100">
-                      <button
-                        type="button"
-                        draggable
-                        onDragStart={(event) => {
-                          event.dataTransfer.setData(
-                            NOTE_DRAG_MIME,
-                            JSON.stringify({ type: "page_block", id: block.id }),
-                          );
-                          event.dataTransfer.effectAllowed = "copy";
-                        }}
-                        className="inline-flex h-7 cursor-grab items-center gap-1 rounded-full border border-line bg-surface px-2 text-[10px] text-muted shadow-sm hover:border-signal/50 hover:text-signal active:cursor-grabbing"
-                        title="拖到智能笔记本投放区收藏"
-                      >
-                        ⠿ 拖拽收藏
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void notebookCollect.collect({
-                            type: "page_block",
-                            id: block.id,
-                          })
-                        }
-                        disabled={notebookCollect.busy}
-                        className="inline-flex h-7 items-center gap-1 rounded-full bg-ink px-2 text-[10px] font-medium text-paper shadow-sm hover:bg-ink/90 disabled:opacity-50"
-                        title="收藏到当前笔记本"
-                      >
-                        <Icon name="star" size={11} />
-                        收藏
-                      </button>
+                <div className="space-y-4 pt-4">
+                  <p className="rounded-md border border-line bg-surface px-3 py-2 text-[11px] leading-5 text-muted">
+                    原文摘录按解析页码分组，与引用页码一一对应；点「查看证据」可打开裁剪图。
+                  </p>
+                  {excerptGroups.length === 0 ? (
+                    <div className="rounded-md border border-dashed border-line px-5 py-10 text-center">
+                      <p className="text-[13px] text-muted">本页没有可展示的原文摘录。</p>
+                      <p className="mt-1 text-[11px] text-faint">
+                        内容块未关联 source_span，或解析结果没有返回文本。
+                      </p>
                     </div>
-                  </div>
-                ))
+                  ) : (
+                    excerptGroups.map((group) => (
+                      <section
+                        key={String(group.page)}
+                        id={group.page ? `source-page-${group.page}` : undefined}
+                        className={cn(
+                          "scroll-mt-16 rounded-lg border px-3 py-3 transition-colors",
+                          highlightPage === group.page
+                            ? "border-amber/50 bg-amber/[0.04] ring-1 ring-amber/25"
+                            : "border-line bg-surface",
+                        )}
+                      >
+                        <div className="mb-2 flex items-center gap-2">
+                          <span className="rounded-full bg-ink px-2 py-0.5 text-[10px] font-medium text-paper">
+                            {group.page ? `原文 p.${group.page}` : "原文片段"}
+                          </span>
+                          <span className="mono text-[10px] text-faint">
+                            {group.items.length} 段锚点
+                          </span>
+                        </div>
+                        <div className="space-y-2">
+                          {group.items.map((item) => (
+                            <blockquote
+                              key={item.id}
+                              className="rounded-sm border-l-2 border-signal/40 bg-paper/60 px-3 py-2"
+                            >
+                              <p className="whitespace-pre-wrap text-[12px] leading-6 text-ink/90">
+                                {item.quote || "该锚点没有可展示的文本引用。"}
+                              </p>
+                              <div className="mt-1.5 flex items-center gap-2">
+                                {item.section ? (
+                                  <span className="min-w-0 truncate text-[9px] text-faint">
+                                    {item.section}
+                                  </span>
+                                ) : null}
+                                <button
+                                  type="button"
+                                  onClick={() => setEvidence(item.span)}
+                                  className="ml-auto shrink-0 rounded-xs px-1 py-0.5 text-[9px] text-signal hover:bg-signal/10"
+                                >
+                                  查看证据
+                                </button>
+                              </div>
+                            </blockquote>
+                          ))}
+                        </div>
+                      </section>
+                    ))
+                  )}
+                </div>
               )}
-            </div>
-
-            <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2">
-              <span className="truncate text-[10px] text-faint">{deck.title}</span>
-              <span className="mono text-[10px] text-faint">
-                {index + 1} / {total}
-                {sourcePages.length > 0 ? ` · 源文 p.${sourcePages.join(",")}` : ""}
-              </span>
-            </footer>
-          </article>
-
-          <div className="mt-2 flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => goTo(index - 1)}
-              disabled={index <= 0}
-              className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-line bg-surface px-3 text-[12px] text-ink transition hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <Icon name="chevron-left" size={15} />
-              <span className="hidden sm:inline">上一页</span>
-            </button>
-            <div className="hidden items-center gap-2 text-[10px] text-faint md:flex">
-              <span className="rounded-sm border border-line px-1.5 py-0.5 mono">←</span>
-              <span className="rounded-sm border border-line px-1.5 py-0.5 mono">→</span>
-              翻页
-              <span className="rounded-sm border border-line px-1.5 py-0.5 mono">F</span>
-              全屏
-            </div>
-            <span className="mono text-[11px] text-muted sm:hidden">
-              {index + 1} / {total}
-            </span>
-            <button
-              type="button"
-              onClick={() => goTo(index + 1)}
-              disabled={index >= total - 1}
-              className="inline-flex h-9 items-center gap-1.5 rounded-sm bg-ink px-3 text-[12px] font-medium text-paper transition hover:bg-ink/90 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <span className="hidden sm:inline">下一页</span>
-              <Icon name="chevron-right" size={15} />
-            </button>
+            </article>
           </div>
+
+            <footer className="flex h-11 shrink-0 items-center justify-between gap-2 border-t border-line bg-surface px-2 md:px-3">
+              <button
+                type="button"
+                onClick={() => goTo(index - 1)}
+                disabled={index <= 0}
+                className="inline-flex h-7 items-center gap-1 rounded-sm border border-line bg-surface px-2 text-[11px] text-ink transition hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Icon name="chevron-left" size={13} />
+                <span className="hidden sm:inline">上一页</span>
+              </button>
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="hidden min-w-0 truncate text-[10px] text-faint md:inline">
+                  {deck.title}
+                </span>
+                <span className="mono shrink-0 text-[10px] text-muted">
+                  {index + 1} / {total}
+                  {sourcePages.length > 0
+                    ? ` · 源文 p.${sourcePages.join(",")}`
+                    : ""}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => goTo(index + 1)}
+                disabled={index >= total - 1}
+                className="inline-flex h-7 items-center gap-1 rounded-sm bg-ink px-2 text-[11px] font-medium text-paper transition hover:bg-ink/90 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <span className="hidden sm:inline">下一页</span>
+                <Icon name="chevron-right" size={13} />
+              </button>
+            </footer>
         </main>
+
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="调整问答栏宽度"
+          onPointerDown={askPanel.onHandlePointerDown}
+          className={cn(
+            "hidden w-1 shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-signal/25 xl:block",
+            askPanel.dragging && "bg-signal/30",
+          )}
+        />
+        <aside
+          className="hidden shrink-0 border-l border-line bg-surface xl:flex"
+          style={{ width: askPanel.width }}
+        >
+          <ReaderAskPanel
+            workspaceId={workspaceId}
+            sourceId={deck.source_id}
+            sourceTitle={sourceTitle}
+            currentPage={sourcePage}
+            onJumpToPage={jumpToSourcePage}
+          />
+        </aside>
       </div>
+
+      {askOpen ? (
+        <div className="fixed inset-0 z-40 xl:hidden">
+          <button
+            type="button"
+            aria-label="关闭 AI 问答"
+            className="absolute inset-0 bg-ink/30 backdrop-blur-[1px]"
+            onClick={() => setAskOpen(false)}
+          />
+          <aside className="absolute inset-y-0 right-0 flex w-[94vw] max-w-md flex-col border-l border-line bg-surface shadow-2xl">
+            <div className="flex h-10 shrink-0 items-center justify-between border-b border-line px-3">
+              <span className="text-[11px] font-semibold text-ink">阅读器问答</span>
+              <button
+                type="button"
+                onClick={() => setAskOpen(false)}
+                className="flex h-7 w-7 items-center justify-center rounded-sm text-muted hover:bg-surface-hover"
+                aria-label="关闭"
+              >
+                <Icon name="x" size={15} />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1">
+              <ReaderAskPanel
+                workspaceId={workspaceId}
+                sourceId={deck.source_id}
+                sourceTitle={sourceTitle}
+                currentPage={sourcePage}
+                onJumpToPage={(target) => {
+                  jumpToSourcePage(target);
+                  setAskOpen(false);
+                }}
+              />
+            </div>
+          </aside>
+        </div>
+      ) : null}
 
       {createOpen ? (
         <div className="fixed inset-0 z-[65] flex items-center justify-center bg-ink/40 p-3 backdrop-blur-sm md:p-8">

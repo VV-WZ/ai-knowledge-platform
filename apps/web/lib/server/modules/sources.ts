@@ -27,6 +27,7 @@ import {
   readJsonObject,
   requireWorkspace,
 } from "@/lib/server/modules/kb-common";
+import { jsonParam } from "@/lib/server/modules/common";
 import type { ModuleRoute } from "@/lib/server/modules/types";
 
 const MAX_EXTRACTED_CHARS = 2_000_000;
@@ -133,6 +134,23 @@ function asObject(value: unknown): Record<string, unknown> {
     : {};
 }
 
+/**
+ * Older rows were written by stringifying JSON into a jsonb parameter, which
+ * stored string scalars; merging them later produced an array of strings.
+ * Flatten that shape back into one object so cover, size and parser info stay
+ * readable without rewriting stored data.
+ */
+function asMetaObject(value: unknown): Record<string, unknown> {
+  if (Array.isArray(value)) {
+    const merged: Record<string, unknown> = {};
+    for (const item of value) {
+      Object.assign(merged, asMetaObject(item));
+    }
+    return merged;
+  }
+  return asObject(value);
+}
+
 function asObjectOrNull(value: unknown): Record<string, unknown> | null {
   if (value === null || value === undefined) {
     return null;
@@ -182,7 +200,7 @@ export function toSourceOut(row: SourceRow) {
     license: row.license,
     language: row.language,
     error: asObjectOrNull(row.error),
-    meta: asObject(row.meta),
+    meta: asMetaObject(row.meta),
     created_at: toIso(row.created_at),
     updated_at: toIso(row.updated_at),
   };
@@ -286,7 +304,7 @@ async function sourceDetail(tx: TxSql, source: SourceRow) {
     `;
     spanCount = sizeOf(rows[0]?.count ?? 0);
   }
-  const outline = asArray(asObject(source.meta).outline);
+  const outline = asArray(asMetaObject(source.meta).outline);
   return {
     ...toSourceOut(source),
     current_version: version ? toVersionOut(version) : null,
@@ -371,7 +389,7 @@ async function initUpload(request: Request, context: { requestId: string; params
         ${fileId}, ${workspaceId}, ${user.id}, 'source',
         ${process.env.S3_BUCKET ?? "kb"}, ${key},
         ${safeName}, ${mime}, ${size}, 'pending',
-        ${JSON.stringify({ declared_size: size, upload: "presigned_put" })}::jsonb
+        ${jsonParam(tx, { declared_size: size, upload: "presigned_put" })}
       )
       returning id, workspace_id, user_id, purpose, bucket, storage_key,
                 original_name, mime, size_bytes, sha256, status, meta, created_at
@@ -450,12 +468,12 @@ async function completeUpload(request: Request, context: { requestId: string; pa
       set size_bytes = ${head.size},
           sha256 = ${sha256 || file.sha256},
           status = 'ready',
-          meta = meta || ${JSON.stringify({
+          meta = meta || ${jsonParam(tx, {
             upload: "presigned_put",
             uploaded_at: new Date().toISOString(),
             sha256_source: sha256 ? "client" : "none",
             storage_size: head.size,
-          })}::jsonb
+          })}
       where id = ${file.id}
       returning id, workspace_id, user_id, purpose, bucket, storage_key,
                 original_name, mime, size_bytes, sha256, status, meta, created_at
@@ -530,7 +548,7 @@ async function createSource(request: Request, context: { requestId: string; para
       )
       values (
         ${workspaceId}, ${user.id}, 'file', ${title}, 'pending_manual',
-        ${file.id}, ${JSON.stringify(meta)}::jsonb
+        ${file.id}, ${jsonParam(tx, meta)}
       )
       returning id, workspace_id, owner_id, type, title, status, index_status,
                 current_version_id, file_id, origin_url, license, language,
@@ -889,7 +907,7 @@ async function submitExtractedText(
       values (
         ${source.id}, ${version.id}, ${source.workspace_id},
         ${parser}, ${extractorVersion}, 'ready', ${pagesExtracted},
-        ${JSON.stringify(stats)}::jsonb, ${JSON.stringify(warnings)}::jsonb
+        ${jsonParam(tx, stats)}, ${jsonParam(tx, warnings)}
       )
     `;
 
@@ -948,7 +966,7 @@ async function submitExtractedText(
       update sources
       set status = 'parsed_browser',
           error = null,
-          meta = meta || ${JSON.stringify(metaPatch)}::jsonb,
+          meta = meta || ${jsonParam(tx, metaPatch)},
           updated_at = now()
       where id = ${source.id}
     `;

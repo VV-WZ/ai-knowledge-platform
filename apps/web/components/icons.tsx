@@ -63,7 +63,21 @@ export type IconName =
   | "bookmark"
   | "upload"
   | "check-circle"
-  | "help";
+  | "help"
+  | "copy"
+  | "quote"
+  | "filter"
+  | "sort"
+  | "tag"
+  | "send"
+  | "columns"
+  | "arrow-down"
+  | "pin"
+  | "file-text"
+  | "panel-left"
+  | "chevron-up"
+  | "download"
+  | "book-open";
 
 type IconProps = SVGProps<SVGSVGElement> & {
   name: IconName;
@@ -395,6 +409,76 @@ const paths: Record<IconName, React.ReactNode> = {
       <circle cx="12" cy="12" r="9" />
       <path d="M9.6 9.2a2.5 2.5 0 1 1 3.4 2.6c-.8.4-1 1-1 1.9" />
       <path d="M12 17h.01" />
+    </>
+  ),
+  copy: (
+    <>
+      <rect x="9" y="9" width="12" height="12" rx="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </>
+  ),
+  quote: (
+    <>
+      <path d="M10 6H5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h3v2a4 4 0 0 1-4 4" />
+      <path d="M21 6h-5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h3v2a4 4 0 0 1-4 4" />
+    </>
+  ),
+  filter: <path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z" />,
+  sort: (
+    <>
+      <path d="M7 4v16M7 20l-3-3M7 20l3-3" />
+      <path d="M14 6h7M14 12h5M14 18h3" />
+    </>
+  ),
+  tag: (
+    <>
+      <path d="M20.6 13.6 12 22.2 2.8 13a2 2 0 0 1-.6-1.4V4a2 2 0 0 1 2-2h7.6a2 2 0 0 1 1.4.6l7.4 7.4a2 2 0 0 1 0 2.8Z" />
+      <circle cx="7.5" cy="7.5" r="1.2" />
+    </>
+  ),
+  send: (
+    <>
+      <path d="M22 2 11 13" />
+      <path d="M22 2 15 22l-4-9-9-4 20-7Z" />
+    </>
+  ),
+  columns: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M12 4v16" />
+    </>
+  ),
+  "arrow-down": <path d="M12 4v16m0 0 6-6m-6 6-6-6" />,
+  pin: (
+    <>
+      <path d="m12 17 0 5" />
+      <path d="M8 3h8l-1 6 4 4v2H5v-2l4-4-1-6Z" />
+    </>
+  ),
+  "file-text": (
+    <>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Z" />
+      <path d="M14 2v6h6M8 13h8M8 17h6" />
+    </>
+  ),
+  "panel-left": (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16" />
+    </>
+  ),
+  "chevron-up": <path d="m6 15 6-6 6 6" />,
+  download: (
+    <>
+      <path d="M12 3v12" />
+      <path d="m7 10 5 5 5-5" />
+      <path d="M4 19h16" />
+    </>
+  ),
+  "book-open": (
+    <>
+      <path d="M12 6.5C10.5 4.9 8.4 4 6 4H3v14h3c2.4 0 4.5.9 6 2.5 1.5-1.6 3.6-2.5 6-2.5h3V4h-3c-2.4 0-4.5.9-6 2.5Z" />
+      <path d="M12 6.5V20" />
     </>
   ),
 };

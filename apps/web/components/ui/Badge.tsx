@@ -45,6 +45,7 @@ const STATUS_META: Record<string, StatusMeta> = {
   ok: { tone: "signal", label: "正常" },
   configured: { tone: "signal", label: "已配置" },
   ready: { tone: "signal", label: "已就绪" },
+  parsed_browser: { tone: "signal", label: "浏览器已解析" },
   active: { tone: "signal", label: "活跃" },
   succeeded: { tone: "signal", label: "已完成" },
   completed: { tone: "signal", label: "已完成" },

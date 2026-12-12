@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { LensBar } from "@/components/workspace/LensBar";
-import { WorkspaceHeader } from "@/components/workspace/WorkspaceHeader";
+import { WorkspaceChrome } from "@/components/workspace/WorkspaceChrome";
 import { ErrorState } from "@/components/ui/States";
 import { getWorkspace, getWorkspaceStats } from "@/lib/workspace-server";
 
@@ -43,13 +42,11 @@ export default async function WorkspaceLayout({
   }
 
   return (
-    <>
-      <WorkspaceHeader
-        workspace={workspace.data}
-        stats={stats.ok ? stats.data : null}
-      />
-      <LensBar workspaceId={workspaceId} />
-      <div className="mx-auto max-w-[1440px] px-4 py-6 md:px-6">{children}</div>
-    </>
+    <WorkspaceChrome
+      workspace={workspace.data}
+      stats={stats.ok ? stats.data : null}
+    >
+      {children}
+    </WorkspaceChrome>
   );
 }

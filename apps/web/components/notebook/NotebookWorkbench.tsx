@@ -596,6 +596,32 @@ export function NotebookWorkbench({
   const [newNotebookTitle, setNewNotebookTitle] = useState("");
   const [newPageTitle, setNewPageTitle] = useState("");
   const [pageDropActive, setPageDropActive] = useState<string | null>(null);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [activeTag, setActiveTag] = useState<string | null>(null);
+  const [favoriteOnly, setFavoriteOnly] = useState(false);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [leftOpen, setLeftOpen] = useState(false);
+  const [relatedOpen, setRelatedOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("kb.notebook.favorites");
+      if (raw) setFavorites(JSON.parse(raw) as string[]);
+    } catch {
+      setFavorites([]);
+    }
+  }, []);
+
+  const toggleFavorite = (notebookId: string) => {
+    setFavorites((items) => {
+      const next = items.includes(notebookId)
+        ? items.filter((item) => item !== notebookId)
+        : [...items, notebookId];
+      window.localStorage.setItem("kb.notebook.favorites", JSON.stringify(next));
+      return next;
+    });
+  };
 
   const activeNotebook = notebooks.find((item) => item.id === activeId) ?? null;
 
@@ -653,6 +679,7 @@ export function NotebookWorkbench({
 
   async function patchNotebook(patch: Record<string, unknown>) {
     if (!activeNotebook) return;
+    setSaveState("saving");
     const response = await clientApi<Notebook>(
       `/api/v1/notebooks/${activeNotebook.id}`,
       {
@@ -662,9 +689,12 @@ export function NotebookWorkbench({
       },
     );
     if (!response.ok) {
+      setSaveState("error");
       setError(response.error);
       return;
     }
+    setSaveState("saved");
+    setSavedAt(new Date().toISOString());
     setNotebooks((items) =>
       items.map((item) => (item.id === response.data.id ? response.data : item)),
     );
@@ -724,14 +754,18 @@ export function NotebookWorkbench({
   }
 
   async function patchBlock(blockId: string, patch: Record<string, unknown>) {
+    setSaveState("saving");
     const response = await clientApi<NoteBlock>(`/api/v1/note-blocks/${blockId}`, {
       method: "PATCH",
       body: JSON.stringify(patch),
     });
     if (!response.ok) {
+      setSaveState("error");
       setError(response.error);
       return;
     }
+    setSaveState("saved");
+    setSavedAt(new Date().toISOString());
     setDetail((current) =>
       current
         ? {
@@ -894,6 +928,46 @@ export function NotebookWorkbench({
     return map;
   }, [detail?.blocks, pages]);
 
+  const tagCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const block of detail?.blocks ?? []) {
+      for (const tag of block.tags ?? []) {
+        counts.set(tag, (counts.get(tag) ?? 0) + 1);
+      }
+    }
+    return Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
+  }, [detail?.blocks]);
+
+  const relatedSources = useMemo(() => {
+    const map = new Map<
+      string,
+      { label: string; kind: string; href: string | null; count: number; pages: Set<string> }
+    >();
+    for (const block of detail?.blocks ?? []) {
+      const source = block.source;
+      if (!source) continue;
+      const key = source.workspace_href ?? source.href ?? `${source.kind}:${source.label}`;
+      const entry =
+        map.get(key) ??
+        {
+          label: source.label,
+          kind: source.kind,
+          href: sourceHref(source),
+          count: 0,
+          pages: new Set<string>(),
+        };
+      entry.count += 1;
+      const page = asString(block.content?.page_number);
+      if (page) entry.pages.add(page);
+      map.set(key, entry);
+    }
+    return Array.from(map.values()).sort((a, b) => b.count - a.count);
+  }, [detail?.blocks]);
+
+  const visibleNotebooks = favoriteOnly
+    ? notebooks.filter((notebook) => favorites.includes(notebook.id))
+    : notebooks;
+
   if (!activeNotebook) {
     return (
       <div className="rounded-md border border-line bg-surface px-6 py-10 text-center">
@@ -924,14 +998,30 @@ export function NotebookWorkbench({
   }
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[260px_minmax(0,1fr)_240px]">
-      <aside className="space-y-3">
-        <section className="rounded-md border border-line bg-surface">
-          <div className="flex items-center justify-between border-b border-line px-3 py-2">
-            <h2 className="flex items-center gap-1.5 text-[12px] font-semibold text-ink">
-              <Icon name="notebook" size={14} />
-              笔记本
-            </h2>
+    <div className="flex h-[calc(100dvh-9rem)] min-h-[600px] overflow-hidden bg-paper">
+      {leftOpen ? (
+        <button
+          type="button"
+          aria-label="关闭笔记本列表"
+          className="fixed inset-0 top-14 z-30 bg-ink/30 backdrop-blur-[1px] xl:hidden"
+          onClick={() => setLeftOpen(false)}
+        />
+      ) : null}
+      <aside
+        className={cn(
+          "w-60 shrink-0 flex-col overflow-hidden border-r border-line bg-surface",
+          leftOpen
+            ? "fixed inset-y-0 left-0 top-14 z-40 flex w-[86vw] max-w-xs shadow-2xl xl:static xl:z-auto xl:w-60 xl:max-w-none"
+            : "hidden xl:flex",
+        )}
+      >
+        <div className="flex h-11 shrink-0 items-center justify-between gap-1 border-b border-line px-3">
+          <div className="flex items-center gap-1.5">
+            <Icon name="notebook" size={14} className="text-faint" />
+            <h2 className="text-[11px] font-semibold text-ink">笔记本</h2>
+            <span className="mono text-[9px] text-faint">{notebooks.length}</span>
+          </div>
+          <div className="flex items-center gap-0.5">
             <button
               type="button"
               onClick={() => setNewNotebookOpen((value) => !value)}
@@ -940,63 +1030,187 @@ export function NotebookWorkbench({
             >
               <Icon name="plus" size={13} />
             </button>
-          </div>
-          {newNotebookOpen ? (
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                void createNotebook();
-              }}
-              className="space-y-1.5 border-b border-line px-3 py-2"
+            <button
+              type="button"
+              onClick={() => setLeftOpen(false)}
+              className="flex h-6 w-6 items-center justify-center rounded-sm text-muted hover:bg-surface-hover xl:hidden"
+              aria-label="收起"
             >
-              <input
-                value={newNotebookTitle}
-                onChange={(event) => setNewNotebookTitle(event.target.value)}
-                placeholder="笔记本标题"
-                className="focus-ring h-8 w-full rounded-sm border border-line bg-surface px-2 text-[11px] text-ink"
-              />
-              <Button type="submit" size="sm" variant="primary" className="w-full">
-                创建
-              </Button>
-            </form>
-          ) : null}
-          <nav className="max-h-[42vh] overflow-y-auto p-1.5">
-            {notebooks.map((notebook) => (
-              <button
-                key={notebook.id}
-                type="button"
-                onClick={() => void switchNotebook(notebook.id)}
-                className={cn(
-                  "mb-0.5 flex w-full items-start justify-between gap-1 rounded-sm px-2 py-1.5 text-left transition",
-                  notebook.id === activeId
-                    ? "bg-signal/10 text-ink"
-                    : "text-muted hover:bg-surface-hover hover:text-ink",
-                )}
-              >
-                <span className="min-w-0">
-                  <span className="block truncate text-[12px] font-medium">
-                    {notebook.title}
-                  </span>
-                  <span className="mono block text-[9px] text-faint">
-                    {notebook.entry_count} 条 · v{notebook.version}
-                  </span>
-                </span>
-                {notebook.id === activeId ? (
-                  <span className="mt-1 h-1.5 w-1.5 rounded-full bg-signal" />
-                ) : null}
-              </button>
-            ))}
-          </nav>
-        </section>
-
-        <section className="rounded-md border border-line bg-surface">
-          <div className="border-b border-line px-3 py-2">
-            <h2 className="text-[12px] font-semibold text-ink">自动目录</h2>
-            <p className="mt-0.5 text-[9px] text-faint">按卡片类型自动生成</p>
+              <Icon name="x" size={13} />
+            </button>
           </div>
-          <div className="max-h-[30vh] overflow-y-auto p-1.5">
+        </div>
+        {newNotebookOpen ? (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void createNotebook();
+            }}
+            className="space-y-1.5 border-b border-line px-3 py-2"
+          >
+            <input
+              value={newNotebookTitle}
+              onChange={(event) => setNewNotebookTitle(event.target.value)}
+              placeholder="笔记本标题"
+              className="focus-ring h-8 w-full rounded-sm border border-line bg-surface px-2 text-[11px] text-ink"
+            />
+            <Button type="submit" size="sm" variant="primary" className="w-full">
+              创建
+            </Button>
+          </form>
+        ) : null}
+        <div className="shrink-0 space-y-1.5 border-b border-line px-2 py-2">
+          <label className="flex h-7 items-center gap-1.5 rounded-sm border border-line bg-paper/60 px-2">
+            <Icon name="search" size={12} className="shrink-0 text-faint" />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") void runSearch();
+              }}
+              placeholder="搜索笔记…"
+              className="min-w-0 flex-1 bg-transparent text-[11px] text-ink outline-none placeholder:text-faint"
+              disabled={searching}
+            />
+            {query ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setSearchResult(null);
+                }}
+                className="text-[9px] text-faint hover:text-ink"
+              >
+                清空
+              </button>
+            ) : null}
+          </label>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setFavoriteOnly(false)}
+              className={cn(
+                "inline-flex h-6 items-center rounded-full border px-2 text-[10px]",
+                favoriteOnly
+                  ? "border-line text-muted hover:text-ink"
+                  : "border-ink bg-ink text-paper",
+              )}
+            >
+              全部
+            </button>
+            <button
+              type="button"
+              onClick={() => setFavoriteOnly(true)}
+              className={cn(
+                "inline-flex h-6 items-center gap-1 rounded-full border px-2 text-[10px]",
+                favoriteOnly
+                  ? "border-amber/50 bg-amber/10 text-amber"
+                  : "border-line text-muted hover:text-ink",
+              )}
+            >
+              <Icon name="star" size={10} fill={favoriteOnly ? "currentColor" : "none"} />
+              本机收藏
+              <span className="mono opacity-70">{favorites.length}</span>
+            </button>
+          </div>
+        </div>
+        <nav className="scroll-thin min-h-0 flex-1 overflow-y-auto p-1.5">
+          {visibleNotebooks.length === 0 ? (
+            <p className="px-2 py-3 text-[10px] leading-5 text-faint">
+              {favoriteOnly
+                ? "还没有本机收藏。点笔记本右侧的星标即可收藏（仅保存在本机）。"
+                : "还没有笔记本。"}
+            </p>
+          ) : (
+            visibleNotebooks.map((notebook) => {
+              const active = notebook.id === activeId;
+              const starred = favorites.includes(notebook.id);
+              return (
+                <div
+                  key={notebook.id}
+                  className={cn(
+                    "group mb-0.5 flex items-center gap-0.5 rounded-sm transition-colors",
+                    active ? "bg-signal/10" : "hover:bg-surface-hover",
+                  )}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void switchNotebook(notebook.id);
+                      setLeftOpen(false);
+                    }}
+                    className="min-w-0 flex-1 px-2 py-1.5 text-left"
+                  >
+                    <span
+                      className={cn(
+                        "block truncate text-[12px]",
+                        active ? "font-medium text-ink" : "text-muted group-hover:text-ink",
+                      )}
+                    >
+                      {notebook.title}
+                    </span>
+                    <span className="mono block text-[9px] text-faint">
+                      {notebook.entry_count} 条 · v{notebook.version}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleFavorite(notebook.id)}
+                    className={cn(
+                      "mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-sm",
+                      starred ? "text-amber" : "text-faint opacity-0 group-hover:opacity-100",
+                    )}
+                    aria-label={starred ? "取消本机收藏" : "本机收藏"}
+                    title="收藏仅保存在本机"
+                  >
+                    <Icon name="star" size={11} fill={starred ? "currentColor" : "none"} />
+                  </button>
+                </div>
+              );
+            })
+          )}
+        </nav>
+        <div className="shrink-0 border-t border-line px-2 py-2">
+          <div className="flex items-center justify-between px-1">
+            <span className="text-[10px] font-medium text-ink">标签</span>
+            {activeTag ? (
+              <button
+                type="button"
+                onClick={() => setActiveTag(null)}
+                className="text-[9px] text-faint hover:text-ink"
+              >
+                清除
+              </button>
+            ) : null}
+          </div>
+          <div className="scroll-thin mt-1 flex max-h-[88px] flex-wrap gap-1 overflow-y-auto px-1">
+            {tagCounts.length === 0 ? (
+              <span className="text-[9px] text-faint">卡片还没有标签</span>
+            ) : (
+              tagCounts.slice(0, 16).map(([tag, count]) => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => setActiveTag(activeTag === tag ? null : tag)}
+                  className={cn(
+                    "inline-flex h-5 items-center gap-0.5 rounded-full border px-1.5 text-[9px]",
+                    activeTag === tag
+                      ? "border-signal/50 bg-signal/10 text-signal"
+                      : "border-line text-muted hover:text-ink",
+                  )}
+                >
+                  #{tag}
+                  <span className="mono opacity-60">{count}</span>
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+        <div className="shrink-0 border-t border-line px-2 py-2">
+          <p className="px-1 text-[10px] font-medium text-ink">自动目录</p>
+          <div className="scroll-thin mt-1 max-h-32 overflow-y-auto">
             {(detail?.toc ?? []).length === 0 ? (
-              <p className="px-2 py-3 text-[10px] text-faint">暂无条目。</p>
+              <p className="px-1 py-1.5 text-[9px] text-faint">暂无条目。</p>
             ) : (
               (detail?.toc ?? []).map((item) => (
                 <button
@@ -1007,58 +1221,111 @@ export function NotebookWorkbench({
                       .getElementById(`note-block-${item.block_ids[0]}`)
                       ?.scrollIntoView({ behavior: "smooth", block: "center" })
                   }
-                  className="flex w-full items-center justify-between rounded-sm px-2 py-1.5 text-left text-[11px] text-muted hover:bg-surface-hover hover:text-ink"
+                  className="flex w-full items-center justify-between rounded-sm px-1.5 py-1 text-left text-[10px] text-muted hover:bg-surface-hover hover:text-ink"
                 >
-                  <span>{item.label}</span>
-                  <span className="mono text-[9px] text-faint">
-                    {item.block_ids.length}
-                  </span>
+                  <span className="truncate">{item.label}</span>
+                  <span className="mono text-[9px] text-faint">{item.block_ids.length}</span>
                 </button>
               ))
             )}
           </div>
-        </section>
+        </div>
       </aside>
 
-      <main className="min-w-0 space-y-3">
-        <header className="rounded-md border border-line bg-surface px-4 py-3">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="shrink-0 border-b border-line bg-surface px-4 py-3">
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="min-w-0 flex-1">
-              <input
-                defaultValue={activeNotebook.title}
-                key={`${activeNotebook.id}-${activeNotebook.version}-title`}
-                onBlur={(event) => {
-                  const value = event.target.value.trim();
-                  if (value && value !== activeNotebook.title) {
-                    void patchNotebook({ title: value });
-                  }
-                }}
-                className="w-full border-0 bg-transparent p-0 font-display text-[22px] font-semibold text-ink outline-none"
-                aria-label="笔记本标题"
-              />
-              <input
-                defaultValue={activeNotebook.description ?? ""}
-                key={`${activeNotebook.id}-${activeNotebook.version}-desc`}
-                onBlur={(event) => {
-                  if (event.target.value !== (activeNotebook.description ?? "")) {
-                    void patchNotebook({ description: event.target.value });
-                  }
-                }}
-                placeholder="给这本笔记本写一句说明"
-                className="mt-1 w-full border-0 bg-transparent p-0 text-[11px] text-muted outline-none"
-                aria-label="笔记本说明"
-              />
-              <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                <Badge tone="muted">{detail?.entry_count ?? 0} 条</Badge>
-                <Badge tone="muted">v{activeNotebook.version}</Badge>
-                {(detail?.tags ?? []).slice(0, 8).map((tag) => (
-                  <Badge key={tag} tone="signal">
-                    #{tag}
-                  </Badge>
-                ))}
+            <div className="flex w-full min-w-0 flex-1 items-start gap-2 sm:w-auto">
+              <div className="flex shrink-0 items-center gap-1 xl:hidden">
+                <button
+                  type="button"
+                  onClick={() => setLeftOpen(true)}
+                  className="flex h-8 w-8 items-center justify-center rounded-sm border border-line text-muted"
+                  aria-label="打开笔记本列表"
+                >
+                  <Icon name="menu" size={15} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRelatedOpen(true)}
+                  className="flex h-8 w-8 items-center justify-center rounded-sm border border-line text-muted"
+                  aria-label="打开关联文献"
+                >
+                  <Icon name="quote" size={15} />
+                </button>
+              </div>
+              <div className="min-w-0 flex-1">
+                <input
+                  defaultValue={activeNotebook.title}
+                  key={`${activeNotebook.id}-${activeNotebook.version}-title`}
+                  onBlur={(event) => {
+                    const value = event.target.value.trim();
+                    if (value && value !== activeNotebook.title) {
+                      void patchNotebook({ title: value });
+                    }
+                  }}
+                  className="w-full border-0 bg-transparent p-0 font-display text-[18px] font-semibold text-ink outline-none sm:text-[22px]"
+                  aria-label="笔记本标题"
+                />
+                <input
+                  defaultValue={activeNotebook.description ?? ""}
+                  key={`${activeNotebook.id}-${activeNotebook.version}-desc`}
+                  onBlur={(event) => {
+                    if (event.target.value !== (activeNotebook.description ?? "")) {
+                      void patchNotebook({ description: event.target.value });
+                    }
+                  }}
+                  placeholder="给这本笔记本写一句说明"
+                  className="mt-1 w-full border-0 bg-transparent p-0 text-[11px] text-muted outline-none placeholder:text-faint"
+                  aria-label="笔记本说明"
+                />
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <Badge tone="muted">{detail?.entry_count ?? 0} 条</Badge>
+                  <Badge tone="muted">v{activeNotebook.version}</Badge>
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1 text-[10px]",
+                      saveState === "error"
+                        ? "text-cinnabar"
+                        : saveState === "saving"
+                          ? "text-amber"
+                          : saveState === "saved"
+                            ? "text-sage"
+                            : "text-faint",
+                    )}
+                    role="status"
+                  >
+                    <Icon
+                      name={
+                        saveState === "error"
+                          ? "alert"
+                          : saveState === "saving"
+                            ? "clock"
+                            : "check-circle"
+                      }
+                      size={11}
+                    />
+                    {saveState === "error"
+                      ? "保存失败"
+                      : saveState === "saving"
+                        ? "保存中…"
+                        : saveState === "saved" && savedAt
+                          ? `已保存 ${new Date(savedAt).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}`
+                          : "所有更改会自动保存"}
+                  </span>
+                  {activeTag ? (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTag(null)}
+                      className="rounded-full border border-signal/40 bg-signal/10 px-2 py-0.5 text-[9px] text-signal"
+                    >
+                      #{activeTag} ×
+                    </button>
+                  ) : null}
+                </div>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
               <Button size="sm" variant="secondary" onClick={() => void exportMarkdown()}>
                 <Icon name="file" size={13} />
                 导出 Markdown
@@ -1148,6 +1415,8 @@ export function NotebookWorkbench({
           </div>
         </header>
 
+        <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-4 py-4">
+
         {error ? (
           <div className="rounded-md border border-cinnabar/30 bg-cinnabar/5 px-3 py-2 text-[11px] text-cinnabar">
             {error}
@@ -1208,6 +1477,9 @@ export function NotebookWorkbench({
           <div className="space-y-4">
             {pages.map((page) => {
               const pageBlocks = blocksByPage.get(page.id) ?? [];
+              const visibleBlocks = activeTag
+                ? pageBlocks.filter((block) => (block.tags ?? []).includes(activeTag))
+                : pageBlocks;
               return (
                 <section
                   key={page.id}
@@ -1253,16 +1525,18 @@ export function NotebookWorkbench({
                       className="min-w-0 flex-1 border-0 bg-transparent p-0 font-display text-[15px] font-semibold text-ink outline-none"
                       aria-label="章节标题"
                     />
-                    <span className="mono text-[9px] text-faint">{pageBlocks.length} 条</span>
+                    <span className="mono text-[9px] text-faint">{visibleBlocks.length} 条</span>
                   </div>
 
                   <div className="space-y-2">
-                    {pageBlocks.length === 0 ? (
+                    {visibleBlocks.length === 0 ? (
                       <div className="rounded-sm border border-dashed border-line px-3 py-6 text-center text-[11px] text-faint">
-                        把解读页内容或导图节点拖到这里，自动生成卡片。
+                        {activeTag
+                          ? `本节没有 #${activeTag} 标签的卡片。`
+                          : "把解读页内容或导图节点拖到这里，自动生成卡片。"}
                       </div>
                     ) : (
-                      pageBlocks.map((block) => (
+                      visibleBlocks.map((block) => (
                         <div
                           key={block.id}
                           onDragOver={(event) => {
@@ -1355,34 +1629,202 @@ export function NotebookWorkbench({
                 新建章节
               </Button>
               <span className="text-[9px] text-faint">
-                替换当前块投放尚未接入（后端已支持 replace_block）
+                新章节会追加到笔记本末尾
               </span>
             </div>
           </div>
         ) : null}
+        </div>
       </main>
 
-      <aside className="space-y-3">
-        <section className="rounded-md border border-line bg-surface px-3 py-3">
-          <h2 className="text-[12px] font-semibold text-ink">来源与回链</h2>
-          <p className="mt-1 text-[10px] leading-5 text-muted">
-            每张卡片右下角固定显示来源 chip。点击 chip 会回到原工作区的解读页、导图节点或原文页码。
-          </p>
-          <ul className="mt-2 space-y-1 text-[10px] leading-5 text-faint">
-            <li>· 解读页文字 / 公式 / 图 → 解读页对应页</li>
-            <li>· 导图节点 → 导图工作台</li>
-            <li>· source_span → 原始 PDF 页码与裁剪图</li>
-          </ul>
-        </section>
-        <section className="rounded-md border border-line bg-surface px-3 py-3">
-          <h2 className="text-[12px] font-semibold text-ink">未接入能力</h2>
-          <ul className="mt-1 space-y-1 text-[10px] leading-5 text-faint">
-            <li>· 反向链接：接口返回 501，等待问答/研究写入引用关系</li>
-            <li>· AI 提议修改：未接入 notebook diff</li>
-            <li>· PDF / Word 导出：当前只提供 Markdown</li>
-            <li>· 替换当前块投放：后端支持，前端暂未放置独立投放区</li>
-          </ul>
-        </section>
+      {relatedOpen ? (
+        <button
+          type="button"
+          aria-label="关闭关联文献"
+          className="fixed inset-0 top-14 z-30 bg-ink/30 backdrop-blur-[1px] xl:hidden"
+          onClick={() => setRelatedOpen(false)}
+        />
+      ) : null}
+      <aside
+        className={cn(
+          "w-[280px] shrink-0 flex-col overflow-hidden border-l border-line bg-surface",
+          relatedOpen
+            ? "fixed inset-y-0 right-0 top-14 z-40 flex w-[86vw] max-w-xs shadow-2xl xl:static xl:z-auto xl:w-[280px] xl:max-w-none"
+            : "hidden xl:flex",
+        )}
+      >
+        <div className="flex h-11 shrink-0 items-center justify-between border-b border-line px-3">
+          <div className="flex items-center gap-1.5">
+            <Icon name="quote" size={13} className="text-faint" />
+            <h2 className="text-[11px] font-semibold text-ink">关联文献与引用</h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => setRelatedOpen(false)}
+            className="flex h-6 w-6 items-center justify-center rounded-sm text-muted hover:bg-surface-hover xl:hidden"
+            aria-label="收起"
+          >
+            <Icon name="x" size={13} />
+          </button>
+        </div>
+        <div className="scroll-thin min-h-0 flex-1 overflow-y-auto">
+          <section className="border-b border-line px-3 py-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-[10px] font-medium uppercase tracking-[0.12em] text-faint">
+                文献来源
+              </h3>
+              <span className="mono text-[9px] text-faint">{relatedSources.length}</span>
+            </div>
+            <div className="mt-2 space-y-1.5">
+              {relatedSources.length === 0 ? (
+                <p className="text-[10px] leading-5 text-faint">
+                  卡片还没有来源锚点。从阅读器或导图收藏后，这里会自动聚合文献与页码。
+                </p>
+              ) : (
+                relatedSources.map((source) => {
+                  const content = (
+                    <>
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-sm bg-surface-hover text-muted">
+                        <Icon name="file-text" size={12} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="line-clamp-1 block text-[11px] font-medium text-ink">
+                          {source.label}
+                        </span>
+                        <span className="mono block text-[9px] text-faint">
+                          {source.kind}
+                          {source.pages.size > 0
+                            ? ` · p.${Array.from(source.pages).slice(0, 4).join(",")}`
+                            : ""}
+                          {` · ${source.count} 张卡片`}
+                        </span>
+                      </span>
+                      {source.href ? (
+                        <Icon name="arrow-up-right" size={11} className="shrink-0 text-faint" />
+                      ) : null}
+                    </>
+                  );
+                  return source.href ? (
+                    <a
+                      key={`${source.kind}-${source.label}`}
+                      href={source.href}
+                      className="flex items-center gap-2 rounded-sm border border-line bg-paper/40 px-2 py-1.5 hover:border-signal/40"
+                      title="回到原工作区对应位置"
+                    >
+                      {content}
+                    </a>
+                  ) : (
+                    <div
+                      key={`${source.kind}-${source.label}`}
+                      className="flex items-center gap-2 rounded-sm border border-line bg-paper/40 px-2 py-1.5"
+                    >
+                      {content}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </section>
+
+          <section className="border-b border-line px-3 py-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-[10px] font-medium uppercase tracking-[0.12em] text-faint">
+                引用证据
+              </h3>
+              <span className="mono text-[9px] text-faint">
+                {(detail?.blocks ?? []).filter((block) => block.source_span_id).length}
+              </span>
+            </div>
+            <div className="mt-2 space-y-1.5">
+              {(detail?.blocks ?? []).filter((block) => block.source_span_id).length === 0 ? (
+                <p className="text-[10px] leading-5 text-faint">
+                  当前还没有带 source_span 的引用卡片。
+                </p>
+              ) : (
+                (detail?.blocks ?? [])
+                  .filter((block) => block.source_span_id)
+                  .slice(0, 10)
+                  .map((block) => (
+                    <div
+                      key={block.id}
+                      className="rounded-sm border border-line bg-paper/40 px-2 py-1.5"
+                    >
+                      <p className="line-clamp-1 text-[10px] font-medium text-ink">
+                        {block.title}
+                      </p>
+                      <p className="mono text-[9px] text-faint">
+                        {blockLabel(block)}
+                        {asString(block.content?.page_number)
+                          ? ` · p.${asString(block.content?.page_number)}`
+                          : ""}
+                      </p>
+                      <div className="mt-1 flex items-center gap-1.5">
+                        {block.source_span_id ? (
+                          <a
+                            href={evidenceImageSrc(block) ?? "#"}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex h-5 items-center gap-1 rounded-sm border border-line bg-surface px-1.5 text-[9px] text-muted hover:border-signal/40 hover:text-signal"
+                          >
+                            <Icon name="layout" size={9} />
+                            查看裁剪图
+                          </a>
+                        ) : null}
+                        {sourceHref(block.source) ? (
+                          <a
+                            href={sourceHref(block.source) ?? "#"}
+                            className="inline-flex h-5 items-center gap-1 rounded-sm border border-line bg-surface px-1.5 text-[9px] text-muted hover:border-signal/40 hover:text-signal"
+                          >
+                            <Icon name="arrow-up-right" size={9} />
+                            定位来源
+                          </a>
+                        ) : null}
+                      </div>
+                    </div>
+                  ))
+              )}
+            </div>
+          </section>
+
+          <section className="border-b border-line px-3 py-3">
+            <h3 className="text-[10px] font-medium uppercase tracking-[0.12em] text-faint">
+              卡片构成
+            </h3>
+            <div className="mt-2 space-y-1">
+              {Object.entries(
+                (detail?.blocks ?? []).reduce<Record<string, number>>((acc, block) => {
+                  acc[block.block_type] = (acc[block.block_type] ?? 0) + 1;
+                  return acc;
+                }, {}),
+              )
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 7)
+                .map(([type, count]) => (
+                  <div key={type} className="flex items-center justify-between text-[10px]">
+                    <span className="text-muted">{BLOCK_LABELS[type] ?? type}</span>
+                    <span className="mono text-faint">{count}</span>
+                  </div>
+                ))}
+              {(detail?.blocks ?? []).length === 0 ? (
+                <p className="text-[10px] text-faint">还没有卡片。</p>
+              ) : null}
+            </div>
+          </section>
+
+          <section className="px-3 py-3">
+            <button
+              type="button"
+              onClick={() => void exportMarkdown()}
+              className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-sm border border-line bg-surface text-[11px] text-ink hover:border-signal/40 hover:text-signal"
+            >
+              <Icon name="file" size={12} />
+              导出 Markdown
+            </button>
+            <p className="mt-1.5 text-[9px] leading-4 text-faint">
+              导出内容与卡片来源锚点一致；Word / PDF 导出尚未接入。
+            </p>
+          </section>
+        </div>
       </aside>
     </div>
   );

@@ -130,6 +130,9 @@ export default async function ExplainLensPage({
       initialDeckPages={deckPagesResult?.ok ? deckPagesResult.data : null}
       initialPageId={initialPageId}
       initialSourceId={sourceIdParam ?? null}
+      initialSourcePage={
+        Number.isInteger(sourcePage) && sourcePage > 0 ? sourcePage : null
+      }
       currentUserId={userResult.ok ? userResult.data.id : null}
       loadError={pageError}
       initialNotebooks={notebooks}

@@ -119,6 +119,26 @@ export function NodeInspector({
         </button>
       </section>
 
+      <section>
+        {node.page ? (
+          <Link
+            href={`/w/${workspaceId}/explain?page=${node.page.id}`}
+            className="flex items-center gap-2 rounded-sm border border-signal/30 bg-signal/5 px-3 py-2 text-small text-ink hover:bg-signal/10"
+          >
+            <Icon name="presentation" size={15} className="text-signal" />
+            <span className="min-w-0 flex-1 truncate">
+              第 {node.page.order_index + 1} 页 · {node.page.title}
+            </span>
+            <span className="shrink-0 text-[10px] text-signal">定位原文</span>
+            <Icon name="chevron-right" size={13} className="text-signal" />
+          </Link>
+        ) : (
+          <p className="rounded-sm border border-dashed border-line px-3 py-2 text-caption text-muted">
+            尚未关联解读页，可在下方「证据与关联」里手动关联。
+          </p>
+        )}
+      </section>
+
       <section className="space-y-1.5">
         <label className="block text-caption font-medium text-muted">备注 / 详细说明</label>
         <textarea
@@ -248,64 +268,54 @@ export function NodeInspector({
         ) : (
           <p className="text-caption text-muted">尚未关联 source_span 证据。</p>
         )}
-        {node.page ? (
-          <Link
-            href={`/w/${workspaceId}/explain?page=${node.page.id}`}
-            className="flex items-center gap-2 rounded-sm border border-line bg-surface px-3 py-2 text-small text-ink hover:bg-surface-hover"
-          >
-            <Icon name="presentation" size={15} className="text-iris" />
-            <span className="min-w-0 flex-1 truncate">
-              第 {node.page.order_index + 1} 页 · {node.page.title}
-            </span>
-            <Icon name="chevron-right" size={13} className="text-faint" />
-          </Link>
-        ) : (
-          <p className="text-caption text-muted">尚未关联解读页。</p>
-        )}
 
-        <div className="space-y-1.5 rounded-sm border border-line bg-paper px-3 py-2">
-          <p className="text-caption text-muted">手动关联解读页 / 证据（UUID）</p>
-          <input
-            value={pageId}
-            onChange={(event) => setPageId(event.target.value)}
-            placeholder="page_id"
-            className="mono focus-ring h-8 w-full rounded-xs border border-line bg-surface px-2 text-[11px] text-ink"
-          />
-          <input
-            value={spanId}
-            onChange={(event) => setSpanId(event.target.value)}
-            placeholder="source_span_id"
-            className="mono focus-ring h-8 w-full rounded-xs border border-line bg-surface px-2 text-[11px] text-ink"
-          />
-          <div className="flex gap-1.5">
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() =>
-                onPatch({
-                  page_id: pageId.trim() || null,
-                  source_span_id: spanId.trim() || null,
-                })
-              }
-            >
-              应用关联
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                setPageId("");
-                setSpanId("");
-                onPatch({ page_id: null, source_span_id: null });
-              }}
-            >
-              清除
-            </Button>
+        <details className="rounded-sm border border-line bg-paper px-3 py-2">
+          <summary className="cursor-pointer text-caption text-muted">
+            高级：手动关联解读页 / 证据 ID
+          </summary>
+          <div className="mt-2 space-y-1.5">
+            <input
+              value={pageId}
+              onChange={(event) => setPageId(event.target.value)}
+              placeholder="page_id"
+              className="mono focus-ring h-8 w-full rounded-xs border border-line bg-surface px-2 text-[11px] text-ink"
+            />
+            <input
+              value={spanId}
+              onChange={(event) => setSpanId(event.target.value)}
+              placeholder="source_span_id"
+              className="mono focus-ring h-8 w-full rounded-xs border border-line bg-surface px-2 text-[11px] text-ink"
+            />
+            <div className="flex gap-1.5">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() =>
+                  onPatch({
+                    page_id: pageId.trim() || null,
+                    source_span_id: spanId.trim() || null,
+                  })
+                }
+              >
+                应用关联
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setPageId("");
+                  setSpanId("");
+                  onPatch({ page_id: null, source_span_id: null });
+                }}
+              >
+                清除
+              </Button>
+            </div>
+            <p className="text-[10px] leading-4 text-faint">
+              后端会校验目标属于当前工作区。
+            </p>
           </div>
-          <p className="text-[10px] leading-4 text-faint">
-            后端会校验目标属于当前工作区；当前没有页面列表端点，因此使用 ID 关联。
-          </p>
-        </div>
+        </details>
       </section>
 
       <section className="space-y-2 border-t border-line pt-4">
@@ -362,15 +372,6 @@ export function NodeInspector({
           <Icon name="x" size={14} />
           删除
         </Button>
-      </section>
-
-      <section className="rounded-sm border border-amber/30 bg-amber/5 px-3 py-2">
-        <p className="text-caption font-medium text-ink">尚未实现的能力</p>
-        <ul className="mt-1 space-y-0.5 text-[11px] leading-5 text-muted">
-          <li>AI 自动生成节点：后端返回 503（模型服务未配置）</li>
-          <li>导出 PNG/SVG/PDF/Markdown：后端返回 501</li>
-          <li>AI 变更提案：change_proposals 未接入</li>
-        </ul>
       </section>
     </div>
   );

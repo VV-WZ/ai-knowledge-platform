@@ -1,20 +1,11 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Icon } from "@/components/icons";
 import { Badge, type Tone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/Card";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { EmptyState, ErrorState } from "@/components/ui/States";
-import { StatCard } from "@/components/ui/StatCard";
+import { cn } from "@/lib/cn";
 import { clientApi } from "@/lib/client-api";
 import type {
   KnowledgeGraph,
@@ -38,6 +29,21 @@ const KIND_TONES: Record<string, Tone> = {
   memory: "sage",
 };
 
+const KIND_ICONS: Record<string, "file-text" | "presentation" | "notebook" | "layers"> = {
+  source: "file-text",
+  page: "presentation",
+  note: "notebook",
+  memory: "layers",
+};
+
+const KIND_FILTERS = [
+  { key: "all", label: "全部" },
+  { key: "source", label: "资料" },
+  { key: "page", label: "解读页" },
+  { key: "note", label: "笔记" },
+  { key: "memory", label: "记忆" },
+] as const;
+
 function formatTime(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
@@ -58,6 +64,8 @@ export function KnowledgeWorkbench() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
+  const [kind, setKind] = useState<(typeof KIND_FILTERS)[number]["key"]>("all");
+  const [detailOpen, setDetailOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -120,6 +128,19 @@ export function KnowledgeWorkbench() {
       .slice(0, 12);
   }, [graph, selected, itemsById]);
 
+  const kindCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const item of data?.items ?? []) {
+      counts[item.kind] = (counts[item.kind] ?? 0) + 1;
+    }
+    return counts;
+  }, [data?.items]);
+
+  const visibleItems = useMemo(() => {
+    const items = data?.items ?? [];
+    return kind === "all" ? items : items.filter((item) => item.kind === kind);
+  }, [data?.items, kind]);
+
   async function runSummary() {
     if (!workspaceId) {
       setNotice({ tone: "warn", text: "请先选择工作区，再生成知识库总结" });
@@ -143,14 +164,27 @@ export function KnowledgeWorkbench() {
     setNotice({ tone: "ok", text: "知识库总结已生成" });
   }
 
+  const status = data?.status;
+  const embeddingReady = status?.embedding_configured ?? false;
+
   if (loading && !data) {
     return (
-      <div className="mx-auto max-w-6xl px-5 py-8">
-        <PageHeader eyebrow="D 沉淀 / 知识库" title="个人知识库" description="正在聚合资料、解读页、笔记与工作区记忆…" />
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {[0, 1, 2, 3].map((item) => (
-            <div key={item} className="h-24 animate-pulse rounded-md border border-line bg-surface" />
-          ))}
+      <div className="mx-auto flex h-[calc(100dvh-6rem)] min-h-[600px] max-w-[1500px] flex-col overflow-hidden">
+        <div className="shrink-0 border-b border-line bg-surface px-4 py-4 md:px-6">
+          <h1 className="font-display text-[22px] font-semibold text-ink">知识库</h1>
+          <p className="mt-1 text-[12px] text-muted">正在聚合资料、解读页、笔记与工作区记忆…</p>
+        </div>
+        <div className="flex min-h-0 flex-1">
+          <div className="hidden w-56 shrink-0 border-r border-line bg-surface p-3 lg:block">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <div key={index} className="mb-2 h-9 animate-pulse rounded-sm bg-surface-hover" />
+            ))}
+          </div>
+          <div className="flex-1 space-y-2 p-4">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <div key={index} className="h-16 animate-pulse rounded-md border border-line bg-surface" />
+            ))}
+          </div>
         </div>
       </div>
     );
@@ -158,107 +192,216 @@ export function KnowledgeWorkbench() {
 
   if (error) {
     return (
-      <div className="mx-auto max-w-6xl px-5 py-8">
-        <PageHeader eyebrow="D 沉淀 / 知识库" title="个人知识库" />
-        <ErrorState
-          title="知识库加载失败"
-          message={error}
-          action={
-            <Button variant="secondary" onClick={() => void load()}>
-              重试
-            </Button>
-          }
-          className="mt-6"
-        />
+      <div className="mx-auto max-w-3xl px-5 py-10">
+        <h1 className="font-display text-[22px] font-semibold text-ink">知识库</h1>
+        <div className="mt-4 rounded-md border border-cinnabar/30 bg-cinnabar/5 px-4 py-4">
+          <p className="text-[13px] font-semibold text-cinnabar">知识库加载失败</p>
+          <p className="mt-1 text-[12px] leading-5 text-cinnabar/90">{error}</p>
+          <Button variant="secondary" className="mt-3" onClick={() => void load()}>
+            重试
+          </Button>
+        </div>
       </div>
     );
   }
 
-  const status = data?.status;
-  const embeddingReady = status?.embedding_configured ?? false;
-
   return (
-    <div className="mx-auto max-w-6xl px-5 py-8">
-      <PageHeader
-        eyebrow="D 沉淀 / 知识库"
-        title="个人知识库"
-        description="把你的工作区资料、解读页、笔记和自动整理的工作区知识放在一起检索。重复识别与关联基于规则和相似度，不依赖模型；嵌入模型未配置时会明确标注。"
-        meta={
-          <>
-            <Badge tone="signal" dot>
-              {status?.sources ?? 0} 份资料
-            </Badge>
-            <Badge tone="iris" dot>
-              {status?.pages ?? 0} 个解读页
-            </Badge>
-            <Badge tone="amber" dot>
-              {status?.notes ?? 0} 条笔记
-            </Badge>
-            <Badge tone="sage" dot>
-              {status?.memory_facts ?? 0} 条工作区记忆
-            </Badge>
-            <Badge tone={status?.duplicate_groups ? "amber" : "muted"}>
-              {status?.duplicate_groups ?? 0} 组重复候选
-            </Badge>
-          </>
-        }
-        actions={
-          <>
-            <Button variant="secondary" onClick={() => void load()} disabled={loading}>
-              <Icon name="refresh" size={14} />
-              刷新
-            </Button>
-            <Button variant="secondary" onClick={() => void runSummary()}>
-              <Icon name="sparkles" size={14} />
-              模型总结
-            </Button>
-          </>
-        }
-      />
+    <div className="mx-auto flex h-[calc(100dvh-6rem)] min-h-[600px] max-w-[1500px] flex-col overflow-hidden bg-paper">
+      <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-surface px-4 py-2.5 md:px-6">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            <Icon name="database" size={15} className="text-signal" />
+            <h1 className="font-display text-[18px] font-semibold text-ink">知识库</h1>
+            <Badge tone="muted">{data?.total ?? 0} 条</Badge>
+            {status?.duplicate_groups ? (
+              <Badge tone="amber">{status.duplicate_groups} 组重复候选</Badge>
+            ) : null}
+          </div>
+          <p className="mt-0.5 truncate text-[10px] text-faint">
+            资料、解读页、笔记与记忆统一检索；关联与去重基于规则和相似度，不依赖模型
+          </p>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <Button variant="secondary" size="sm" onClick={() => void load()} disabled={loading}>
+            <Icon name="refresh" size={13} />
+            刷新
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => void runSummary()}>
+            <Icon name="sparkles" size={13} />
+            模型总结
+          </Button>
+        </div>
+      </header>
 
       {notice ? (
         <div
-          className={`mt-4 rounded-sm border px-4 py-3 text-[13px] ${
+          className={cn(
+            "flex shrink-0 items-start justify-between gap-3 border-b px-4 py-2 text-[11px] md:px-6",
             notice.tone === "ok"
               ? "border-sage/30 bg-sage/10 text-sage"
               : notice.tone === "warn"
                 ? "border-amber/30 bg-amber/10 text-amber"
-                : "border-cinnabar/30 bg-cinnabar/10 text-cinnabar"
-          }`}
+                : "border-cinnabar/30 bg-cinnabar/10 text-cinnabar",
+          )}
         >
-          <div className="flex items-start justify-between gap-3">
-            <span className="break-words">{notice.text}</span>
-            <button className="text-faint hover:text-ink" onClick={() => setNotice(null)}>
-              <Icon name="x" size={14} />
-            </button>
-          </div>
+          <span className="break-words">{notice.text}</span>
+          <button className="text-faint hover:text-ink" onClick={() => setNotice(null)}>
+            <Icon name="x" size={13} />
+          </button>
         </div>
       ) : null}
 
       {!embeddingReady ? (
-        <div className="mt-4 rounded-sm border border-amber/25 bg-amber/10 px-4 py-3 text-[13px] leading-6 text-amber">
-          嵌入模型未配置：知识库当前使用关键词和文本相似度进行检索与去重，不展示伪造的向量相似度。配置嵌入模型后会切换为语义检索。
+        <div className="shrink-0 border-b border-amber/25 bg-amber/[0.07] px-4 py-1.5 text-[10px] leading-5 text-amber md:px-6">
+          嵌入模型未配置：当前使用关键词与文本相似度检索和去重，不展示伪造的向量相似度。
         </div>
       ) : null}
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="资料" value={status?.sources ?? 0} hint={`${status?.sources_ready ?? 0} 份已就绪`} icon="file" />
-        <StatCard label="解读页" value={status?.pages ?? 0} hint="来自工作区解读" icon="presentation" />
-        <StatCard label="笔记" value={status?.notes ?? 0} hint="仅本人可见" icon="notebook" />
-        <StatCard label="重复候选" value={status?.duplicate_groups ?? 0} hint="只建议，不自动删除" icon="layers" />
-      </div>
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <aside className="hidden w-56 shrink-0 flex-col border-r border-line bg-surface lg:flex">
+          <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-3">
+            <p className="text-[9px] uppercase tracking-[0.14em] text-faint">知识类型</p>
+            <div className="mt-1.5 space-y-0.5">
+              {KIND_FILTERS.map((filter) => {
+                const count =
+                  filter.key === "all" ? data?.items.length ?? 0 : kindCounts[filter.key] ?? 0;
+                return (
+                  <button
+                    key={filter.key}
+                    type="button"
+                    onClick={() => setKind(filter.key)}
+                    className={cn(
+                      "flex w-full items-center justify-between rounded-sm px-2 py-1.5 text-left text-[11px] transition-colors",
+                      kind === filter.key
+                        ? "bg-signal/10 font-medium text-signal"
+                        : "text-muted hover:bg-surface-hover hover:text-ink",
+                    )}
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <Icon
+                        name={
+                          filter.key === "all"
+                            ? "database"
+                            : KIND_ICONS[filter.key] ?? "file-text"
+                        }
+                        size={13}
+                      />
+                      {filter.label}
+                    </span>
+                    <span className="mono text-[9px] text-faint">{count}</span>
+                  </button>
+                );
+              })}
+            </div>
 
-      <Card className="mt-6">
-        <CardContent className="flex flex-wrap items-end gap-2">
-          <label className="min-w-40 flex-1 text-[12px] text-muted">
-            工作区范围
+            <p className="mt-4 text-[9px] uppercase tracking-[0.14em] text-faint">工作区</p>
+            <div className="mt-1.5 space-y-0.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setWorkspaceId("");
+                  setSummary(null);
+                }}
+                className={cn(
+                  "flex w-full items-center justify-between rounded-sm px-2 py-1.5 text-left text-[11px]",
+                  workspaceId === ""
+                    ? "bg-ink text-paper"
+                    : "text-muted hover:bg-surface-hover hover:text-ink",
+                )}
+              >
+                全部工作区
+                <span className="mono text-[9px] opacity-70">{workspaces.length}</span>
+              </button>
+              {workspaces.map((workspace) => (
+                <button
+                  key={workspace.id}
+                  type="button"
+                  onClick={() => {
+                    setWorkspaceId(workspace.id);
+                    setSummary(null);
+                  }}
+                  className={cn(
+                    "block w-full truncate rounded-sm px-2 py-1.5 text-left text-[11px]",
+                    workspaceId === workspace.id
+                      ? "bg-ink text-paper"
+                      : "text-muted hover:bg-surface-hover hover:text-ink",
+                  )}
+                  title={workspace.name}
+                >
+                  {workspace.name}
+                </button>
+              ))}
+            </div>
+
+            <p className="mt-4 text-[9px] uppercase tracking-[0.14em] text-faint">概览</p>
+            <div className="mt-1.5 space-y-1">
+              {[
+                { label: "资料", value: status?.sources ?? 0, hint: `${status?.sources_ready ?? 0} 已就绪` },
+                { label: "解读页", value: status?.pages ?? 0 },
+                { label: "笔记", value: status?.notes ?? 0 },
+                { label: "工作区记忆", value: status?.memory_facts ?? 0 },
+                { label: "重复候选", value: status?.duplicate_groups ?? 0 },
+              ].map((item) => (
+                <div key={item.label} className="flex items-center justify-between text-[10px]">
+                  <span className="text-muted">{item.label}</span>
+                  <span className="mono text-ink">
+                    {item.value}
+                    {item.hint ? <span className="ml-1 text-[8px] text-faint">{item.hint}</span> : null}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {status?.index_status && Object.keys(status.index_status).length > 0 ? (
+              <div className="mt-4 rounded-sm border border-line bg-paper/50 px-2 py-1.5">
+                <p className="text-[9px] text-faint">索引状态</p>
+                <p className="mono mt-0.5 break-words text-[9px] leading-4 text-muted">
+                  {Object.entries(status.index_status)
+                    .map(([key, value]) => `${key} ${value}`)
+                    .join(" · ")}
+                </p>
+              </div>
+            ) : null}
+          </div>
+        </aside>
+
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <form
+            className="flex shrink-0 items-center gap-1.5 border-b border-line bg-surface px-3 py-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setSubmittedQuery(query.trim());
+            }}
+          >
+            <label className="flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded-sm border border-line bg-paper/60 px-2">
+              <Icon name="search" size={13} className="shrink-0 text-faint" />
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="搜索标题、摘要、标签…"
+                className="min-w-0 flex-1 bg-transparent text-[12px] text-ink outline-none placeholder:text-faint"
+              />
+              {query ? (
+                <button
+                  type="button"
+                  onClick={() => setQuery("")}
+                  className="text-[9px] text-faint hover:text-ink"
+                >
+                  清空
+                </button>
+              ) : null}
+            </label>
+            <Button type="submit" size="sm" variant="primary">
+              搜索
+            </Button>
             <select
-              className="mt-1 h-9 w-full rounded-sm border border-line bg-surface px-2 text-[13px] text-ink"
               value={workspaceId}
               onChange={(event) => {
                 setWorkspaceId(event.target.value);
                 setSummary(null);
               }}
+              className="h-8 max-w-[150px] rounded-sm border border-line bg-surface px-1.5 text-[11px] text-ink lg:hidden"
+              aria-label="工作区范围"
             >
               <option value="">全部工作区</option>
               {workspaces.map((workspace) => (
@@ -267,218 +410,261 @@ export function KnowledgeWorkbench() {
                 </option>
               ))}
             </select>
-          </label>
-          <form
-            className="flex min-w-60 flex-[2] items-end gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setSubmittedQuery(query.trim());
-            }}
-          >
-            <label className="flex-1 text-[12px] text-muted">
-              搜索知识点
-              <input
-                className="mt-1 h-9 w-full rounded-sm border border-line bg-surface px-3 text-[13px] text-ink outline-none focus:border-signal"
-                placeholder="例如：MSRS-SLAM、传感器融合、占据栅格…"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-            </label>
-            <Button type="submit" variant="primary">
-              <Icon name="search" size={14} />
-              搜索
-            </Button>
           </form>
-          <div className="text-caption text-faint">
-            索引状态：{Object.entries(status?.index_status ?? {}).map(([key, value]) => `${key} ${value}`).join(" · ") || "—"}
-          </div>
-        </CardContent>
-      </Card>
 
-      {summary ? (
-        <Card className="mt-4 border-iris/30 bg-iris/5">
-          <CardHeader>
-            <div>
-              <CardTitle>模型总结</CardTitle>
-              <CardDescription>
-                {summary.model} · 基于 {summary.item_count} 条知识条目
-              </CardDescription>
-            </div>
-            <Badge tone="iris">AI</Badge>
-          </CardHeader>
-          <CardContent>
-            <p className="whitespace-pre-wrap text-[13px] leading-6 text-ink">{summary.summary}</p>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <Card>
-          <CardHeader>
-            <div>
-              <CardTitle>知识条目</CardTitle>
-              <CardDescription>
-                点选条目查看关联；资料、解读页、笔记和记忆都保留原始归属链接。
-              </CardDescription>
-            </div>
-            <Badge tone="muted">{data?.total ?? 0} 条</Badge>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {!data || data.items.length === 0 ? (
-              <EmptyState
-                icon="database"
-                title="没有匹配的知识条目"
-                description="导入资料并生成解读页后，知识库会自动聚合；也可以先在「长期记忆」页扫描工作区。"
-              />
+          <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-3">
+            {submittedQuery ? (
+              <p className="mb-2 text-[10px] text-faint">
+                搜索“{submittedQuery}” · {visibleItems.length} 条
+              </p>
+            ) : null}
+            {visibleItems.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-line bg-surface/60 px-5 py-12 text-center">
+                <Icon name="database" size={22} className="mx-auto text-faint" />
+                <p className="mt-2 text-[13px] font-medium text-ink">没有匹配的知识条目</p>
+                <p className="mt-1 text-[11px] text-muted">
+                  导入资料并生成解读页后会自动聚合；也可以先在「长期记忆」页扫描工作区。
+                </p>
+              </div>
             ) : (
-              data.items.map((item) => {
-                const active = selectedId === item.id;
-                return (
-                  <div
-                    key={item.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setSelectedId(item.id)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
+              <div className="overflow-hidden rounded-lg border border-line bg-surface">
+                {visibleItems.map((item) => {
+                  const active = selectedId === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
                         setSelectedId(item.id);
-                      }
-                    }}
-                    className={`block w-full cursor-pointer rounded-sm border px-4 py-3 text-left transition focus-ring ${
-                      active
-                        ? "border-signal/50 bg-signal/5"
-                        : "border-line bg-paper/40 hover:border-line-strong hover:bg-surface-hover"
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone={KIND_TONES[item.kind] ?? "muted"}>
-                        {KIND_LABELS[item.kind] ?? item.kind}
-                      </Badge>
-                      <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-ink">
-                        {item.title}
-                      </span>
-                      <span className="text-caption text-faint">{formatTime(item.updated_at)}</span>
-                    </div>
-                    <p className="mt-1 line-clamp-2 text-[12px] leading-5 text-muted">{item.snippet}</p>
-                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                      <Badge tone="muted">{item.workspace_name}</Badge>
-                      {item.tags.slice(0, 4).map((tag) => (
-                        <Badge key={tag} tone="muted">
-                          {tag}
-                        </Badge>
-                      ))}
-                      <a
-                        href={item.href}
-                        className="ml-auto inline-flex items-center gap-1 text-[11px] text-signal hover:underline"
-                        onClick={(event) => event.stopPropagation()}
+                        setDetailOpen(true);
+                      }}
+                      className={cn(
+                        "flex w-full items-start gap-2.5 border-b border-line px-3 py-2.5 text-left transition-colors last:border-b-0",
+                        active ? "bg-signal/[0.06]" : "hover:bg-surface-hover",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-sm border",
+                          active
+                            ? "border-signal/30 bg-signal/10 text-signal"
+                            : "border-line bg-paper/60 text-muted",
+                        )}
                       >
-                        打开来源
-                        <Icon name="arrow-up-right" size={12} />
-                      </a>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </CardContent>
-        </Card>
-
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle>知识点关联</CardTitle>
-                <CardDescription>基于同一来源、笔记出处与共享关键词建立，不依赖模型。</CardDescription>
-              </div>
-              <Badge tone="muted">{related.length} 条</Badge>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {!selected ? (
-                <p className="text-[13px] text-muted">选择左侧条目查看关联。</p>
-              ) : (
-                <>
-                  <div className="rounded-xs border border-line bg-paper/50 px-3 py-2">
-                    <p className="text-[13px] font-medium text-ink">{selected.title}</p>
-                    <p className="mt-1 text-[12px] leading-5 text-muted">{selected.snippet}</p>
-                  </div>
-                  {related.length === 0 ? (
-                    <p className="text-[12px] text-muted">暂未发现明显关联。</p>
-                  ) : (
-                    related.map(({ link, item }) => (
-                      <div key={`${link.from_id}-${link.to_id}-${link.relation}`} className="rounded-xs border border-line px-3 py-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <Badge tone={link.relation === "derived_from" ? "signal" : "iris"}>
-                            {link.relation === "derived_from" ? "来源关系" : "相关知识点"}
-                          </Badge>
-                          <span className="truncate text-[12px] font-medium text-ink">
-                            {item?.title}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-[11px] leading-5 text-muted">{link.reason}</p>
-                        {item ? (
-                          <a href={item.href} className="mt-1 inline-flex items-center gap-1 text-[11px] text-signal hover:underline">
-                            打开
-                            <Icon name="arrow-up-right" size={12} />
-                          </a>
-                        ) : null}
-                      </div>
-                    ))
-                  )}
-                </>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle>重复知识点候选</CardTitle>
-                <CardDescription>相似度规则仅给出待合并建议，不会自动删除。</CardDescription>
-              </div>
-              <Badge tone={data?.duplicate_groups.length ? "amber" : "muted"}>
-                {data?.duplicate_groups.length ?? 0} 组
-              </Badge>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {!data || data.duplicate_groups.length === 0 ? (
-                <p className="text-[13px] text-muted">当前范围内没有发现重复候选。</p>
-              ) : (
-                data.duplicate_groups.map((group) => (
-                  <div key={group.key} className="rounded-xs border border-line bg-paper/40 px-3 py-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">
-                        {group.title}
+                        <Icon name={KIND_ICONS[item.kind] ?? "file-text"} size={13} />
                       </span>
-                      <Badge tone="amber">相似度 {group.similarity.toFixed(2)}</Badge>
-                    </div>
-                    <p className="mt-1 text-[11px] leading-5 text-muted">{group.suggestion}</p>
-                    <div className="mt-1 space-y-1">
-                      {group.items.map((item) => (
-                        <div key={item.id} className="flex items-start gap-1.5 text-[11px] text-muted">
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-ink">
+                            {item.title}
+                          </span>
                           <Badge tone={KIND_TONES[item.kind] ?? "muted"}>
                             {KIND_LABELS[item.kind] ?? item.kind}
                           </Badge>
-                          <span className="break-words">{item.title}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))
-              )}
-            </CardContent>
-          </Card>
+                        </span>
+                        <span className="mt-0.5 line-clamp-2 block text-[11px] leading-5 text-muted">
+                          {item.snippet}
+                        </span>
+                        <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <span className="mono text-[9px] text-faint">{item.workspace_name}</span>
+                          {item.tags.slice(0, 3).map((tag) => (
+                            <span
+                              key={tag}
+                              className="rounded-full border border-line px-1.5 py-0.5 text-[9px] text-muted"
+                            >
+                              #{tag}
+                            </span>
+                          ))}
+                          <span className="mono ml-auto text-[9px] text-faint">
+                            {formatTime(item.updated_at)}
+                          </span>
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </main>
 
-          <Card>
-            <CardContent className="text-[12px] leading-5 text-muted">
-              知识库的重复识别与关联是只读建议。若要把重复内容合并为长期记忆，请前往
-              <a href="/memory" className="mx-1 text-signal hover:underline">
-                长期记忆
-              </a>
-              生成整理预览并确认应用。
-            </CardContent>
-          </Card>
-        </div>
+        {detailOpen ? (
+          <button
+            type="button"
+            aria-label="关闭条目详情"
+            className="fixed inset-0 top-14 z-30 bg-ink/30 backdrop-blur-[1px] xl:hidden"
+            onClick={() => setDetailOpen(false)}
+          />
+        ) : null}
+        <aside
+          className={cn(
+            "w-[360px] shrink-0 flex-col overflow-hidden border-l border-line bg-surface xl:flex",
+            detailOpen
+              ? "fixed inset-y-0 right-0 top-14 z-40 flex w-[90vw] max-w-sm shadow-2xl xl:static xl:z-auto xl:w-[360px] xl:max-w-none"
+              : "hidden",
+          )}
+        >
+          <div className="flex h-10 shrink-0 items-center justify-between border-b border-line px-3">
+            <span className="text-[11px] font-semibold text-ink">条目详情</span>
+            <button
+              type="button"
+              onClick={() => setDetailOpen(false)}
+              className="flex h-6 w-6 items-center justify-center rounded-sm text-muted hover:bg-surface-hover xl:hidden"
+              aria-label="关闭"
+            >
+              <Icon name="x" size={13} />
+            </button>
+          </div>
+          <div className="scroll-thin min-h-0 flex-1 space-y-4 overflow-y-auto p-3">
+            {summary ? (
+              <section className="rounded-md border border-iris/30 bg-iris/[0.05] px-3 py-2.5">
+                <div className="flex items-center gap-1.5">
+                  <Icon name="sparkles" size={12} className="text-iris" />
+                  <p className="text-[11px] font-semibold text-ink">模型总结</p>
+                  <Badge tone="iris">AI</Badge>
+                  <span className="mono ml-auto text-[9px] text-faint">
+                    {summary.item_count} 条
+                  </span>
+                </div>
+                <p className="mt-1.5 whitespace-pre-wrap text-[11px] leading-5 text-ink">
+                  {summary.summary}
+                </p>
+                <p className="mono mt-1 text-[9px] text-faint">{summary.model}</p>
+              </section>
+            ) : null}
+
+            {!selected ? (
+              <p className="py-8 text-center text-[11px] text-muted">
+                选择左侧条目查看详情与关联。
+              </p>
+            ) : (
+              <>
+                <section>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge tone={KIND_TONES[selected.kind] ?? "muted"}>
+                      {KIND_LABELS[selected.kind] ?? selected.kind}
+                    </Badge>
+                    <span className="mono text-[9px] text-faint">
+                      {formatTime(selected.updated_at)}
+                    </span>
+                  </div>
+                  <h2 className="mt-1.5 text-[14px] font-semibold leading-6 text-ink">
+                    {selected.title}
+                  </h2>
+                  <p className="mt-1 text-[11px] leading-5 text-muted">{selected.snippet}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <span className="rounded-full border border-line px-1.5 py-0.5 text-[9px] text-muted">
+                      {selected.workspace_name}
+                    </span>
+                    {selected.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-full border border-line px-1.5 py-0.5 text-[9px] text-muted"
+                      >
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                  <a
+                    href={selected.href}
+                    className="mt-2.5 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-sm bg-ink text-[11px] font-medium text-paper hover:bg-ink/90"
+                  >
+                    打开来源
+                    <Icon name="arrow-up-right" size={12} />
+                  </a>
+                </section>
+
+                <section className="border-t border-line pt-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-[10px] font-medium uppercase tracking-[0.12em] text-faint">
+                      知识点关联
+                    </h3>
+                    <span className="mono text-[9px] text-faint">{related.length}</span>
+                  </div>
+                  <div className="mt-1.5 space-y-1.5">
+                    {related.length === 0 ? (
+                      <p className="text-[10px] leading-5 text-faint">
+                        暂未发现明显关联。系统基于同一来源、笔记出处与共享关键词建立关联。
+                      </p>
+                    ) : (
+                      related.map(({ link, item }) => (
+                        <div
+                          key={`${link.from_id}-${link.to_id}-${link.relation}`}
+                          className="rounded-sm border border-line bg-paper/40 px-2 py-1.5"
+                        >
+                          <div className="flex items-center gap-1.5">
+                            <Badge
+                              tone={link.relation === "derived_from" ? "signal" : "iris"}
+                            >
+                              {link.relation === "derived_from" ? "来源" : "相关"}
+                            </Badge>
+                            <span className="min-w-0 flex-1 truncate text-[10px] font-medium text-ink">
+                              {item?.title}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 line-clamp-2 text-[9px] leading-4 text-muted">
+                            {link.reason}
+                          </p>
+                          {item ? (
+                            <a
+                              href={item.href}
+                              className="mt-1 inline-flex items-center gap-1 text-[9px] text-signal hover:underline"
+                            >
+                              打开
+                              <Icon name="arrow-up-right" size={9} />
+                            </a>
+                          ) : null}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </section>
+
+                <section className="border-t border-line pt-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-[10px] font-medium uppercase tracking-[0.12em] text-faint">
+                      重复知识点候选
+                    </h3>
+                    <span className="mono text-[9px] text-faint">
+                      {data?.duplicate_groups.length ?? 0} 组
+                    </span>
+                  </div>
+                  <div className="mt-1.5 space-y-1.5">
+                    {!data || data.duplicate_groups.length === 0 ? (
+                      <p className="text-[10px] text-faint">当前范围内没有发现重复候选。</p>
+                    ) : (
+                      data.duplicate_groups.map((group) => (
+                        <div
+                          key={group.key}
+                          className="rounded-sm border border-line bg-paper/40 px-2 py-1.5"
+                        >
+                          <div className="flex items-center gap-1.5">
+                            <span className="min-w-0 flex-1 truncate text-[10px] font-medium text-ink">
+                              {group.title}
+                            </span>
+                            <span className="mono text-[9px] text-amber">
+                              {group.similarity.toFixed(2)}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-[9px] leading-4 text-muted">
+                            {group.suggestion}
+                          </p>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                  <p className="mt-1.5 text-[9px] leading-4 text-faint">
+                    重复识别只给出建议，不会自动删除。需要合并请前往
+                    <a href="/memory" className="mx-1 text-signal hover:underline">
+                      长期记忆
+                    </a>
+                    生成整理预览。
+                  </p>
+                </section>
+              </>
+            )}
+          </div>
+        </aside>
       </div>
     </div>
   );

@@ -76,6 +76,7 @@ export function MindmapWorkbench({
     null,
   );
   const [showHistory, setShowHistory] = useState(false);
+  const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
   const [revisions, setRevisions] = useState<MindmapRevision[]>([]);
   const [revisionLoading, setRevisionLoading] = useState(false);
   const [createOpen, setCreateOpen] = useState(initialMaps.length === 0);
@@ -420,6 +421,7 @@ export function MindmapWorkbench({
       setSelectedId(nodeId);
       setSelectedEdgeId(null);
       setEditingId(null);
+      setMobileInspectorOpen(true);
     },
     [edgeFromId, edgeMode],
   );
@@ -634,31 +636,35 @@ export function MindmapWorkbench({
         ? "保存失败"
         : "已保存";
 
+  const inspectorOpen =
+    Boolean(showHistory) || (mobileInspectorOpen && Boolean(selectedNode || selectedEdge));
+
   return (
-    <div className="space-y-4">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2 text-caption text-faint">
-            <span className="mono text-[10px] uppercase tracking-[0.18em]">导图</span>
-            <span>/</span>
-            <span>可编辑画布</span>
+    <div className="flex h-[calc(100dvh-9rem)] min-h-[620px] flex-col overflow-hidden bg-paper">
+      <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-surface px-3 py-2.5">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            <Icon name="network" size={15} className="text-iris" />
+            <h1 className="truncate text-[15px] font-semibold text-ink">知识图谱</h1>
+            {graph ? (
+              <span className="mono shrink-0 rounded-full border border-line px-1.5 py-0.5 text-[9px] text-muted">
+                {graph.nodes.length} 节点 · {graph.edges.length} 关系
+              </span>
+            ) : null}
           </div>
-          <h1 className="mt-1 font-display text-h2 font-semibold text-ink">
-            {graph?.map.title ?? "思维导图"}
-          </h1>
-          <p className="mt-1 max-w-2xl text-small text-muted">
-            节点、关系线、备注、标签、链接、颜色与折叠状态全部写入 PostgreSQL；自动保存通过带
-            <span className="mono"> If-Match </span>
-            版本校验的接口完成。
+          <p className="mt-0.5 truncate text-[10px] text-faint">
+            {graph?.map.title ?? "还没有导图"}
+            {" · "}
+            节点类型用左侧色条区分，点节点查看详情并定位来源
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {maps.length > 0 ? (
             <select
               value={mapId ?? ""}
               disabled={busy}
               onChange={(event) => void switchMap(event.target.value)}
-              className="focus-ring h-8 max-w-[220px] rounded-sm border border-line bg-surface px-2 text-small text-ink"
+              className="focus-ring h-8 max-w-[200px] rounded-sm border border-line bg-surface px-2 text-[11px] text-ink"
               aria-label="选择导图"
             >
               {maps.map((item) => (
@@ -673,15 +679,15 @@ export function MindmapWorkbench({
             variant="secondary"
             onClick={() => setCreateOpen((value) => !value)}
           >
-            <Icon name="plus" size={14} />
-            新建导图
+            <Icon name="plus" size={13} />
+            新建
           </Button>
           <div className="inline-flex rounded-sm border border-line bg-surface p-0.5">
             <button
               type="button"
               onClick={() => void setLayout("structured")}
               className={cn(
-                "rounded-xs px-2 py-1 text-caption",
+                "rounded-xs px-2 py-1 text-[10px]",
                 mode === "structured" ? "bg-ink text-paper" : "text-muted",
               )}
             >
@@ -691,7 +697,7 @@ export function MindmapWorkbench({
               type="button"
               onClick={() => void setLayout("free")}
               className={cn(
-                "rounded-xs px-2 py-1 text-caption",
+                "rounded-xs px-2 py-1 text-[10px]",
                 mode === "free" ? "bg-ink text-paper" : "text-muted",
               )}
             >
@@ -707,7 +713,7 @@ export function MindmapWorkbench({
             event.preventDefault();
             void createMap();
           }}
-          className="flex flex-wrap items-end gap-2 rounded-md border border-line bg-surface px-4 py-3"
+          className="mx-3 mt-2 flex shrink-0 flex-wrap items-end gap-2 rounded-md border border-line bg-surface px-4 py-3"
         >
           <label className="min-w-[220px] flex-1 space-y-1 text-caption text-muted">
             新导图标题
@@ -735,7 +741,7 @@ export function MindmapWorkbench({
       ) : null}
 
       {error ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-cinnabar/30 bg-cinnabar/5 px-4 py-2.5">
+        <div className="mx-3 mt-2 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-md border border-cinnabar/30 bg-cinnabar/5 px-4 py-2.5">
           <p className="text-small text-cinnabar">{error}</p>
           <Button
             size="sm"
@@ -750,7 +756,7 @@ export function MindmapWorkbench({
         </div>
       ) : null}
       {notice ? (
-        <div className="flex items-center justify-between rounded-md border border-signal/30 bg-signal/5 px-4 py-2">
+        <div className="mx-3 mt-2 flex shrink-0 items-center justify-between rounded-md border border-signal/30 bg-signal/5 px-4 py-2">
           <p className="text-small text-signal">{notice}</p>
           <button
             type="button"
@@ -776,8 +782,8 @@ export function MindmapWorkbench({
           </p>
         </div>
       ) : (
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="space-y-3">
+        <div className="flex min-h-0 flex-1 flex-col xl:flex-row">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col px-3 py-2">
             <div className="flex flex-wrap items-center gap-1.5">
               <div className="relative min-w-[180px] flex-1 sm:max-w-[280px]">
                 <Icon
@@ -938,7 +944,8 @@ export function MindmapWorkbench({
               </span>
             </div>
 
-            <MindmapCanvas
+            <div className="relative mt-2 flex min-h-[380px] flex-1 flex-col">
+              <MindmapCanvas
               ref={canvasRef}
               mapId={graph.map.id}
               nodes={graph.nodes}
@@ -954,6 +961,7 @@ export function MindmapWorkbench({
               onSelectEdge={(edgeId) => {
                 setSelectedEdgeId(edgeId);
                 setShowHistory(false);
+                setMobileInspectorOpen(true);
               }}
               onStartEdit={setEditingId}
               onRename={renameNode}
@@ -970,14 +978,49 @@ export function MindmapWorkbench({
               }}
               onZoomChange={setZoom}
             />
-
-            <div className="flex flex-wrap items-center gap-3 text-caption text-faint">
-              <span>快捷键：Enter 同级 · Tab 子级 · Shift Tab 提升 · Space/F2 编辑 · Delete 删除</span>
-              <span>Ctrl/⌘ Z 撤销 · Ctrl/⌘ Shift Z 重做 · F 聚焦 · Ctrl/⌘ F 搜索</span>
             </div>
+
+            <p className="mt-1.5 shrink-0 truncate text-[9px] text-faint">
+              拖拽画布平移 · 滚轮缩放 · Enter 同级 · Tab 子级 · Space/F2 编辑 · Delete 删除 · F 聚焦 · Ctrl/⌘ F 搜索
+            </p>
           </div>
 
-          <aside className="space-y-3">
+          {inspectorOpen ? (
+            <button
+              type="button"
+              aria-label="关闭检查器"
+              className="fixed inset-0 top-14 z-30 bg-ink/30 backdrop-blur-[1px] xl:hidden"
+              onClick={() => {
+                setSelectedId(null);
+                setSelectedEdgeId(null);
+                setShowHistory(false);
+              }}
+            />
+          ) : null}
+          <aside
+            className={cn(
+              "w-[340px] shrink-0 flex-col overflow-hidden border-l border-line bg-surface",
+              inspectorOpen
+                ? "fixed inset-y-0 right-0 top-14 z-40 flex w-[90vw] max-w-sm shadow-2xl xl:static xl:z-auto xl:w-[340px] xl:max-w-none"
+                : "hidden",
+            )}
+          >
+            <div className="flex h-10 shrink-0 items-center justify-between border-b border-line px-3 xl:hidden">
+              <span className="text-[11px] font-semibold text-ink">节点详情</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedId(null);
+                  setSelectedEdgeId(null);
+                  setShowHistory(false);
+                }}
+                className="flex h-7 w-7 items-center justify-center rounded-sm text-muted hover:bg-surface-hover"
+                aria-label="关闭"
+              >
+                <Icon name="x" size={14} />
+              </button>
+            </div>
+            <div className="scroll-thin min-h-0 flex-1 space-y-2 overflow-y-auto p-2">
             <NotebookDock
               workspaceId={workspaceId}
               collect={notebookCollect}
@@ -1021,7 +1064,7 @@ export function MindmapWorkbench({
                   </Badge>
                 )}
               </div>
-              <div className="max-h-[calc(100vh-10rem)] overflow-y-auto scroll-thin px-4 py-4">
+              <div className="scroll-thin max-h-none overflow-y-auto px-4 py-4">
                 {showHistory ? (
                   <HistoryPanel
                     revisions={revisions}
@@ -1107,6 +1150,7 @@ export function MindmapWorkbench({
                   </div>
                 )}
               </div>
+            </div>
             </div>
           </aside>
         </div>

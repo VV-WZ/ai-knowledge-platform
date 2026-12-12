@@ -68,7 +68,7 @@ export function CommandPalette({
         keywords: "mindmap graph 导图",
       },
       { id: "action-new-ws", group: "动作", label: "新建工作区", hint: "选择模板", href: "/workspaces?new=1", icon: "plus", keywords: "create new workspace" },
-      { id: "action-import", group: "动作", label: "导入资料", hint: "PDF / DOCX / PPTX", href: "/import", icon: "upload", keywords: "upload import 上传" },
+      { id: "action-import", group: "动作", label: "导入资料", hint: "PDF / TXT / MD", href: "/import", icon: "upload", keywords: "upload import 上传" },
     ];
   }, [workspaces]);
 

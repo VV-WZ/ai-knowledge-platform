@@ -734,6 +734,8 @@ type MessageRow = {
 type CitationRow = {
   message_id: string;
   source_span_id: string | null;
+  source_id: string | null;
+  locator: Record<string, unknown> | string | null;
   title: string | null;
   quote: string | null;
   rank: number;
@@ -772,10 +774,12 @@ async function listThreadMessages(
     const messageIds = messages.map((message) => message.id);
     const citations = messageIds.length
       ? await tx<CitationRow[]>`
-          select message_id, source_span_id, title, quote, rank
-          from citations
-          where message_id in ${tx(messageIds)}
-          order by rank asc
+          select c.message_id, c.source_span_id, c.title, c.quote, c.rank,
+                 sp.source_id, sp.locator
+          from citations c
+          left join source_spans sp on sp.id = c.source_span_id
+          where c.message_id in ${tx(messageIds)}
+          order by c.rank asc
         `
       : [];
     return { thread, messages, citations };
@@ -803,12 +807,18 @@ async function listThreadMessages(
             ? message.content_json.mode
             : null,
         created_at: toIso(message.created_at),
-        citations: (byMessage.get(message.id) ?? []).map((citation) => ({
-          source_span_id: citation.source_span_id,
-          title: citation.title,
-          quote: citation.quote,
-          rank: Number(citation.rank) || 0,
-        })),
+        citations: (byMessage.get(message.id) ?? []).map((citation) => {
+          const location = locatorInfo(citation.locator);
+          return {
+            source_span_id: citation.source_span_id,
+            source_id: citation.source_id,
+            title: citation.title,
+            quote: citation.quote,
+            page: location.page,
+            section: location.section,
+            rank: Number(citation.rank) || 0,
+          };
+        }),
       })),
     },
     200,

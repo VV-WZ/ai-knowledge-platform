@@ -100,7 +100,7 @@ export function AiAssistantMenu() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[12px] font-medium text-ink">上传一份新资料</span>
-                <span className="block text-[11px] text-faint">PDF / DOCX / PPTX / MD</span>
+                <span className="block text-[11px] text-faint">PDF / TXT / MD</span>
               </span>
               <Icon name="chevron-right" size={14} className="text-faint" />
             </Link>

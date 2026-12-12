@@ -37,6 +37,23 @@ type DragPreview = {
   moved: boolean;
 };
 
+const NODE_TYPE_ACCENT: Record<string, string> = {
+  center: "bg-paper",
+  topic: "bg-amber",
+  subtopic: "bg-amber/70",
+  concept: "bg-signal",
+  proposition: "bg-signal/70",
+  equation: "bg-iris",
+  process: "bg-iris/70",
+  chart: "bg-sage",
+  source: "bg-muted",
+  issue: "bg-cinnabar",
+  finding: "bg-sage",
+  simulation: "bg-iris",
+  summary: "bg-sage/70",
+  free: "bg-line-strong",
+};
+
 type Props = {
   mapId: string;
   nodes: MindmapNode[];
@@ -345,7 +362,7 @@ export const MindmapCanvas = forwardRef<CanvasHandle, Props>(function MindmapCan
   return (
     <div
       ref={containerRef}
-      className="relative h-[680px] w-full touch-none overflow-hidden rounded-md border border-line bg-paper"
+      className="relative h-full min-h-[420px] w-full touch-none overflow-hidden rounded-md border border-line bg-paper"
       style={{
         backgroundImage:
           "radial-gradient(rgb(var(--line-strong) / 0.55) 1px, transparent 1px)",
@@ -473,6 +490,15 @@ export const MindmapCanvas = forwardRef<CanvasHandle, Props>(function MindmapCan
                 onStartEdit(node.id);
               }}
             >
+              {!isRoot ? (
+                <span
+                  className={cn(
+                    "pointer-events-none absolute bottom-2 left-0 top-2 w-[3px] rounded-r-full",
+                    NODE_TYPE_ACCENT[node.node_type] ?? "bg-line-strong",
+                  )}
+                  aria-hidden
+                />
+              ) : null}
               <div className="flex items-center gap-1.5">
                 <span
                   className={cn(
