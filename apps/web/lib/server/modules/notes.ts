@@ -159,14 +159,29 @@ function pageOut(row: PageRow): JsonObject {
   };
 }
 
+function notebookBase(row: NotebookRow, entryCount: number, tags: string[]): JsonObject {
+  return {
+    id: row.id,
+    workspace_id: row.workspace_id,
+    user_id: row.user_id,
+    title: row.title,
+    description: row.description,
+    version: row.version,
+    entry_count: countOf(entryCount),
+    tags,
+    created_at: iso(row.created_at),
+    updated_at: iso(row.updated_at),
+  };
+}
+
 async function notebookOut(tx: TxSql, row: NotebookRow): Promise<JsonObject> {
-  const counts = await tx<{ total: number }[]>`
+  const countsQuery = tx<{ total: number }[]>`
     select count(*) as total
     from note_blocks b
     join notebook_pages p on p.id = b.notebook_page_id
     where p.notebook_id = ${row.id}
   `;
-  const tags = await tx<{ tag: string }[]>`
+  const tagsQuery = tx<{ tag: string }[]>`
     select distinct t.tag
     from note_blocks b
     join notebook_pages p on p.id = b.notebook_page_id
@@ -175,18 +190,49 @@ async function notebookOut(tx: TxSql, row: NotebookRow): Promise<JsonObject> {
     order by t.tag
     limit 30
   `;
-  return {
-    id: row.id,
-    workspace_id: row.workspace_id,
-    user_id: row.user_id,
-    title: row.title,
-    description: row.description,
-    version: row.version,
-    entry_count: countOf(counts[0]?.total),
-    tags: tags.map((item) => item.tag),
-    created_at: iso(row.created_at),
-    updated_at: iso(row.updated_at),
-  };
+  const [counts, tags] = await Promise.all([countsQuery, tagsQuery]);
+  return notebookBase(row, counts[0]?.total ?? 0, tags.map((item) => item.tag));
+}
+
+/**
+ * List projection for several notebooks. Entry counts and tags are aggregated
+ * for all ids in two queries instead of two queries per notebook, which was an
+ * N+1 over the network.
+ */
+async function notebooksOut(tx: TxSql, rows: NotebookRow[]): Promise<JsonObject[]> {
+  if (rows.length === 0) {
+    return [];
+  }
+  const ids = rows.map((row) => row.id);
+  const countsQuery = tx<{ notebook_id: string; total: number }[]>`
+    select p.notebook_id, count(*)::int as total
+    from note_blocks b
+    join notebook_pages p on p.id = b.notebook_page_id
+    where p.notebook_id in ${tx(ids)}
+    group by p.notebook_id
+  `;
+  const tagsQuery = tx<{ notebook_id: string; tag: string }[]>`
+    select p.notebook_id, t.tag
+    from note_blocks b
+    join notebook_pages p on p.id = b.notebook_page_id
+    cross join lateral unnest(b.tags) as t(tag)
+    where p.notebook_id in ${tx(ids)} and t.tag is not null
+    group by p.notebook_id, t.tag
+    order by p.notebook_id, t.tag
+  `;
+  const [counts, tags] = await Promise.all([countsQuery, tagsQuery]);
+  const countByNotebook = new Map(counts.map((item) => [item.notebook_id, item.total]));
+  const tagsByNotebook = new Map<string, string[]>();
+  for (const item of tags) {
+    const list = tagsByNotebook.get(item.notebook_id) ?? [];
+    if (list.length < 30) {
+      list.push(item.tag);
+    }
+    tagsByNotebook.set(item.notebook_id, list);
+  }
+  return rows.map((row) =>
+    notebookBase(row, countByNotebook.get(row.id) ?? 0, tagsByNotebook.get(row.id) ?? []),
+  );
 }
 
 async function requireNotebook(
@@ -551,27 +597,22 @@ async function handleListAllNotebooks(
   const url = new URL(request.url);
   const workspaceId = optionalUuid(url.searchParams.get("workspace_id"), "workspace_id");
   const outputs = await withUser(user.id, async (tx) => {
-    if (workspaceId) {
-      await requireWorkspace(tx, user.id, workspaceId);
-    }
-    const rows = workspaceId
-      ? await tx<NotebookRow[]>`
+    const membership = workspaceId ? requireWorkspace(tx, user.id, workspaceId) : Promise.resolve();
+    const listing = workspaceId
+      ? tx<NotebookRow[]>`
           select id, workspace_id, user_id, title, description, version, created_at, updated_at
           from notebooks
           where user_id = ${user.id} and workspace_id = ${workspaceId} and deleted_at is null
           order by updated_at desc
         `
-      : await tx<NotebookRow[]>`
+      : tx<NotebookRow[]>`
           select id, workspace_id, user_id, title, description, version, created_at, updated_at
           from notebooks
           where user_id = ${user.id} and deleted_at is null
           order by updated_at desc
         `;
-    const result: JsonObject[] = [];
-    for (const row of rows) {
-      result.push(await notebookOut(tx, row));
-    }
-    return result;
+    const [, rows] = await Promise.all([membership, listing]);
+    return notebooksOut(tx, rows);
   });
   return jsonResponse(outputs, 200, context.requestId);
 }
@@ -583,18 +624,15 @@ async function handleListWorkspaceNotebooks(
   const user = await requireUser(request);
   const workspaceId = requireUuidParam(context.params, "workspaceId");
   const outputs = await withUser(user.id, async (tx) => {
-    await requireWorkspace(tx, user.id, workspaceId);
-    const rows = await tx<NotebookRow[]>`
+    const membership = requireWorkspace(tx, user.id, workspaceId);
+    const listing = tx<NotebookRow[]>`
       select id, workspace_id, user_id, title, description, version, created_at, updated_at
       from notebooks
       where user_id = ${user.id} and workspace_id = ${workspaceId} and deleted_at is null
       order by updated_at desc
     `;
-    const result: JsonObject[] = [];
-    for (const row of rows) {
-      result.push(await notebookOut(tx, row));
-    }
-    return result;
+    const [, rows] = await Promise.all([membership, listing]);
+    return notebooksOut(tx, rows);
   });
   return jsonResponse(outputs, 200, context.requestId);
 }

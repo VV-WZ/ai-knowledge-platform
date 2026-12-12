@@ -515,12 +515,31 @@ async function pageDetails(
     return [];
   }
   const pageIds = pages.map((page) => page.id);
-  const blocks = await tx<BlockRow[]>`
+  // These three reads only depend on the page ids, so they are pipelined into
+  // one network round trip instead of three.
+  const blocksQuery = tx<BlockRow[]>`
     select id, page_id, type, order_index, content, layout, source_span_id
     from page_blocks
     where page_id in ${tx(pageIds)}
     order by page_id, order_index, created_at
   `;
+  const revisionQuery = tx<CountRow[]>`
+    select page_id, count(*)::int as count
+    from page_revisions
+    where page_id in ${tx(pageIds)}
+    group by page_id
+  `;
+  const commentQuery = tx<CountRow[]>`
+    select page_id, count(*)::int as count
+    from page_comments
+    where page_id in ${tx(pageIds)}
+    group by page_id
+  `;
+  const [blocks, revisionCounts, commentCounts] = await Promise.all([
+    blocksQuery,
+    revisionQuery,
+    commentQuery,
+  ]);
   const spanIds = [
     ...new Set(blocks.map((block) => block.source_span_id).filter((id): id is string => !!id)),
   ];
@@ -532,18 +551,6 @@ async function pageDetails(
         where id in ${tx(spanIds)}
       `
     : [];
-  const revisionCounts = await tx<CountRow[]>`
-    select page_id, count(*)::int as count
-    from page_revisions
-    where page_id in ${tx(pageIds)}
-    group by page_id
-  `;
-  const commentCounts = await tx<CountRow[]>`
-    select page_id, count(*)::int as count
-    from page_comments
-    where page_id in ${tx(pageIds)}
-    group by page_id
-  `;
 
   const blocksByPage = new Map<string, BlockRow[]>();
   for (const block of blocks) {
@@ -576,8 +583,8 @@ async function listDecks(
 
   const rows = await withTransaction(async (tx) => {
     await setCurrentUser(tx, user.id);
-    await requireWorkspaceMember(tx, user.id, workspaceId);
-    return tx.unsafe<DeckRow[]>(
+    const membership = requireWorkspaceMember(tx, user.id, workspaceId);
+    const listing = tx.unsafe<DeckRow[]>(
       `
         select ${DECK_SELECT}
         from decks d
@@ -589,6 +596,8 @@ async function listDecks(
       `,
       [user.id, workspaceId],
     );
+    const [, decks] = await Promise.all([membership, listing]);
+    return decks;
   });
 
   // An empty array is an explicit empty state: the reader renders its
@@ -630,14 +639,15 @@ async function getDeckPages(
     if (!deck) {
       throw new ApiError(404, "deck_not_found", "解读不存在或无权访问");
     }
-    const pages = await tx<PageRow[]>`
+    const pagesQuery = tx<PageRow[]>`
       select id, deck_id, workspace_id, order_index, page_type, title, summary,
              speaker_notes, status, evidence_count, version, meta, created_at, updated_at
       from pages
       where deck_id = ${deck.id}
       order by order_index, created_at
     `;
-    const progress = await getDeckProgress(tx, user.id, deck.id);
+    const progressQuery = getDeckProgress(tx, user.id, deck.id);
+    const [pages, progress] = await Promise.all([pagesQuery, progressQuery]);
     return {
       deck: deckOut(deck),
       pages: await pageDetails(tx, pages),
@@ -934,8 +944,42 @@ async function generateDeck(
   );
 }
 
+/**
+ * Batch projection of the caller's reading progress for one workspace. The
+ * sources page used to issue one progress request per deck (up to forty); this
+ * returns the same data in a single query while the per-deck endpoint keeps its
+ * existing semantics for the reader.
+ */
+async function listWorkspaceProgress(
+  request: Request,
+  context: RouteContext,
+): Promise<Response> {
+  const user = await requireUser(request);
+  const workspaceId = requireUuidParam(context.params, "workspaceId");
+  const rows = await withTransaction(async (tx) => {
+    await setCurrentUser(tx, user.id);
+    const membership = requireWorkspaceMember(tx, user.id, workspaceId);
+    const listing = tx<ProgressRow[]>`
+      select p.deck_id, p.page_id, p.page_index, p.total_pages, p.percent, p.updated_at
+      from deck_reading_progress p
+      join decks d
+        on d.id = p.deck_id and d.workspace_id = ${workspaceId} and d.deleted_at is null
+      where p.user_id = ${user.id}
+      order by p.updated_at desc
+    `;
+    const [, items] = await Promise.all([membership, listing]);
+    return items;
+  });
+  return jsonResponse({ items: rows.map(progressOut) }, 200, context.requestId);
+}
+
 export const readerRoutes: ModuleRoute[] = [
   { method: "GET", pattern: "/api/v1/workspaces/:workspaceId/decks", handler: listDecks },
+  {
+    method: "GET",
+    pattern: "/api/v1/workspaces/:workspaceId/reading-progress",
+    handler: listWorkspaceProgress,
+  },
   { method: "POST", pattern: "/api/v1/workspaces/:workspaceId/decks", handler: createDeck },
   { method: "GET", pattern: "/api/v1/decks/:deckId", handler: getDeck },
   { method: "PATCH", pattern: "/api/v1/decks/:deckId", handler: patchDeck },

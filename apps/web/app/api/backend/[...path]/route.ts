@@ -1,3 +1,4 @@
+import { withDbMeter } from "@/lib/server/db";
 import { dispatchModuleRequest } from "@/lib/server/modules/registry";
 
 export const runtime = "nodejs";
@@ -13,7 +14,24 @@ type Context = { params: Promise<{ path: string[] }> };
  */
 async function handler(request: Request, context: Context) {
   const params = await context.params;
-  return dispatchModuleRequest(request, params.path ?? []);
+  const diagnostic = process.env.APP_DB_DIAG === "1";
+  if (!diagnostic) {
+    return dispatchModuleRequest(request, params.path ?? []);
+  }
+  const { value, meter } = await withDbMeter(() =>
+    dispatchModuleRequest(request, params.path ?? []),
+  );
+  try {
+    value.headers.set("x-db-statements", String(meter.statements));
+    value.headers.set("x-db-ms", String(meter.wallMs));
+    if (meter.session) {
+      value.headers.set("x-db-session", meter.session);
+    }
+  } catch {
+    // A streamed/immutable response cannot carry diagnostics; the request
+    // itself is still served normally.
+  }
+  return value;
 }
 
 export const GET = handler;

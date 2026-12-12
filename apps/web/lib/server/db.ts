@@ -1,9 +1,67 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+
 import postgres from "postgres";
 
 import { ApiError } from "@/lib/server/errors";
 
 export type Sql = postgres.Sql;
 export type TxSql = postgres.TransactionSql;
+type ReservedSql = postgres.ReservedSql;
+
+/**
+ * Per-request database meter. It counts the statements a single HTTP request
+ * actually puts on the wire (including BEGIN/COMMIT and session resolution) so
+ * latency work is driven by the round-trip distribution instead of guesses.
+ * Only surfaced when APP_DB_DIAG=1.
+ */
+export type DbMeter = { statements: number; wallMs: number; session: "hit" | "miss" | null };
+
+const dbMeterStore = new AsyncLocalStorage<DbMeter>();
+
+export async function withDbMeter<T>(fn: () => Promise<T>): Promise<{ value: T; meter: DbMeter }> {
+  const meter: DbMeter = { statements: 0, wallMs: 0, session: null };
+  const value = await dbMeterStore.run(meter, fn);
+  return { value, meter };
+}
+
+export function noteSessionLookup(hit: boolean): void {
+  const meter = dbMeterStore.getStore();
+  if (meter && meter.session === null) {
+    meter.session = hit ? "hit" : "miss";
+  }
+}
+
+function noteStatement(count = 1): void {
+  const meter = dbMeterStore.getStore();
+  if (meter) {
+    meter.statements += count;
+  }
+}
+
+function meteredTx(tx: TxSql): TxSql {
+  return new Proxy(tx, {
+    apply(target, thisArg, args) {
+      const first = args[0] as { raw?: unknown } | undefined;
+      if (Array.isArray(first) && Array.isArray(first.raw)) {
+        noteStatement();
+      }
+      return Reflect.apply(target, thisArg, args);
+    },
+    get(target, prop, receiver) {
+      const value = Reflect.get(target, prop, receiver);
+      if (typeof value !== "function") {
+        return value;
+      }
+      if (prop === "unsafe") {
+        return (...args: unknown[]) => {
+          noteStatement();
+          return (value as (...inner: unknown[]) => unknown).apply(target, args);
+        };
+      }
+      return value.bind(target);
+    },
+  }) as TxSql;
+}
 
 /**
  * Bound every database operation. A Supavisor connection can accept the
@@ -73,6 +131,20 @@ export class DatabaseUnavailableError extends Error {
   }
 }
 
+/**
+ * Raised when the pool could not hand out a connection before the deadline.
+ * This is a queueing signal, not evidence of a broken socket: the connections
+ * are healthy, there are simply more concurrent operations than `max`. It must
+ * never trigger `resetSqlPool()`, because ending the pool rejects every query
+ * the other in-flight requests are running (`CONNECTION_DESTROYED`).
+ */
+export class PoolQueueTimeoutError extends DatabaseUnavailableError {
+  constructor(message: string) {
+    super(message);
+    this.name = "PoolQueueTimeoutError";
+  }
+}
+
 function withDeadline<T>(work: Promise<T>, ms: number, label: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<never>((_, reject) => {
@@ -107,9 +179,32 @@ const globalForDb = globalThis as typeof globalThis & {
   __kbSql?: Sql;
   __kbSqlGeneration?: number;
   __kbShutdownHook?: boolean;
+  __kbDbSlots?: DbSlots;
 };
 
 type SqlHandle = { sql: Sql; generation: number };
+
+type SlotWaiter = {
+  resolve: () => void;
+  reject: (error: Error) => void;
+  timer: ReturnType<typeof setTimeout>;
+  settled: boolean;
+};
+
+type DbSlots = { inUse: number; waiters: SlotWaiter[] };
+
+/**
+ * Slots live on globalThis because Next.js bundles the server code into
+ * separate SSR and route-handler chunks. Each chunk would otherwise get its own
+ * counter while sharing the single pool in `__kbSql`, and the two counters
+ * together would let more work in than the pool can hand out.
+ */
+function dbSlots(): DbSlots {
+  if (!globalForDb.__kbDbSlots) {
+    globalForDb.__kbDbSlots = { inUse: 0, waiters: [] };
+  }
+  return globalForDb.__kbDbSlots;
+}
 
 let poolCloseInFlight: Promise<void> | null = null;
 let liveCheckInFlight: Promise<void> | null = null;
@@ -271,6 +366,22 @@ async function probeLive(): Promise<void> {
   const handle = acquireSql();
   const started = Date.now();
   try {
+    await acquireSlot(LIVE_PROBE_TIMEOUT_MS);
+  } catch (error) {
+    if (error instanceof PoolQueueTimeoutError) {
+      // Every connection is busy serving real requests. That proves the pool is
+      // alive, so skip the probe instead of tearing it down and rejecting those
+      // requests with CONNECTION_DESTROYED.
+      console.error("[web-db] liveness probe skipped", {
+        reason: "pool_busy",
+        ms: Date.now() - started,
+        generation: handle.generation,
+      });
+      return;
+    }
+    throw error;
+  }
+  try {
     await withDeadline(handle.sql`select 1`, LIVE_PROBE_TIMEOUT_MS, "liveness probe");
     lastDatabaseSuccessAt = Date.now();
     console.error("[web-db] liveness ok", {
@@ -296,18 +407,73 @@ async function probeLive(): Promise<void> {
       generation: fresh.generation,
     });
     lastDatabaseSuccessAt = Date.now();
+  } finally {
+    releaseSlot();
   }
+}
+
+/**
+ * Connection slots mirror the pool's `max`. Waiting for a slot is the queue
+ * wait, and it has its own deadline: when it expires the connections are busy
+ * but healthy, so the pool must not be torn down. postgres.js has no hook for
+ * "connection acquired", so this marker is what separates queueing from a
+ * statement that actually ran and never answered.
+ */
+function releaseSlot(): void {
+  const slots = dbSlots();
+  const next = slots.waiters.shift();
+  if (next) {
+    next.settled = true;
+    clearTimeout(next.timer);
+    next.resolve();
+    return;
+  }
+  if (slots.inUse > 0) {
+    slots.inUse -= 1;
+  }
+}
+
+async function acquireSlot(timeoutMs: number): Promise<void> {
+  const slots = dbSlots();
+  if (slots.inUse < envInt("APP_DB_POOL_MAX", 2)) {
+    slots.inUse += 1;
+    return;
+  }
+  await new Promise<void>((resolve, reject) => {
+    const waiter: SlotWaiter = {
+      settled: false,
+      resolve,
+      reject,
+      timer: setTimeout(() => {
+        if (waiter.settled) {
+          return;
+        }
+        waiter.settled = true;
+        const index = slots.waiters.indexOf(waiter);
+        if (index >= 0) {
+          slots.waiters.splice(index, 1);
+        }
+        reject(new PoolQueueTimeoutError(`connection acquire exceeded ${timeoutMs}ms`));
+      }, timeoutMs),
+    };
+    slots.waiters.push(waiter);
+  });
 }
 
 /**
  * Run one operation, and on a transient connection failure reset the pool that
  * operation used and try exactly once more on a fresh pool. Non-transient
  * errors (constraint violations, bad SQL) are returned to the caller unchanged.
+ *
+ * A `PoolQueueTimeoutError` is deliberately *not* retried and *not* reset: it
+ * means the pool was busy, so the connections are healthy and ending the pool
+ * would reject every query the other in-flight requests are running.
  */
 async function runWithSingleRetry<T>(
-  operation: (handle: SqlHandle) => Promise<T>,
-  options: { skipLiveness?: boolean } = {},
+  operation: (sql: Sql) => Promise<T>,
+  options: { skipLiveness?: boolean; timeoutMs?: number } = {},
 ): Promise<T> {
+  const timeoutMs = options.timeoutMs ?? transactionTimeoutMs();
   if (!options.skipLiveness) {
     try {
       await ensureLive();
@@ -320,8 +486,16 @@ async function runWithSingleRetry<T>(
   }
   const handle = acquireSql();
   const started = Date.now();
+  const attempt = async (target: SqlHandle, timeout: number): Promise<T> => {
+    await acquireSlot(timeout);
+    try {
+      return await withDeadline(operation(target.sql), timeout, "operation");
+    } finally {
+      releaseSlot();
+    }
+  };
   try {
-    const result = await operation(handle);
+    const result = await attempt(handle, timeoutMs);
     const ms = Date.now() - started;
     if (ms > 1_500) {
       console.error("[web-db] slow operation", { ms, generation: handle.generation });
@@ -336,6 +510,14 @@ async function runWithSingleRetry<T>(
         message: error instanceof Error ? error.message : String(error),
       });
       throw error;
+    }
+    if (error instanceof PoolQueueTimeoutError) {
+      console.error("[web-db] pool queue timeout", {
+        code,
+        ms: Date.now() - started,
+        generation: handle.generation,
+      });
+      throw databaseUnavailable(error);
     }
     console.error("[web-db] transient failure", {
       code,
@@ -353,11 +535,13 @@ async function runWithSingleRetry<T>(
       // whole response under the gateway's 30s limit.
       const retryHandle = acquireSql();
       try {
-        const result = await withDeadline(operation(retryHandle), 6_000, "timeout retry");
+        const result = await attempt(retryHandle, 6_000);
         lastDatabaseSuccessAt = Date.now();
         return result;
       } catch (retryError) {
-        await resetSqlPool(retryHandle.generation);
+        if (transientCode(retryError) === "DB_TIMEOUT") {
+          await resetSqlPool(retryHandle.generation);
+        }
         if (transientCode(retryError)) {
           throw databaseUnavailable(retryError);
         }
@@ -366,7 +550,7 @@ async function runWithSingleRetry<T>(
     }
     const retryHandle = acquireSql();
     try {
-      return await operation(retryHandle);
+      return await attempt(retryHandle, timeoutMs);
     } catch (retryError) {
       if (transientCode(retryError) === "DB_TIMEOUT") {
         await resetSqlPool(retryHandle.generation);
@@ -388,42 +572,86 @@ async function runWithSingleRetry<T>(
  * per-statement guard on the server keeps nested `tx` SQL fragments (used for
  * conditional WHERE clauses and `in (...)` lists) intact; wrapping the tagged
  * template in a Promise on the client would turn those fragments into query
- * parameters. The outer deadline still bounds connection acquisition and
- * queueing inside Supavisor, where a server-side timer has not started yet.
+ * parameters. The deadline bounds the transaction itself; waiting for a pool
+ * slot is bounded separately by `acquireSlot`.
  */
 export async function withTransaction<T>(
   fn: (tx: TxSql) => Promise<T>,
   options: { timeoutMs?: number } = {},
 ): Promise<T> {
-  const statementTimeout = String(statementTimeoutMs());
   const deadline = options.timeoutMs ?? transactionTimeoutMs();
-  return runWithSingleRetry((handle) =>
-    withDeadline(
-      handle.sql.begin(async (tx) => {
-        await tx`select set_config('statement_timeout', ${statementTimeout}, true)`;
-        return fn(tx);
+  const started = Date.now();
+  const meter = dbMeterStore.getStore();
+  return runWithSingleRetry(
+    (connection) =>
+      connection.begin(async (tx) => {
+        noteStatement();
+        const scoped = meteredTx(tx);
+        try {
+          const result = await fn(scoped);
+          const contextError = takeContextError(scoped);
+          if (contextError) {
+            throw contextError;
+          }
+          return result;
+        } finally {
+          noteStatement();
+        }
       }) as Promise<T>,
-      deadline,
-      "transaction",
-    ),
-  );
+    { timeoutMs: deadline },
+  ).finally(() => {
+    if (meter) {
+      meter.wallMs += Date.now() - started;
+    }
+  });
 }
 
 /** Bounded database readiness probe used by `/readyz`. */
 export async function dbPing(): Promise<void> {
   // The probe itself is the liveness check, so skip the extra pre-flight round
   // trip; a dead socket trips the short health deadline and the retry dials a
-  // fresh connection.
-  await runWithSingleRetry(
-    (handle) => withDeadline(handle.sql`select 1`, healthTimeoutMs(), "health probe"),
-    { skipLiveness: true },
-  );
+  // fresh connection. A queue timeout leaves the pool untouched.
+  await runWithSingleRetry((connection) => connection`select 1`, {
+    skipLiveness: true,
+    timeoutMs: healthTimeoutMs(),
+  });
 }
 
 export async function setTransactionGuc(tx: TxSql, key: string, value: string): Promise<void> {
   await tx`select set_config(${key}, ${value}, true)`;
 }
 
-export async function setCurrentUser(tx: TxSql, userId: string): Promise<void> {
-  await setTransactionGuc(tx, "app.user_id", userId);
+/**
+ * Authenticated request context. One statement sets both the per-statement
+ * timeout and the tenant GUC, so every authenticated request saves a round trip
+ * compared with two separate `set_config` calls.
+ */
+const contextErrors = new WeakMap<TxSql, unknown>();
+
+/**
+ * Queues the context statement without awaiting it. The next statement issued
+ * by the handler therefore pipelines with it on the same connection, saving a
+ * network round trip. The write still reaches PostgreSQL before the business
+ * query (statements execute in wire order), and any failure is rethrown when
+ * `withTransaction` finishes.
+ */
+export function setCurrentUser(tx: TxSql, userId: string): void {
+  const query = tx`
+    select set_config('statement_timeout', ${String(statementTimeoutMs())}, true),
+           set_config('app.user_id', ${userId}, true)
+  `;
+  query.catch((error: unknown) => {
+    contextErrors.set(tx, error);
+  });
+}
+
+export function takeContextError(tx: TxSql): unknown {
+  const error = contextErrors.get(tx);
+  contextErrors.delete(tx);
+  return error;
+}
+
+/** Server-side timeout guard for transactions that do not authenticate. */
+export async function setStatementTimeout(tx: TxSql): Promise<void> {
+  await tx`select set_config('statement_timeout', ${String(statementTimeoutMs())}, true)`;
 }

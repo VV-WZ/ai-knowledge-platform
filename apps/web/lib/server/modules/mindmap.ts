@@ -630,8 +630,8 @@ async function handleListMaps(
   const user = await requireUser(request);
   const workspaceId = requireUuidParam(context.params, "workspaceId");
   const rows = await withUser(user.id, async (tx) => {
-    await requireWorkspace(tx, user.id, workspaceId);
-    return tx<MindmapRow[]>`
+    const membership = requireWorkspace(tx, user.id, workspaceId);
+    const listing = tx<MindmapRow[]>`
       select
         m.*,
         (select count(*) from mindmap_nodes n where n.map_id = m.id) as node_count,
@@ -640,6 +640,8 @@ async function handleListMaps(
       where m.workspace_id = ${workspaceId} and m.deleted_at is null
       order by m.updated_at desc, m.created_at desc
     `;
+    const [, maps] = await Promise.all([membership, listing]);
+    return maps;
   });
   return jsonResponse(
     rows.map((row) => {

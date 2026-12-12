@@ -8,6 +8,7 @@ import {
   hashSessionToken,
   newSessionToken,
   readCookie,
+  rememberSessionUser,
   requireUser,
   sessionCookie,
   sessionCookieName,
@@ -18,6 +19,7 @@ import {
 import {
   dbPing,
   setCurrentUser,
+  setStatementTimeout,
   setTransactionGuc,
   withTransaction,
   type TxSql,
@@ -165,6 +167,7 @@ async function register(request: Request, context: RouteContext): Promise<Respon
 
   try {
     const result = await withTransaction(async (tx) => {
+      await setStatementTimeout(tx);
       await setTransactionGuc(tx, "app.auth_email", email);
       const existing = await tx<{ id: string }[]>`
         select id from users where email = ${email} limit 1
@@ -189,6 +192,7 @@ async function register(request: Request, context: RouteContext): Promise<Respon
       return { user: toUserOut(user), session };
     });
 
+    rememberSessionUser(result.session.token, result.user, result.session.expiresAt);
     return jsonResponse(
       { user: result.user, session: { expires_at: toIso(result.session.expiresAt) } },
       201,
@@ -223,6 +227,7 @@ async function login(request: Request, context: RouteContext): Promise<Response>
   }
 
   const result = await withTransaction(async (tx) => {
+    await setStatementTimeout(tx);
     await setTransactionGuc(tx, "app.auth_email", email);
     const users = await tx<PasswordUserRow[]>`
       select id, email, display_name, locale, timezone, is_admin, created_at,
@@ -249,6 +254,7 @@ async function login(request: Request, context: RouteContext): Promise<Response>
     return { user: toUserOut(user), session };
   });
 
+  rememberSessionUser(result.session.token, result.user, result.session.expiresAt);
   return jsonResponse(
     { user: result.user, session: { expires_at: toIso(result.session.expiresAt) } },
     200,
@@ -261,6 +267,7 @@ async function logout(request: Request, context: RouteContext): Promise<Response
   const token = readCookie(request.headers.get("cookie"), sessionCookieName());
   if (token) {
     await withTransaction(async (tx) => {
+      await setStatementTimeout(tx);
       await deleteSessionByToken(tx, token);
     });
   }
@@ -318,27 +325,22 @@ async function getWorkspaceStats(request: Request, context: RouteContext): Promi
   const workspaceId = requireUuidParam(context.params, "workspaceId");
   const stats = await withTransaction(async (tx) => {
     await setCurrentUser(tx, user.id);
-    const members = await tx<{ workspace_id: string }[]>`
+    // These four reads are independent. Issuing them together pipelines them
+    // on one connection, so the whole endpoint costs one round trip instead of
+    // four sequential ones.
+    const membersQuery = tx<{ workspace_id: string }[]>`
       select workspace_id
       from workspace_members
       where workspace_id = ${workspaceId} and user_id = ${user.id}
       limit 1
     `;
-    if (members.length === 0) {
-      throw new ApiError(404, "workspace_not_found", "工作区不存在或无权访问");
-    }
-    const workspaces = await tx<{ last_activity_at: Date }[]>`
+    const workspaceQuery = tx<{ last_activity_at: Date }[]>`
       select last_activity_at
       from workspaces
       where id = ${workspaceId} and deleted_at is null
       limit 1
     `;
-    const workspace = workspaces[0];
-    if (!workspace) {
-      throw new ApiError(404, "workspace_not_found", "工作区不存在或无权访问");
-    }
-
-    const counts = await tx<Record<string, number>[]>`
+    const countsQuery = tx<Record<string, number>[]>`
       select
         (select count(*)::int from sources
           where workspace_id = ${workspaceId} and deleted_at is null) as sources,
@@ -359,7 +361,7 @@ async function getWorkspaceStats(request: Request, context: RouteContext): Promi
         (select count(*)::int from notebooks
           where workspace_id = ${workspaceId} and deleted_at is null) as notebooks
     `;
-    const pipeline = await tx<Record<string, string>[]>`
+    const pipelineQuery = tx<Record<string, string>[]>`
       select
         coalesce((
           select case
@@ -394,6 +396,17 @@ async function getWorkspaceStats(request: Request, context: RouteContext): Promi
           where workspace_id = ${workspaceId} and deleted_at is null
         ), 'none') as deck
     `;
+
+    const [members, workspaces, counts, pipeline] = await Promise.all([
+      membersQuery,
+      workspaceQuery,
+      countsQuery,
+      pipelineQuery,
+    ]);
+    const workspace = workspaces[0];
+    if (members.length === 0 || !workspace) {
+      throw new ApiError(404, "workspace_not_found", "工作区不存在或无权访问");
+    }
 
     return {
       workspace_id: workspaceId,

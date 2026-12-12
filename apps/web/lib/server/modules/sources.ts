@@ -623,34 +623,37 @@ async function listSources(request: Request, context: { requestId: string; param
 
   const rows = await withTransaction(async (tx) => {
     await setCurrentUser(tx, user.id);
-    await requireWorkspace(tx, user.id, workspaceId);
-    if (cursorCreatedAt && cursorId) {
-      return tx<SourceRow[]>`
-        select id, workspace_id, owner_id, type, title, status, index_status,
-               current_version_id, file_id, origin_url, license, language,
-               error, meta, created_at, updated_at
-        from sources
-        where workspace_id = ${workspaceId}
-          and deleted_at is null
-          and (${type ?? null}::text is null or type = ${type ?? null})
-          and (${status ?? null}::text is null or status = ${status ?? null})
-          and (created_at, id) < (${cursorCreatedAt}::timestamptz, ${cursorId}::uuid)
-        order by created_at desc, id desc
-        limit ${limit + 1}
-      `;
-    }
-    return tx<SourceRow[]>`
-      select id, workspace_id, owner_id, type, title, status, index_status,
-             current_version_id, file_id, origin_url, license, language,
-             error, meta, created_at, updated_at
-      from sources
-      where workspace_id = ${workspaceId}
-        and deleted_at is null
-        and (${type ?? null}::text is null or type = ${type ?? null})
-        and (${status ?? null}::text is null or status = ${status ?? null})
-      order by created_at desc, id desc
-      limit ${limit + 1}
-    `;
+    const membership = requireWorkspace(tx, user.id, workspaceId);
+    const listing = cursorCreatedAt && cursorId
+      ? tx<SourceRow[]>`
+          select id, workspace_id, owner_id, type, title, status, index_status,
+                 current_version_id, file_id, origin_url, license, language,
+                 error, meta, created_at, updated_at
+          from sources
+          where workspace_id = ${workspaceId}
+            and deleted_at is null
+            and (${type ?? null}::text is null or type = ${type ?? null})
+            and (${status ?? null}::text is null or status = ${status ?? null})
+            and (created_at, id) < (${cursorCreatedAt}::timestamptz, ${cursorId}::uuid)
+          order by created_at desc, id desc
+          limit ${limit + 1}
+        `
+      : tx<SourceRow[]>`
+          select id, workspace_id, owner_id, type, title, status, index_status,
+                 current_version_id, file_id, origin_url, license, language,
+                 error, meta, created_at, updated_at
+          from sources
+          where workspace_id = ${workspaceId}
+            and deleted_at is null
+            and (${type ?? null}::text is null or type = ${type ?? null})
+            and (${status ?? null}::text is null or status = ${status ?? null})
+          order by created_at desc, id desc
+          limit ${limit + 1}
+        `;
+    // Membership and listing are independent; pipelining them keeps the
+    // endpoint at one round trip after the GUC is set.
+    const [, items] = await Promise.all([membership, listing]);
+    return items;
   });
 
   const hasMore = rows.length > limit;

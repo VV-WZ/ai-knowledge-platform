@@ -3,7 +3,7 @@ import { isIP } from "node:net";
 
 import { argon2Verify, argon2id } from "hash-wasm";
 
-import { setTransactionGuc, withTransaction, type TxSql } from "@/lib/server/db";
+import { noteSessionLookup, setTransactionGuc, withTransaction, type TxSql } from "@/lib/server/db";
 import { unauthenticated } from "@/lib/server/errors";
 import { toUserOut, type UserOut, type UserRow } from "@/lib/server/serialize";
 
@@ -146,56 +146,87 @@ const SESSION_CACHE_MAX = 1_000;
 const SESSION_TOUCH_MS = 60_000;
 
 type CachedSessionUser = { user: UserOut; expiresAt: number };
-const sessionUserCache = new Map<string, CachedSessionUser>();
+type SessionStore = {
+  users: Map<string, CachedSessionUser>;
+  pending: Map<string, Promise<UserOut | null>>;
+};
+/**
+ * Keep the cache on globalThis: Next.js bundles server code into separate SSR
+ * and route-handler chunks, and per-chunk maps would resolve the same cookie
+ * several times during one page render. A page fan-out now shares one lookup.
+ */
+const SESSION_STORE_KEY = Symbol.for("kb.sessionUserStore");
+function sessionStore(): SessionStore {
+  const holder = globalThis as typeof globalThis & { [SESSION_STORE_KEY]?: SessionStore };
+  if (!holder[SESSION_STORE_KEY]) {
+    holder[SESSION_STORE_KEY] = { users: new Map(), pending: new Map() };
+  }
+  return holder[SESSION_STORE_KEY];
+}
 
 function cacheKey(token: string): string {
   return hashSessionToken(token).toString("hex");
 }
 
-function readCachedUser(token: string): UserOut | null {
-  const entry = sessionUserCache.get(cacheKey(token));
+function readCachedUser(key: string): CachedSessionUser | null {
+  const entry = sessionStore().users.get(key);
   if (!entry) {
     return null;
   }
   if (entry.expiresAt <= Date.now()) {
-    sessionUserCache.delete(cacheKey(token));
+    sessionStore().users.delete(key);
     return null;
   }
-  return entry.user;
+  return entry;
 }
 
-function writeCachedUser(token: string, user: UserOut, sessionExpiresAt: number): void {
-  if (sessionUserCache.size >= SESSION_CACHE_MAX) {
-    const oldest = sessionUserCache.keys().next().value;
+function writeCachedUser(key: string, user: UserOut, sessionExpiresAt: number): void {
+  const store = sessionStore();
+  if (store.users.size >= SESSION_CACHE_MAX) {
+    const oldest = store.users.keys().next().value;
     if (oldest !== undefined) {
-      sessionUserCache.delete(oldest);
+      store.users.delete(oldest);
     }
   }
   const expiresAt = Math.min(Date.now() + SESSION_CACHE_TTL_MS, sessionExpiresAt);
-  sessionUserCache.set(cacheKey(token), { user, expiresAt });
+  store.users.set(key, { user, expiresAt });
 }
 
 function forgetCachedUser(token: string): void {
-  sessionUserCache.delete(cacheKey(token));
+  const key = cacheKey(token);
+  sessionStore().users.delete(key);
+  sessionStore().pending.delete(key);
 }
 
-export async function resolveSessionUser(token: string | null): Promise<UserOut | null> {
-  if (!token) {
-    return null;
-  }
-  const cached = readCachedUser(token);
-  if (cached) {
-    return cached;
-  }
+/** Seed the cache when a session is just created, so the next page load hits. */
+export function rememberSessionUser(token: string, user: UserOut, expiresAt: Date): void {
+  writeCachedUser(cacheKey(token), user, expiresAt.getTime());
+}
+
+/**
+ * Resolve a cookie token with four network round trips instead of seven:
+ *   begin -> [timeout+hash GUC | session row] -> [user GUC | user row | touch] -> commit
+ * The GUC writes are separate statements (RLS reads them before the row scan),
+ * but each pair is pipelined on the same connection, so the two statements cost
+ * one round trip. Tenant data still goes through RLS on every later query.
+ */
+async function resolveSessionUncached(
+  token: string,
+): Promise<{ user: UserOut; expiresAt: number } | null> {
   const digest = hashSessionToken(token);
+  const digestHex = digest.toString("hex");
   return withTransaction(async (tx) => {
-    await setTransactionGuc(tx, "app.session_token_hash", digest.toString("hex"));
-    const sessions = await tx<SessionRow[]>`
+    const guard = tx`
+      select set_config('statement_timeout', ${String(Number(process.env.APP_DB_STATEMENT_TIMEOUT_MS) || 6000)}, true),
+             set_config('app.session_token_hash', ${digestHex}, true)
+    `;
+    const sessionQuery = tx<SessionRow[]>`
       select id, user_id, expires_at, revoked_at, last_seen_at
       from sessions
       where token_hash = ${digest}
       limit 1
     `;
+    const [, sessions] = await Promise.all([guard, sessionQuery]);
     const session = sessions[0];
     if (!session || session.revoked_at !== null) {
       return null;
@@ -205,28 +236,59 @@ export async function resolveSessionUser(token: string | null): Promise<UserOut 
       return null;
     }
 
-    await setTransactionGuc(tx, "app.user_id", session.user_id);
-    const users = await tx<SessionUserRow[]>`
+    const userContext = tx`select set_config('app.user_id', ${session.user_id}, true)`;
+    const userQuery = tx<SessionUserRow[]>`
       select id, email, display_name, locale, timezone, is_admin, created_at, status, deleted_at
       from users
       where id = ${session.user_id}
       limit 1
     `;
+    // last_seen_at only needs minute-level accuracy; skipping the write on
+    // most requests keeps it off the critical path.
+    const lastSeen = session.last_seen_at ? new Date(session.last_seen_at).getTime() : 0;
+    const touch =
+      Date.now() - lastSeen > SESSION_TOUCH_MS
+        ? tx`update sessions set last_seen_at = now() where id = ${session.id}`
+        : Promise.resolve([]);
+    const [, users] = await Promise.all([userContext, userQuery, touch]);
     const user = users[0];
     if (!user || user.status !== "active" || user.deleted_at !== null) {
       return null;
     }
-
-    // last_seen_at only needs minute-level accuracy; skipping the write on
-    // most requests saves a round trip and a row version per API call.
-    const lastSeen = session.last_seen_at ? new Date(session.last_seen_at).getTime() : 0;
-    if (Date.now() - lastSeen > SESSION_TOUCH_MS) {
-      await tx`update sessions set last_seen_at = now() where id = ${session.id}`;
-    }
-    const out = toUserOut(user);
-    writeCachedUser(token, out, sessionExpiresAt);
-    return out;
+    return { user: toUserOut(user), expiresAt: sessionExpiresAt };
   });
+}
+
+export async function resolveSessionUser(token: string | null): Promise<UserOut | null> {
+  if (!token) {
+    return null;
+  }
+  const key = cacheKey(token);
+  const cached = readCachedUser(key);
+  if (cached) {
+    noteSessionLookup(true);
+    return cached.user;
+  }
+  const pending = sessionStore().pending.get(key);
+  if (pending) {
+    noteSessionLookup(true);
+    return pending;
+  }
+  noteSessionLookup(false);
+  const promise = resolveSessionUncached(token)
+    .then((result) => {
+      if (result) {
+        // Cap by the real session expiry; the short TTL keeps logout/revoke
+        // visible almost immediately.
+        writeCachedUser(key, result.user, result.expiresAt);
+      }
+      return result?.user ?? null;
+    })
+    .finally(() => {
+      sessionStore().pending.delete(key);
+    });
+  sessionStore().pending.set(key, promise);
+  return promise;
 }
 
 export async function requireUser(request: Request): Promise<UserOut> {

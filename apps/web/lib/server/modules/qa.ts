@@ -704,8 +704,8 @@ async function listThreads(
 
   const rows = await withTransaction(async (tx) => {
     await setCurrentUser(tx, user.id);
-    await requireWorkspace(tx, user.id, workspaceId);
-    return tx<ThreadRow[]>`
+    const membership = requireWorkspace(tx, user.id, workspaceId);
+    const listing = tx<ThreadRow[]>`
       select t.id, t.workspace_id, t.title, t.scope_type, t.scope_id, t.last_message_at, t.created_at,
              (select count(*)::int from qa_messages m where m.thread_id = t.id) as message_count
       from qa_threads t
@@ -714,6 +714,8 @@ async function listThreads(
       order by coalesce(t.last_message_at, t.created_at) desc, t.created_at desc
       limit ${limit}
     `;
+    const [, threads] = await Promise.all([membership, listing]);
+    return threads;
   });
 
   return jsonResponse({ items: rows.map(toThreadOut), total: rows.length }, 200, context.requestId);

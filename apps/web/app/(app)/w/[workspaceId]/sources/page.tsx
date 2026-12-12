@@ -19,24 +19,22 @@ export default async function SourcesPage({
   ]);
 
   const decks = decksResult.ok ? decksResult.data : [];
-  const progressEntries = await Promise.all(
-    decks
-      .filter((deck) => Boolean(deck.source_id))
-      .slice(0, 40)
-      .map(async (deck) => {
-        const response = await serverApi<ReadingProgress>(
-          `/api/v1/decks/${encodeURIComponent(deck.id)}/progress`,
-        );
-        return {
-          deck,
-          progress: response.ok ? response.data : null,
-        };
-      }),
+  // One batch request instead of one request per deck, which used to fan out to
+  // up to forty API calls on this page.
+  const progressResult = await serverApi<{ items: ReadingProgress[] }>(
+    `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/reading-progress`,
+  );
+  const progressByDeck = new Map(
+    (progressResult.ok ? progressResult.data.items : []).map((progress) => [
+      progress.deck_id,
+      progress,
+    ]),
   );
 
   const progressBySource: Record<string, SourceProgress | null> = {};
-  for (const { deck, progress } of progressEntries) {
+  for (const deck of decks) {
     if (!deck.source_id || progressBySource[deck.source_id] !== undefined) continue;
+    const progress = progressByDeck.get(deck.id) ?? null;
     progressBySource[deck.source_id] = {
       deckId: deck.id,
       deckTitle: deck.title,
