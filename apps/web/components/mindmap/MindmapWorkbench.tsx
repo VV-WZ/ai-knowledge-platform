@@ -326,11 +326,10 @@ export function MindmapWorkbench({
     setError("");
     const body =
       generateKind === "deck" ? { deck_id: generateId } : { source_id: generateId };
-    const response = await clientApi<
-      MindmapGraph & {
-        generation?: { generated_nodes: number; strategy: string; warnings?: string[] };
-      }
-    >(`/api/v1/mindmaps/${current.map.id}/generate`, {
+    const response = await clientApi<{
+      graph: MindmapGraph | null;
+      generation?: { generated_nodes: number; strategy: string; warnings?: string[] };
+    }>(`/api/v1/mindmaps/${current.map.id}/generate`, {
       method: "POST",
       body: JSON.stringify(body),
     });
@@ -340,7 +339,12 @@ export function MindmapWorkbench({
       setSaveState("error");
       return;
     }
-    applyGraph(response.data);
+    if (response.data.graph) {
+      applyGraph(response.data.graph);
+    } else {
+      // Generation only returns counts; the graph is one more (cheap) read.
+      await reloadGraph(current.map.id);
+    }
     setGenerateOpen(false);
     setGenerateId("");
     const created = response.data.generation?.generated_nodes ?? 0;
@@ -350,7 +354,7 @@ export function MindmapWorkbench({
         ? `已从${generateKind === "deck" ? "解读页" : "资料原文"}生成 ${created} 个节点，节点均带真实原文定位`
         : warning ?? "没有可生成的节点",
     );
-  }, [applyGraph, flushPending, generateId, generateKind]);
+  }, [applyGraph, flushPending, generateId, generateKind, reloadGraph]);
 
   const parentOf = useCallback(
     (nodeId: string): MindmapNode | null =>

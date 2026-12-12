@@ -472,20 +472,17 @@ async function recordRevision(
       created_at: iso(edge.created_at) ?? new Date().toISOString(),
     })),
   };
-  const latest = await tx<{ latest: number }[]>`
-    select coalesce(max(revision_no), 0) as latest
-    from mindmap_revisions where map_id = ${map.id}
-  `;
-  const revisionNo = countOf(latest[0]?.latest) + 1;
+  // One statement: derive the next revision number and write the snapshot, so
+  // every mutation saves a round trip against the pooled database.
   await tx`
     insert into mindmap_revisions
       (map_id, workspace_id, revision_no, snapshot, created_by)
-    values
-      (${map.id}, ${map.workspace_id}, ${revisionNo}, ${jsonParam(tx, snapshot)}, ${userId})
+    select ${map.id}, ${map.workspace_id},
+           coalesce(max(revision_no), 0) + 1, ${jsonParam(tx, snapshot)}, ${userId}
+    from mindmap_revisions
+    where map_id = ${map.id}
   `;
-}
-
-async function bumpMap(tx: TxSql, map: MindmapRow, userId: string): Promise<MindmapRow> {
+}async function bumpMap(tx: TxSql, map: MindmapRow, userId: string): Promise<MindmapRow> {
   const rows = await tx<MindmapRow[]>`
     update mindmaps
     set version = version + 1, updated_at = now()
@@ -1077,100 +1074,90 @@ async function handleGenerateMap(
     if (!sourceId && !requestedDeck) {
       throw new ApiError(422, "source_required", "请先指定要生成导图的来源资料或解读");
     }
-    let source: { id: string; title: string; meta: unknown } | null = null;
-    if (sourceId) {
-      const sources = await tx<{ id: string; title: string; meta: unknown }[]>`
-        select id, title, meta from sources
-        where id = ${sourceId} and workspace_id = ${map.workspace_id} and deleted_at is null
-        limit 1
-      `;
-      source = sources[0] ?? null;
-      if (!source) {
-        throw new ApiError(422, "invalid_source_reference", "来源资料不存在或不属于当前工作区");
-      }
-    }
-    let deck: { id: string; title: string } | null = null;
-    if (requestedDeck) {
-      const decks = await tx<{ id: string; title: string }[]>`
-        select id, title from decks
-        where id = ${requestedDeck} and workspace_id = ${map.workspace_id} and deleted_at is null
-        limit 1
-      `;
-      deck = decks[0] ?? null;
-      if (!deck) {
-        throw new ApiError(422, "invalid_deck_reference", "解读不存在或不属于当前工作区");
-      }
-    }
-
-    const counts = await tx<{ total: number }[]>`
-      select count(*) as total from mindmap_nodes where map_id = ${map.id}
+    // One round trip covers the non-empty guard, the existing centre node and
+    // both reference checks: against the pooled database each extra round trip
+    // costs seconds.
+    const statsRows = await tx<{
+      total: number;
+      root: { id: string; page_id: string | null } | null;
+      deck_ok: boolean;
+      source_ok: boolean;
+    }[]>`
+      select
+        (select count(*) from mindmap_nodes where map_id = ${map.id}) as total,
+        (select row_to_json(n)
+         from (select id, page_id from mindmap_nodes
+               where map_id = ${map.id} and parent_id is null
+               order by order_index asc, created_at asc
+               limit 1) n) as root,
+        (${requestedDeck}::uuid is not null and exists (
+           select 1 from decks d
+           where d.id = ${requestedDeck}::uuid
+             and d.workspace_id = ${map.workspace_id}
+             and d.deleted_at is null)) as deck_ok,
+        (${sourceId}::uuid is not null and exists (
+           select 1 from sources s
+           where s.id = ${sourceId}::uuid
+             and s.workspace_id = ${map.workspace_id}
+             and s.deleted_at is null)) as source_ok
     `;
-    if (countOf(counts[0]?.total) > 1) {
+    const stats = statsRows[0];
+    if (countOf(stats?.total) > 1) {
       throw new ApiError(409, "mindmap_not_empty", "导图已有内容，请先清空节点或新建导图再生成");
     }
-    const roots = await tx<NodeRow[]>`
-      select * from mindmap_nodes
-      where map_id = ${map.id} and parent_id is null
-      order by order_index asc, created_at asc
-      limit 1
-    `;
-    let root = roots[0];
-    if (!root) {
-      root = await insertNode(tx, map, {
-        parentId: null,
-        nodeType: "center",
-        title: map.title,
-        content: null,
-        pageId: null,
-        sourceSpanId: null,
-        x: null,
-        y: null,
-        style: {},
-        collapsed: false,
-        mastery: "unread",
-        orderIndex: 0,
-      });
+    if (requestedDeck && !stats?.deck_ok) {
+      throw new ApiError(422, "invalid_deck_reference", "解读不存在或不属于当前工作区");
     }
+    if (sourceId && !stats?.source_ok) {
+      throw new ApiError(422, "invalid_source_reference", "来源资料不存在或不属于当前工作区");
+    }
+    const existingRoot = stats?.root ?? null;
 
     let items: GeneratedItem[] = [];
     let strategy: "deck" | "heading" | "paragraph" | "empty" = "paragraph";
     const warnings: string[] = [];
 
-    if (deck) {
-      const fromDeck = await itemsFromDeck(tx, map.workspace_id, deck.id);
-      items = fromDeck;
+    if (requestedDeck && stats?.deck_ok) {
+      items = await itemsFromDeck(tx, map.workspace_id, requestedDeck);
       strategy = items.length > 0 ? "deck" : "empty";
       if (items.length === 0) {
         warnings.push("该解读还没有页面内容，已仅保留中心主题");
       }
     } else if (sourceId) {
-      const spans = await tx<{ id: string; kind: string; quote: string | null; locator: unknown }[]>`
-        select id, kind, quote, locator from source_spans
-        where source_id = ${sourceId}
-        order by created_at asc
-      `;
-      // Link every span back to the deck page that cites it, so a generated
+      // Each span also resolves the deck page that cites it, so a generated
       // node can open “定位原文” instead of carrying a null page_id.
+      const spans = await tx<{
+        id: string;
+        kind: string;
+        quote: string | null;
+        locator: unknown;
+        page_id: string | null;
+      }[]>`
+        select s.id, s.kind, s.quote, s.locator,
+               (select pb.page_id
+                from page_blocks pb
+                join pages p on p.id = pb.page_id
+                join decks d on d.id = p.deck_id
+                where pb.source_span_id = s.id
+                  and d.source_id = ${sourceId}
+                  and d.workspace_id = ${map.workspace_id}
+                limit 1) as page_id
+        from source_spans s
+        where s.source_id = ${sourceId}
+        order by s.created_at asc
+      `;
       const pageBySpan = new Map<string, string>();
-      if (spans.length > 0) {
-        const links = await tx<{ source_span_id: string; page_id: string }[]>`
-          select distinct pb.source_span_id, pb.page_id
-          from page_blocks pb
-          join pages p on p.id = pb.page_id
-          join decks d on d.id = p.deck_id
-          where d.source_id = ${sourceId}
-            and d.workspace_id = ${map.workspace_id}
-            and pb.source_span_id = any(${spans.map((span) => span.id)}::uuid[])
-        `;
-        for (const link of links) {
-          if (!pageBySpan.has(link.source_span_id)) {
-            pageBySpan.set(link.source_span_id, link.page_id);
-          }
-        }
+      for (const span of spans) {
+        if (span.page_id) pageBySpan.set(span.id, span.page_id);
       }
       items = itemsFromSpans(spans, pageBySpan);
-      if (items.length === 0 && source) {
-        const meta = asJsonObject(source.meta);
+      if (items.length === 0) {
+        const sources = await tx<{ meta: unknown }[]>`
+          select meta from sources
+          where id = ${sourceId} and workspace_id = ${map.workspace_id} and deleted_at is null
+          limit 1
+        `;
+        const meta = asJsonObject(sources[0]?.meta);
         const raw =
           (typeof meta.text === "string" && meta.text) ||
           (typeof meta.markdown === "string" && meta.markdown) ||
@@ -1196,17 +1183,33 @@ async function handleGenerateMap(
       return next;
     };
 
-    const stack: Array<{ level: number; id: string }> = [{ level: 0, id: root.id }];
-    const newNodes: Array<{
+    type PendingNode = {
       id: string;
-      parentId: string;
+      parentId: string | null;
       nodeType: string;
       title: string;
       content: string | null;
       pageId: string | null;
       sourceSpanId: string | null;
       orderIndex: number;
-    }> = [];
+    };
+    const newNodes: PendingNode[] = [];
+    const firstPage = items.find((item) => item.pageId)?.pageId ?? null;
+    if (!existingRoot) {
+      newNodes.push({
+        id: crypto.randomUUID(),
+        parentId: null,
+        nodeType: "center",
+        title: map.title,
+        content: null,
+        // Anchor the centre on the first page so “定位原文” also works on it.
+        pageId: firstPage,
+        sourceSpanId: null,
+        orderIndex: 0,
+      });
+    }
+    const rootId = existingRoot?.id ?? newNodes[0].id;
+    const stack: Array<{ level: number; id: string }> = [{ level: 0, id: rootId }];
     for (const item of items.slice(0, 60)) {
       if (item.heading) {
         while (stack.length > 1 && stack[stack.length - 1].level >= item.level) {
@@ -1229,59 +1232,51 @@ async function handleGenerateMap(
         stack.push({ level: item.level, id: node.id });
       }
     }
-    if (newNodes.length > 0) {
-      await tx`
-        insert into mindmap_nodes
-          (id, map_id, workspace_id, parent_id, node_type, title, content, page_id,
-           source_span_id, x, y, style, collapsed, order_index, mastery)
-        select
-          t.id::uuid, ${map.id}::uuid, ${map.workspace_id}::uuid, t.parent_id::uuid,
-          t.node_type, t.title, nullif(t.content, ''), nullif(t.page_id, '')::uuid,
-          nullif(t.source_span_id, '')::uuid, null::double precision,
-          null::double precision, '{}'::jsonb, false, t.order_index::integer, 'unread'
-        from unnest(
-          ${newNodes.map((node) => node.id)}::text[],
-          ${newNodes.map((node) => node.parentId)}::text[],
-          ${newNodes.map((node) => node.nodeType)}::text[],
-          ${newNodes.map((node) => node.title)}::text[],
-          ${newNodes.map((node) => node.content ?? "")}::text[],
-          ${newNodes.map((node) => node.pageId ?? "")}::text[],
-          ${newNodes.map((node) => node.sourceSpanId ?? "")}::text[],
-          ${newNodes.map((node) => String(node.orderIndex))}::text[]
-        ) as t(id, parent_id, node_type, title, content, page_id, source_span_id, order_index)
-      `;
-    }
-    const generated = newNodes.length;
+    // The map reference, the optional centre-node anchor and the node batch all
+    // travel in one statement: every extra round trip against the pooled
+    // database costs seconds and used to push generation past the gateway
+    // timeout.
+    await tx`
+      with upd as (
+        update mindmaps
+        set source_id = coalesce(source_id, ${sourceId}),
+            deck_id = coalesce(deck_id, ${requestedDeck}),
+            updated_at = now()
+        where id = ${map.id}
+      ), anchor as (
+        update mindmap_nodes
+        set page_id = ${firstPage}::uuid, updated_at = now()
+        where id = ${existingRoot?.id ?? null}::uuid
+          and page_id is null
+          and ${firstPage}::uuid is not null
+      )
+      insert into mindmap_nodes
+        (id, map_id, workspace_id, parent_id, node_type, title, content, page_id,
+         source_span_id, x, y, style, collapsed, order_index, mastery)
+      select
+        t.id::uuid, ${map.id}::uuid, ${map.workspace_id}::uuid, t.parent_id::uuid,
+        t.node_type, t.title, nullif(t.content, ''), nullif(t.page_id, '')::uuid,
+        nullif(t.source_span_id, '')::uuid, null::double precision,
+        null::double precision, '{}'::jsonb, false, t.order_index::integer, 'unread'
+      from unnest(
+        ${newNodes.map((node) => node.id)}::text[],
+        ${newNodes.map((node) => node.parentId ?? "")}::text[],
+        ${newNodes.map((node) => node.nodeType)}::text[],
+        ${newNodes.map((node) => node.title)}::text[],
+        ${newNodes.map((node) => node.content ?? "")}::text[],
+        ${newNodes.map((node) => node.pageId ?? "")}::text[],
+        ${newNodes.map((node) => node.sourceSpanId ?? "")}::text[],
+        ${newNodes.map((node) => String(node.orderIndex))}::text[]
+      ) as t(id, parent_id, node_type, title, content, page_id, source_span_id, order_index)
+    `;
+    const generated = existingRoot ? newNodes.length : Math.max(newNodes.length - 1, 0);
 
-    // Give the centre node a real page anchor too, so “定位原文” works on it
-    // instead of only on its children.
-    if (root.page_id === null) {
-      const firstPage = items.find((item) => item.pageId)?.pageId ?? null;
-      if (firstPage) {
-        await tx`
-          update mindmap_nodes set page_id = ${firstPage}, updated_at = now()
-          where id = ${root.id}
-        `;
-        root = { ...root, page_id: firstPage };
-      }
-    }
-
-    if (!map.source_id && sourceId) {
-      await tx`update mindmaps set source_id = ${sourceId} where id = ${map.id}`;
-      map.source_id = sourceId;
-    }
-    if (!map.deck_id && deck) {
-      await tx`update mindmaps set deck_id = ${deck.id} where id = ${map.id}`;
-      map.deck_id = deck.id;
-    }
-    const bumped = await bumpMap(tx, map, user.id);
-    const graph = await buildGraph(tx, bumped);
+    await bumpMap(tx, map, user.id);
     return {
-      graph,
       generation: {
         method: "rule" as const,
         source_id: sourceId,
-        deck_id: deck?.id ?? null,
+        deck_id: requestedDeck ?? null,
         strategy,
         generated_nodes: generated,
         warnings,
@@ -1290,7 +1285,7 @@ async function handleGenerateMap(
   });
 
   return jsonResponse(
-    { ...result.graph, method: "rule", generation: result.generation },
+    { map_id: mapId, method: "rule", graph: null, generation: result.generation },
     200,
     context.requestId,
   );
