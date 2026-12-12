@@ -173,11 +173,13 @@ export function AskLens({
   sources,
   sourcesError,
   initialNotebooks,
+  initialMessageId,
 }: {
   workspaceId: string;
   sources: SourceSummary[];
   sourcesError: string | null;
   initialNotebooks: Notebook[];
+  initialMessageId?: string | null;
 }) {
   const [question, setQuestion] = useState("");
   const [scopeId, setScopeId] = useState("");
@@ -196,6 +198,9 @@ export function AskLens({
   const [historyError, setHistoryError] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
+  const [focusMessageId, setFocusMessageId] = useState<string | null>(
+    initialMessageId ?? null,
+  );
   const abortRef = useRef<AbortController | null>(null);
   const cancelReasonRef = useRef<"user" | "timeout" | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
@@ -238,6 +243,30 @@ export function AskLens({
   useEffect(() => {
     void loadThreads();
   }, [loadThreads]);
+
+  // Deep link from a notebook source chip: `?message=<id>` must open the thread
+  // that message belongs to and highlight it instead of showing the empty state.
+  useEffect(() => {
+    if (!initialMessageId) return;
+    let cancelled = false;
+    void (async () => {
+      const response = await clientApi<{ id: string; thread_id: string }>(
+        `/api/v1/qa/messages/${encodeURIComponent(initialMessageId)}`,
+      );
+      if (cancelled || !response.ok) return;
+      setFocusMessageId(initialMessageId);
+      const loaded = await openThread(response.data.thread_id);
+      if (!loaded || cancelled) return;
+      window.setTimeout(() => {
+        document
+          .getElementById(`qa-message-${initialMessageId}`)
+          ?.scrollIntoView({ block: "center" });
+      }, 120);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [initialMessageId, openThread]);
 
   useEffect(() => {
     return () => {
@@ -534,38 +563,48 @@ export function AskLens({
             ) : null}
 
             <div className="space-y-5">
-              {history.map((message) =>
-                message.role === "user" ? (
-                  <div key={message.id} className="flex justify-end">
-                    <div className="max-w-[88%] rounded-lg rounded-br-sm bg-ink px-3.5 py-2.5 text-[13px] leading-6 text-paper">
-                      {message.content ?? ""}
+              {history.map((message) => (
+                <div
+                  key={message.id}
+                  id={`qa-message-${message.id}`}
+                  className={cn(
+                    "rounded-lg transition-shadow duration-200",
+                    focusMessageId === message.id
+                      ? "ring-2 ring-signal/40 ring-offset-2 ring-offset-paper"
+                      : undefined,
+                  )}
+                >
+                  {message.role === "user" ? (
+                    <div className="flex justify-end">
+                      <div className="max-w-[88%] rounded-lg rounded-br-sm bg-ink px-3.5 py-2.5 text-[13px] leading-6 text-paper">
+                        {message.content ?? ""}
+                      </div>
                     </div>
-                  </div>
-                ) : (
-                  <AssistantMessage
-                    key={message.id}
-                    workspaceId={workspaceId}
-                    content={message.content ?? ""}
-                    mode={normalizeMode(message.mode)}
-                    model={message.model}
-                    createdAt={message.created_at}
-                    citations={message.citations.map((citation) => ({
-                      rank: citation.rank,
-                      title: citation.title ?? "原文片段",
-                      quote: citation.quote ?? "",
-                      page: citation.page ?? null,
-                      sourceId: citation.source_id ?? null,
-                    }))}
-                    copied={copied === message.id}
-                    onCopy={() => void copyText(message.id, message.content ?? "")}
-                    canCollect={Boolean(notebookCollect.notebookId)}
-                    collectBusy={notebookCollect.busy}
-                    onCollect={() =>
-                      void notebookCollect.collect({ type: "qa_message", id: message.id })
-                    }
-                  />
-                ),
-              )}
+                  ) : (
+                    <AssistantMessage
+                      workspaceId={workspaceId}
+                      content={message.content ?? ""}
+                      mode={normalizeMode(message.mode)}
+                      model={message.model}
+                      createdAt={message.created_at}
+                      citations={message.citations.map((citation) => ({
+                        rank: citation.rank,
+                        title: citation.title ?? "原文片段",
+                        quote: citation.quote ?? "",
+                        page: citation.page ?? null,
+                        sourceId: citation.source_id ?? null,
+                      }))}
+                      copied={copied === message.id}
+                      onCopy={() => void copyText(message.id, message.content ?? "")}
+                      canCollect={Boolean(notebookCollect.notebookId)}
+                      collectBusy={notebookCollect.busy}
+                      onCollect={() =>
+                        void notebookCollect.collect({ type: "qa_message", id: message.id })
+                      }
+                    />
+                  )}
+                </div>
+              ))}
 
               {loading ? (
                 <>

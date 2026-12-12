@@ -1,7 +1,5 @@
 "use client";
 
-import { useState } from "react";
-
 import { Icon } from "@/components/icons";
 import type { PageBlock } from "@/lib/contracts";
 
@@ -21,7 +19,6 @@ export function ZoomModal({
   onClose: () => void;
   onEvidence: () => void;
 }) {
-  const [failed, setFailed] = useState(false);
   const span = block.source_span;
   const caption =
     (typeof block.content?.caption === "string" && block.content.caption) ||
@@ -70,26 +67,16 @@ export function ZoomModal({
               {caption}
             </p>
           ) : null}
-          {span && !failed ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={`/api/backend/api/v1/source-spans/${span.id}/image?dpi=190&crop=true`}
-              alt={caption || "原文放大"}
-              className="mx-auto mt-3 max-h-[68vh] w-auto max-w-full rounded-sm border border-line bg-white object-contain shadow-sm"
-              onError={() => setFailed(true)}
-            />
-          ) : (
-            <p className="mt-4 text-center text-[12px] text-muted">
-              {span
-                ? "当前环境无法渲染原文图像，请通过“原文证据”打开 PDF。"
-                : "该内容块没有关联原文图像。"}
-            </p>
-          )}
-          {caption && block.type !== "equation" ? (
-            <p className="mx-auto mt-3 max-w-3xl text-center text-[12px] leading-6 text-muted">
-              {caption}
+          {block.type !== "equation" ? (
+            <p className="mx-auto max-w-3xl whitespace-pre-wrap text-center text-[clamp(14px,1.6vw,20px)] leading-relaxed text-ink">
+              {caption || label || "该内容块没有可放大的文本内容。"}
             </p>
           ) : null}
+          <p className="mt-4 text-center text-[11px] leading-5 text-faint">
+            {span
+              ? "页图裁剪预览当前未提供；需要核对版式时可点「原文证据」打开原始 PDF 对应页。"
+              : "该内容块没有关联原文位置。"}
+          </p>
         </div>
       </div>
     </div>

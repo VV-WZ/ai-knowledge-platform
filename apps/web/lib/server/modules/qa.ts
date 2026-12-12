@@ -826,6 +826,50 @@ async function listThreadMessages(
   );
 }
 
+async function getMessageThread(
+  request: Request,
+  context: RouteContext,
+): Promise<Response> {
+  const user = await requireUser(request);
+  const messageId = requireUuidParam(context.params, "messageId");
+
+  const row = await withTransaction(async (tx) => {
+    await setCurrentUser(tx, user.id);
+    const rows = await tx<{
+      id: string;
+      thread_id: string;
+      workspace_id: string;
+      role: string;
+      content: string | null;
+      created_at: Date;
+    }[]>`
+      select id, thread_id, workspace_id, role, content, created_at
+      from qa_messages
+      where id = ${messageId}
+      limit 1
+    `;
+    const message = rows[0];
+    if (!message) {
+      throw new ApiError(404, "message_not_found", "问答消息不存在或无权访问");
+    }
+    await requireWorkspace(tx, user.id, message.workspace_id);
+    return message;
+  });
+
+  return jsonResponse(
+    {
+      id: row.id,
+      thread_id: row.thread_id,
+      workspace_id: row.workspace_id,
+      role: row.role,
+      content: row.content,
+      created_at: toIso(row.created_at),
+    },
+    200,
+    context.requestId,
+  );
+}
+
 async function qa(
   request: Request,
   context: RouteContext,
@@ -1131,5 +1175,10 @@ export const qaRoutes: ModuleRoute[] = [
     method: "GET",
     pattern: "/api/v1/qa/threads/:threadId/messages",
     handler: listThreadMessages,
+  },
+  {
+    method: "GET",
+    pattern: "/api/v1/qa/messages/:messageId",
+    handler: getMessageThread,
   },
 ];

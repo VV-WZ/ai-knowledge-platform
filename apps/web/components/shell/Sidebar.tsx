@@ -56,6 +56,28 @@ function NavLink({
   collapsed: boolean;
   onNavigate?: () => void;
 }) {
+  if (item.disabled) {
+    return (
+      <span
+        title={collapsed ? item.label : item.hint}
+        aria-disabled="true"
+        className={cn(
+          "flex h-9 shrink-0 items-center gap-2.5 rounded-sm px-2.5 text-[13px] text-faint opacity-70",
+          collapsed && "justify-center px-0",
+        )}
+      >
+        <Icon name={item.icon} size={18} className="text-faint" />
+        <span
+          className={cn(
+            "min-w-0 truncate whitespace-nowrap",
+            collapsed ? "hidden" : "block",
+          )}
+        >
+          {item.label}
+        </span>
+      </span>
+    );
+  }
   return (
     <Link
       href={item.href}

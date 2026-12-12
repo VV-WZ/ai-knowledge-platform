@@ -810,6 +810,7 @@ type GeneratedItem = {
   content: string;
   nodeType: string;
   sourceSpanId: string | null;
+  pageId: string | null;
   heading: boolean;
 };
 
@@ -861,6 +862,7 @@ function itemsFromPlainText(rootTitle: string, text: string): GeneratedItem[] {
       content: truncate(value, 4000),
       nodeType: "concept",
       sourceSpanId: null,
+      pageId: null,
       heading: false,
     });
   };
@@ -881,6 +883,7 @@ function itemsFromPlainText(rootTitle: string, text: string): GeneratedItem[] {
         content: normalizeText(heading[2]),
         nodeType: "topic",
         sourceSpanId: null,
+        pageId: null,
         heading: true,
       });
       continue;
@@ -895,6 +898,7 @@ function itemsFromPlainText(rootTitle: string, text: string): GeneratedItem[] {
       content: "",
       nodeType: "concept",
       sourceSpanId: null,
+      pageId: null,
       heading: false,
     });
   }
@@ -903,6 +907,7 @@ function itemsFromPlainText(rootTitle: string, text: string): GeneratedItem[] {
 
 function itemsFromSpans(
   spans: Array<{ id: string; kind: string; quote: string | null; locator: unknown }>,
+  pageBySpan: Map<string, string> = new Map(),
 ): GeneratedItem[] {
   const ordered = [...spans].sort((left, right) => {
     const leftPage = locatorNumber(left.locator, "page");
@@ -932,6 +937,7 @@ function itemsFromSpans(
         content: text,
         nodeType: level <= 1 ? "topic" : "subtopic",
         sourceSpanId: span.id,
+        pageId: pageBySpan.get(span.id) ?? null,
         heading: true,
       });
       continue;
@@ -944,8 +950,95 @@ function itemsFromSpans(
       content: truncate(text, 4000),
       nodeType,
       sourceSpanId: span.id,
+      pageId: pageBySpan.get(span.id) ?? null,
       heading: false,
     });
+  }
+  return items;
+}
+
+async function itemsFromDeck(
+  tx: TxSql,
+  workspaceId: string,
+  deckId: string,
+): Promise<GeneratedItem[]> {
+  const pages = await tx<{
+    id: string;
+    title: string;
+    summary: string | null;
+    order_index: number;
+  }[]>`
+    select id, title, summary, order_index from pages
+    where deck_id = ${deckId} and workspace_id = ${workspaceId}
+    order by order_index asc, created_at asc
+    limit 40
+  `;
+  if (pages.length === 0) {
+    return [];
+  }
+  const blocks = await tx<{
+    page_id: string;
+    type: string;
+    content: unknown;
+    source_span_id: string | null;
+    order_index: number;
+  }[]>`
+    select page_id, type, content, source_span_id, order_index from page_blocks
+    where page_id = any(${pages.map((page) => page.id)}::uuid[])
+    order by order_index asc, created_at asc
+    limit 400
+  `;
+  type BlockLink = {
+    page_id: string;
+    type: string;
+    content: unknown;
+    source_span_id: string | null;
+    order_index: number;
+  };
+  const blocksByPage = new Map<string, BlockLink[]>();
+  for (const block of blocks) {
+    const list = blocksByPage.get(block.page_id) ?? [];
+    list.push(block);
+    blocksByPage.set(block.page_id, list);
+  }
+
+  const items: GeneratedItem[] = [];
+  for (const page of pages) {
+    const pageBlocks = blocksByPage.get(page.id) ?? [];
+    const firstSpan = pageBlocks.find((block) => block.source_span_id)?.source_span_id ?? null;
+    items.push({
+      level: 1,
+      title: page.title,
+      content: page.summary ?? page.title,
+      nodeType: "topic",
+      sourceSpanId: firstSpan,
+      pageId: page.id,
+      heading: true,
+    });
+    for (const block of pageBlocks) {
+      const raw = asJsonObject(block.content);
+      const text = normalizeText(
+        String(raw.markdown || raw.text || raw.caption || raw.label || ""),
+      );
+      if (!text) {
+        continue;
+      }
+      const nodeType =
+        block.type === "equation"
+          ? "equation"
+          : ["image", "chart", "table", "diagram"].includes(block.type)
+            ? "chart"
+            : "concept";
+      items.push({
+        level: 2,
+        title: firstSentence(text, 80),
+        content: truncate(text, 4000),
+        nodeType,
+        sourceSpanId: block.source_span_id,
+        pageId: page.id,
+        heading: false,
+      });
+    }
   }
   return items;
 }
@@ -975,21 +1068,38 @@ async function handleGenerateMap(
     }
   }
   const requestedSource = optionalUuid(body.source_id, "source_id") ?? optionalUuid(url.searchParams.get("source_id"), "source_id");
+  const deckId = optionalUuid(body.deck_id, "deck_id") ?? optionalUuid(url.searchParams.get("deck_id"), "deck_id");
 
   const result = await withUser(user.id, async (tx) => {
     const map = await loadMap(tx, mapId, { lock: true });
+    const requestedDeck = deckId ?? map.deck_id;
     const sourceId = requestedSource ?? map.source_id;
-    if (!sourceId) {
-      throw new ApiError(422, "source_required", "请先指定要生成导图的来源资料");
+    if (!sourceId && !requestedDeck) {
+      throw new ApiError(422, "source_required", "请先指定要生成导图的来源资料或解读");
     }
-    const sources = await tx<{ id: string; title: string; meta: unknown }[]>`
-      select id, title, meta from sources
-      where id = ${sourceId} and workspace_id = ${map.workspace_id} and deleted_at is null
-      limit 1
-    `;
-    const source = sources[0];
-    if (!source) {
-      throw new ApiError(422, "invalid_source_reference", "来源资料不存在或不属于当前工作区");
+    let source: { id: string; title: string; meta: unknown } | null = null;
+    if (sourceId) {
+      const sources = await tx<{ id: string; title: string; meta: unknown }[]>`
+        select id, title, meta from sources
+        where id = ${sourceId} and workspace_id = ${map.workspace_id} and deleted_at is null
+        limit 1
+      `;
+      source = sources[0] ?? null;
+      if (!source) {
+        throw new ApiError(422, "invalid_source_reference", "来源资料不存在或不属于当前工作区");
+      }
+    }
+    let deck: { id: string; title: string } | null = null;
+    if (requestedDeck) {
+      const decks = await tx<{ id: string; title: string }[]>`
+        select id, title from decks
+        where id = ${requestedDeck} and workspace_id = ${map.workspace_id} and deleted_at is null
+        limit 1
+      `;
+      deck = decks[0] ?? null;
+      if (!deck) {
+        throw new ApiError(422, "invalid_deck_reference", "解读不存在或不属于当前工作区");
+      }
     }
 
     const counts = await tx<{ total: number }[]>`
@@ -1022,29 +1132,59 @@ async function handleGenerateMap(
       });
     }
 
-    const spans = await tx<{ id: string; kind: string; quote: string | null; locator: unknown }[]>`
-      select id, kind, quote, locator from source_spans
-      where source_id = ${sourceId}
-      order by created_at asc
-    `;
-    let items = itemsFromSpans(spans);
-    let strategy: "heading" | "paragraph" | "empty" = "paragraph";
+    let items: GeneratedItem[] = [];
+    let strategy: "deck" | "heading" | "paragraph" | "empty" = "paragraph";
     const warnings: string[] = [];
-    if (items.length === 0) {
-      const meta = asJsonObject(source.meta);
-      const raw =
-        (typeof meta.text === "string" && meta.text) ||
-        (typeof meta.markdown === "string" && meta.markdown) ||
-        (typeof meta.content === "string" && meta.content) ||
-        "";
-      items = itemsFromPlainText(map.title, raw);
-      strategy = "heading";
+
+    if (deck) {
+      const fromDeck = await itemsFromDeck(tx, map.workspace_id, deck.id);
+      items = fromDeck;
+      strategy = items.length > 0 ? "deck" : "empty";
       if (items.length === 0) {
-        strategy = "empty";
-        warnings.push("来源资料暂无可解析的文本，已仅保留中心主题");
+        warnings.push("该解读还没有页面内容，已仅保留中心主题");
       }
-    } else if (items.some((item) => item.heading)) {
-      strategy = "heading";
+    } else if (sourceId) {
+      const spans = await tx<{ id: string; kind: string; quote: string | null; locator: unknown }[]>`
+        select id, kind, quote, locator from source_spans
+        where source_id = ${sourceId}
+        order by created_at asc
+      `;
+      // Link every span back to the deck page that cites it, so a generated
+      // node can open “定位原文” instead of carrying a null page_id.
+      const pageBySpan = new Map<string, string>();
+      if (spans.length > 0) {
+        const links = await tx<{ source_span_id: string; page_id: string }[]>`
+          select distinct pb.source_span_id, pb.page_id
+          from page_blocks pb
+          join pages p on p.id = pb.page_id
+          join decks d on d.id = p.deck_id
+          where d.source_id = ${sourceId}
+            and d.workspace_id = ${map.workspace_id}
+            and pb.source_span_id = any(${spans.map((span) => span.id)}::uuid[])
+        `;
+        for (const link of links) {
+          if (!pageBySpan.has(link.source_span_id)) {
+            pageBySpan.set(link.source_span_id, link.page_id);
+          }
+        }
+      }
+      items = itemsFromSpans(spans, pageBySpan);
+      if (items.length === 0 && source) {
+        const meta = asJsonObject(source.meta);
+        const raw =
+          (typeof meta.text === "string" && meta.text) ||
+          (typeof meta.markdown === "string" && meta.markdown) ||
+          (typeof meta.content === "string" && meta.content) ||
+          "";
+        items = itemsFromPlainText(map.title, raw);
+        strategy = "heading";
+        if (items.length === 0) {
+          strategy = "empty";
+          warnings.push("来源资料暂无可解析的文本，已仅保留中心主题");
+        }
+      } else if (items.some((item) => item.heading)) {
+        strategy = "heading";
+      }
     }
 
     const orderByParent = new Map<string, number>();
@@ -1073,7 +1213,7 @@ async function handleGenerateMap(
         nodeType: item.nodeType,
         title: item.title,
         content: item.content || null,
-        pageId: null,
+        pageId: item.pageId,
         sourceSpanId: item.sourceSpanId,
         x: null,
         y: null,
@@ -1088,9 +1228,26 @@ async function handleGenerateMap(
       }
     }
 
-    if (!map.source_id) {
+    // Give the centre node a real page anchor too, so “定位原文” works on it
+    // instead of only on its children.
+    if (root.page_id === null) {
+      const firstPage = items.find((item) => item.pageId)?.pageId ?? null;
+      if (firstPage) {
+        await tx`
+          update mindmap_nodes set page_id = ${firstPage}, updated_at = now()
+          where id = ${root.id}
+        `;
+        root = { ...root, page_id: firstPage };
+      }
+    }
+
+    if (!map.source_id && sourceId) {
       await tx`update mindmaps set source_id = ${sourceId} where id = ${map.id}`;
       map.source_id = sourceId;
+    }
+    if (!map.deck_id && deck) {
+      await tx`update mindmaps set deck_id = ${deck.id} where id = ${map.id}`;
+      map.deck_id = deck.id;
     }
     const bumped = await bumpMap(tx, map, user.id);
     const graph = await buildGraph(tx, bumped);
@@ -1099,6 +1256,7 @@ async function handleGenerateMap(
       generation: {
         method: "rule" as const,
         source_id: sourceId,
+        deck_id: deck?.id ?? null,
         strategy,
         generated_nodes: generated,
         warnings,

@@ -36,6 +36,12 @@ export type NavItem = {
   icon: IconName;
   exact?: boolean;
   hint?: string;
+  /**
+   * Lens links need a workspace. Without one they would point at
+   * `/workspaces/ask` and every prefetch would 404, so the sidebar renders them
+   * as inert labels instead of links.
+   */
+  disabled?: boolean;
 };
 
 export type NavGroup = {
@@ -48,7 +54,14 @@ export type NavGroup = {
  * 只出现在设置页，不进入主导航。
  */
 export function buildNavGroups(workspaceId?: string): NavGroup[] {
-  const workspaceBase = workspaceId ? `/w/${workspaceId}` : "/workspaces";
+  const workspaceBase = workspaceId ? `/w/${workspaceId}` : "/w";
+  const lens = (slug: string, label: string, icon: NavItem["icon"], hint: string): NavItem => ({
+    href: `${workspaceBase}/${slug}`,
+    label,
+    icon,
+    hint: workspaceId ? hint : "先创建一个工作区",
+    disabled: !workspaceId,
+  });
   return [
     {
       label: "Workspace",
@@ -62,30 +75,15 @@ export function buildNavGroups(workspaceId?: string): NavGroup[] {
     {
       label: "AI Tools",
       items: [
-        {
-          href: `${workspaceBase}/ask`,
-          label: "AI 文献问答",
-          icon: "message",
-          hint: "基于当前工作区",
-        },
-        {
-          href: `${workspaceBase}/map`,
-          label: "知识图谱",
-          icon: "network",
-          hint: "可追溯的知识结构",
-        },
+        lens("ask", "AI 文献问答", "message", "基于当前工作区"),
+        lens("map", "知识图谱", "network", "可追溯的知识结构"),
         { href: "/notebooks", label: "智能笔记", icon: "notebook", hint: "沉淀理解" },
       ],
     },
     {
       label: "Personal",
       items: [
-        {
-          href: `${workspaceBase}/explain`,
-          label: "阅读历史",
-          icon: "history",
-          hint: "最近阅读",
-        },
+        lens("explain", "阅读历史", "history", "最近阅读"),
         {
           href: "/workspaces?view=favorites",
           label: "收藏",

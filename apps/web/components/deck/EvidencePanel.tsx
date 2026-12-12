@@ -1,7 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
 import { Icon } from "@/components/icons";
 import type { SourceSpan } from "@/lib/contracts";
 
@@ -20,18 +18,11 @@ export function EvidencePanel({
   span: SourceSpan | null;
   onClose: () => void;
 }) {
-  const [imageFailed, setImageFailed] = useState(false);
-
-  useEffect(() => {
-    setImageFailed(false);
-  }, [span?.id]);
-
   if (!span) return null;
   const page = span.locator?.page;
   const quote = span.quote ?? "";
   const bbox = Array.isArray(span.locator?.bbox) ? span.locator.bbox : null;
   const sourceHref = `/api/backend/api/v1/sources/${span.source_id}/download${page ? `#page=${page}` : ""}`;
-  const imageSrc = `/api/backend/api/v1/source-spans/${span.id}/image?dpi=150&crop=true`;
 
   return (
     <div className="fixed inset-0 z-[70] flex justify-end">
@@ -91,24 +82,20 @@ export function EvidencePanel({
             ) : null}
           </div>
 
-          <div className="overflow-hidden rounded-md border border-line bg-paper">
-            {imageFailed ? (
-              <div className="px-4 py-8 text-center text-[12px] text-muted">
-                当前环境无法渲染 PDF 页面图像，可打开原始 PDF 查看第 {String(page ?? "—")} 页。
-              </div>
-            ) : (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={imageSrc}
-                alt={`原文第 ${String(page ?? "—")} 页证据`}
-                className="max-h-[52vh] w-full object-contain"
-                onError={() => setImageFailed(true)}
-              />
-            )}
+          <div className="overflow-hidden rounded-md border border-line bg-paper px-4 py-6">
+            <p className="text-center text-[12px] leading-6 text-muted">
+              页图裁剪预览当前未提供（需要服务端 PDF 光栅化），这里的原文证据是该
+              <span className="mono"> source_span </span>
+              的真实摘录，未经模型改写。
+            </p>
+            <p className="mt-2 text-center text-[12px] text-muted">
+              点下方「打开原始 PDF」可直接跳到第 {String(page ?? "—")} 页原文。
+            </p>
           </div>
 
           <p className="text-[11px] leading-5 text-faint">
-            这里展示的是已解析 source_span 对应的真实原文裁剪图，不经过模型改写。
+            摘录来自已解析的 source_span；页码与 bbox 均由解析流程写入，用于核对回答
+            是否忠于原文。
           </p>
         </div>
 

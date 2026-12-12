@@ -1068,8 +1068,66 @@ async function buildItem(
   }
 
   if (item.type === "qa_message") {
-    const question = String(content.question || content.q || "");
-    const answer = String(content.answer || content.a || "");
+    let question = String(content.question || content.q || "");
+    let answer = String(content.answer || content.a || "");
+    // The ask page only sends `{ type, id }`, so the real text has to be read
+    // back from qa_messages (user row = question, assistant row = answer).
+    // Without this the block is created with empty content and the notebook
+    // card renders “（问题为空）”.
+    if (item.id && (!question || !answer)) {
+      const rows = await tx<{
+        id: string;
+        thread_id: string;
+        role: string;
+        content: string | null;
+        content_json: unknown;
+      }[]>`
+        select id, thread_id, role, content, content_json
+        from qa_messages
+        where id = ${item.id} and workspace_id = ${workspaceId}
+        limit 1
+      `;
+      const message = rows[0];
+      if (message) {
+        const messageText = typeof message.content === "string" ? message.content : "";
+        const pairs = await tx<{
+          id: string;
+          role: string;
+          content: string | null;
+          content_json: unknown;
+        }[]>`
+          select id, role, content, content_json
+          from qa_messages
+          where thread_id = ${message.thread_id}
+          order by created_at asc, case role when 'user' then 0 else 1 end asc, id asc
+          limit 200
+        `;
+        const index = pairs.findIndex((row) => row.id === message.id);
+        let userRow: (typeof pairs)[number] | undefined;
+        let assistantRow: (typeof pairs)[number] | undefined;
+        if (message.role === "assistant") {
+          assistantRow = message;
+          for (let cursor = index - 1; cursor >= 0; cursor -= 1) {
+            if (pairs[cursor].role === "user") {
+              userRow = pairs[cursor];
+              break;
+            }
+          }
+        } else if (message.role === "user") {
+          userRow = message;
+          for (let cursor = index + 1; cursor < pairs.length; cursor += 1) {
+            if (pairs[cursor].role === "assistant") {
+              assistantRow = pairs[cursor];
+              break;
+            }
+          }
+        }
+        if (!question) question = userRow?.content ?? messageText;
+        if (!answer) answer = assistantRow?.content ?? "";
+        const mode = asJsonObject(assistantRow?.content_json ?? message.content_json).mode;
+        if (typeof mode === "string") content.mode = mode;
+      }
+    }
     const title = String(content.title || firstLine(question, 70));
     content.title = title;
     content.question = question;

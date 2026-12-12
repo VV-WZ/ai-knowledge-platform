@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { DragEvent, useMemo, useRef, useState } from "react";
+import { DragEvent, useEffect, useMemo, useRef, useState } from "react";
 
 import { Icon } from "@/components/icons";
 import { StatusBadge } from "@/components/ui/Badge";
@@ -252,7 +252,10 @@ export function SourceManager({
   const [deleteTarget, setDeleteTarget] = useState<SourceSummary | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const sources = initialSources;
+  const [sources, setSources] = useState<SourceSummary[]>(initialSources);
+  useEffect(() => {
+    setSources(initialSources);
+  }, [initialSources]);
   const stats = useMemo(() => {
     let ready = 0;
     let failed = 0;
@@ -357,7 +360,12 @@ export function SourceManager({
       setPageError(`删除失败：${response.error}`);
       return;
     }
+    const removedId = deleteTarget.id;
     setDeleteTarget(null);
+    // Drop the row locally so the card, the "资料总数" counter and the empty
+    // state react immediately; DELETE already returned 204. The refresh below
+    // only reconciles server state and no longer gates the visible removal.
+    setSources((items) => items.filter((item) => item.id !== removedId));
     router.refresh();
   }
 

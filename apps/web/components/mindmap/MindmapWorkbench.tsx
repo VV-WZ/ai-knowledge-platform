@@ -8,11 +8,13 @@ import { Button, buttonClass } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { clientApi } from "@/lib/client-api";
 import type {
+  Deck,
   Mindmap,
   MindmapEdge,
   MindmapGraph,
   MindmapNode,
   MindmapRevision,
+  SourceSummary,
 } from "@/lib/contracts";
 import { MindmapCanvas, type CanvasHandle } from "@/components/mindmap/MindmapCanvas";
 import { NodeInspector } from "@/components/mindmap/NodeInspector";
@@ -82,6 +84,15 @@ export function MindmapWorkbench({
   const [createOpen, setCreateOpen] = useState(initialMaps.length === 0);
   const [newTitle, setNewTitle] = useState("");
   const [notice, setNotice] = useState("");
+  const [generateOpen, setGenerateOpen] = useState(false);
+  const [generateKind, setGenerateKind] = useState<"source" | "deck">("source");
+  const [generateId, setGenerateId] = useState("");
+  const [generateOptions, setGenerateOptions] = useState<{
+    sources: SourceSummary[];
+    decks: Deck[];
+  } | null>(null);
+  const [generateLoading, setGenerateLoading] = useState(false);
+  const [generating, setGenerating] = useState(false);
 
   const canvasRef = useRef<CanvasHandle | null>(null);
   const flushInspectorRef = useRef<(() => Promise<unknown>) | null>(null);
@@ -284,6 +295,62 @@ export function MindmapWorkbench({
     setNotice(`已创建导图「${response.data.title}」`);
     await switchMap(response.data.id);
   }, [mode, newTitle, switchMap, workspaceId]);
+
+  const openGenerate = useCallback(async () => {
+    setGenerateOpen(true);
+    setError("");
+    if (generateOptions) return;
+    setGenerateLoading(true);
+    const [sourcesResponse, decksResponse] = await Promise.all([
+      clientApi<{ items: SourceSummary[] }>(
+        `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/sources?limit=100`,
+      ),
+      clientApi<Deck[]>(`/api/v1/workspaces/${encodeURIComponent(workspaceId)}/decks`),
+    ]);
+    setGenerateLoading(false);
+    if (!sourcesResponse.ok) {
+      setError(sourcesResponse.error);
+      return;
+    }
+    setGenerateOptions({
+      sources: sourcesResponse.data.items,
+      decks: decksResponse.ok ? decksResponse.data : [],
+    });
+  }, [generateOptions, workspaceId]);
+
+  const runGenerate = useCallback(async () => {
+    const current = graphRef.current;
+    if (!current || !generateId) return;
+    await flushPending();
+    setGenerating(true);
+    setError("");
+    const body =
+      generateKind === "deck" ? { deck_id: generateId } : { source_id: generateId };
+    const response = await clientApi<
+      MindmapGraph & {
+        generation?: { generated_nodes: number; strategy: string; warnings?: string[] };
+      }
+    >(`/api/v1/mindmaps/${current.map.id}/generate`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+    setGenerating(false);
+    if (!response.ok) {
+      setError(response.error);
+      setSaveState("error");
+      return;
+    }
+    applyGraph(response.data);
+    setGenerateOpen(false);
+    setGenerateId("");
+    const created = response.data.generation?.generated_nodes ?? 0;
+    const warning = response.data.generation?.warnings?.[0];
+    setNotice(
+      created > 0
+        ? `已从${generateKind === "deck" ? "解读页" : "资料原文"}生成 ${created} 个节点，节点均带真实原文定位`
+        : warning ?? "没有可生成的节点",
+    );
+  }, [applyGraph, flushPending, generateId, generateKind]);
 
   const parentOf = useCallback(
     (nodeId: string): MindmapNode | null =>
@@ -682,6 +749,16 @@ export function MindmapWorkbench({
             <Icon name="plus" size={13} />
             新建
           </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => void openGenerate()}
+            disabled={!mapId || busy}
+            title="从真实资料或解读页生成带原文定位的节点"
+          >
+            <Icon name="sparkles" size={13} />
+            从资料生成
+          </Button>
           <div className="inline-flex rounded-sm border border-line bg-surface p-0.5">
             <button
               type="button"
@@ -740,6 +817,83 @@ export function MindmapWorkbench({
         </form>
       ) : null}
 
+      {generateOpen ? (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void runGenerate();
+          }}
+          className="mx-3 mt-2 flex shrink-0 flex-wrap items-end gap-2 rounded-md border border-signal/30 bg-signal/5 px-4 py-3"
+        >
+          <label className="space-y-1 text-caption text-muted">
+            来源类型
+            <select
+              value={generateKind}
+              onChange={(event) => {
+                setGenerateKind(event.target.value === "deck" ? "deck" : "source");
+                setGenerateId("");
+              }}
+              className="focus-ring block h-9 rounded-sm border border-line bg-surface px-2 text-small text-ink"
+            >
+              <option value="source">资料原文</option>
+              <option value="deck">解读页</option>
+            </select>
+          </label>
+          <label className="min-w-[220px] flex-1 space-y-1 text-caption text-muted">
+            {generateKind === "deck" ? "选择解读" : "选择资料"}
+            <select
+              value={generateId}
+              onChange={(event) => setGenerateId(event.target.value)}
+              className="focus-ring block h-9 w-full rounded-sm border border-line bg-surface px-2 text-small text-ink"
+            >
+              <option value="">
+                {generateLoading
+                  ? "正在读取…"
+                  : generateKind === "deck"
+                    ? "请选择一份已生成的解读"
+                    : "请选择一份已解析的资料"}
+              </option>
+              {(generateKind === "deck"
+                ? (generateOptions?.decks ?? []).map((deck) => ({
+                    id: deck.id,
+                    label: `${deck.title} · ${deck.page_count} 页`,
+                  }))
+                : (generateOptions?.sources ?? []).map((source) => ({
+                    id: source.id,
+                    label: source.title,
+                  }))
+              ).map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Button
+            type="submit"
+            size="sm"
+            variant="primary"
+            disabled={!generateId || generating || generateLoading}
+          >
+            {generating ? "生成中…" : "生成节点"}
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setGenerateOpen(false);
+              setGenerateId("");
+            }}
+          >
+            取消
+          </Button>
+          <p className="w-full text-caption text-muted">
+            节点标题与层级来自真实原文片段，生成后每个节点都带对应的资料页码与
+            source_span_id，可在右侧检查器直接「定位原文」。
+          </p>
+        </form>
+      ) : null}
+
       {error ? (
         <div className="mx-3 mt-2 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-md border border-cinnabar/30 bg-cinnabar/5 px-4 py-2.5">
           <p className="text-small text-cinnabar">{error}</p>
@@ -777,7 +931,7 @@ export function MindmapWorkbench({
           </h2>
           <p className="mx-auto mt-1 max-w-md text-small text-muted">
             {maps.length === 0
-              ? "创建第一张导图后，会自动生成中心节点，然后就可以添加分支、关系线与证据。"
+              ? "创建第一张导图后，用「从资料生成」选择资料或解读页，即可得到带原文定位的节点，再补充分支、关系线与证据。"
               : "正在从 GET /mindmaps/{id}/graph 读取真实图数据。"}
           </p>
         </div>
