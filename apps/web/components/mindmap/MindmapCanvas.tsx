@@ -323,7 +323,7 @@ export const MindmapCanvas = forwardRef<CanvasHandle, Props>(function MindmapCan
       paths.push({
         id: `parent-${node.id}`,
         d: `M ${ax} ${ay} C ${mx} ${ay}, ${mx} ${by}, ${bx} ${by}`,
-        color: "rgb(var(--line-strong))",
+        color: "rgb(var(--line-strong-rgb))",
       });
     }
     return paths;
@@ -365,7 +365,7 @@ export const MindmapCanvas = forwardRef<CanvasHandle, Props>(function MindmapCan
       className="relative h-full min-h-[420px] w-full touch-none overflow-hidden rounded-md border border-line bg-paper"
       style={{
         backgroundImage:
-          "radial-gradient(rgb(var(--line-strong) / 0.55) 1px, transparent 1px)",
+          "radial-gradient(rgb(var(--line-strong-rgb) / 0.55) 1px, transparent 1px)",
         backgroundSize: "22px 22px",
       }}
       onPointerDown={beginPan}

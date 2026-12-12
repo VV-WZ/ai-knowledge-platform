@@ -181,15 +181,15 @@ export const RELATION_LABELS: Record<string, string> = {
 };
 
 export const RELATION_COLORS: Record<string, string> = {
-  prerequisite: "rgb(var(--iris))",
-  contains: "rgb(var(--signal))",
-  causes: "rgb(var(--amber))",
-  contrasts: "rgb(var(--cinnabar))",
-  applies_to: "rgb(var(--sage))",
-  evidence_for: "rgb(var(--signal))",
-  contradicts: "rgb(var(--cinnabar))",
-  related_to: "rgb(var(--muted))",
-  custom: "rgb(var(--faint))",
+  prerequisite: "rgb(var(--iris-rgb))",
+  contains: "rgb(var(--signal-rgb))",
+  causes: "rgb(var(--amber-rgb))",
+  contrasts: "rgb(var(--cinnabar-rgb))",
+  applies_to: "rgb(var(--sage-rgb))",
+  evidence_for: "rgb(var(--signal-rgb))",
+  contradicts: "rgb(var(--cinnabar-rgb))",
+  related_to: "rgb(var(--muted-rgb))",
+  custom: "rgb(var(--faint-rgb))",
 };
 
 export const NODE_COLORS: Record<
