@@ -1,7 +1,7 @@
 # 线上验收测试报告（知研 · 比赛版）
 
 - 公开站点：https://37oui8aeb5r2kwugzn9.traesite.cn
-- 当前部署：`dep_6b1dbde874eb6d1dbf523c0f`（分支 `ui-redesign`，仓库提交 `78e2336`）
+- 当前部署：`dep_6b1dbde874eb6d1dbf523c0f`（分支 `ui-redesign`，部署代码快照 `78e2336`，材料提交在其后）
 - 上一轮部署：`dep_6b1d9b57e48a30ad4c8436b6`（往返治理与页面延迟压测所用版本，记录保留）
 - 报告时间：2026-12-13（Asia/Shanghai）
 - 测试浏览器：Playwright + Chromium headless（`playwright-core` 1.49.1），主视口 1440×950；响应式另测 1280×900、1024×768、390×844
