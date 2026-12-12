@@ -41,7 +41,7 @@ export function LensBar({ workspaceId }: { workspaceId: string }) {
                 <Icon name={lens.icon} size={16} />
                 <span className="whitespace-nowrap">{lens.label}</span>
                 {lens.unavailable ? (
-                  <span className="rounded-xs border border-amber/40 px-1 py-0.5 text-[9px] text-amber">
+                  <span className="rounded-xs border border-amber/40 px-1 py-0.5 text-micro text-amber">
                     未开放
                   </span>
                 ) : null}
@@ -57,7 +57,7 @@ export function LensBar({ workspaceId }: { workspaceId: string }) {
         >
           <Icon name="panel-right" size={15} />
           检查器
-          <kbd className="mono rounded-xs border border-line bg-surface px-1 py-0.5 text-[9px]">
+          <kbd className="mono rounded-xs border border-line bg-surface px-1 py-0.5 text-micro">
             B
           </kbd>
         </button>

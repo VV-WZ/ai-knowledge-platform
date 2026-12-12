@@ -192,6 +192,19 @@ export const RELATION_COLORS: Record<string, string> = {
   custom: "rgb(var(--faint-rgb))",
 };
 
+// 线型承载语义：实线=结构，点线=证据，虚线=对立/弱关联。
+export const RELATION_DASH: Record<string, string | undefined> = {
+  prerequisite: undefined,
+  contains: undefined,
+  causes: undefined,
+  applies_to: undefined,
+  custom: undefined,
+  evidence_for: "2 4",
+  contrasts: "5 4",
+  contradicts: "3 3",
+  related_to: "1 5",
+};
+
 export const NODE_COLORS: Record<
   string,
   { node: string; dot: string; label: string }

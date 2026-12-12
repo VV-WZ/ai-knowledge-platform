@@ -23,7 +23,7 @@ export function Tooltip({
       <span
         role="tooltip"
         className={cn(
-          "pointer-events-none absolute left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-xs bg-ink px-2 py-1 text-[11px] font-medium text-paper opacity-0 shadow-pop transition-opacity duration-120 group-hover:opacity-100 group-focus-within:opacity-100",
+          "pointer-events-none absolute left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-xs bg-ink px-2 py-1 text-micro font-medium text-paper opacity-0 shadow-pop transition-opacity duration-120 group-hover:opacity-100 group-focus-within:opacity-100",
           side === "bottom" ? "top-full mt-2" : "bottom-full mb-2",
         )}
       >

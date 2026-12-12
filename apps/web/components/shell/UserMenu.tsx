@@ -39,10 +39,10 @@ export function UserMenu({ user }: { user: User }) {
         aria-haspopup="menu"
         aria-expanded={open}
       >
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-soft text-[11px] font-semibold text-primary">
+        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-soft text-micro font-semibold text-primary">
           {initials(user.display_name)}
         </span>
-        <span className="hidden max-w-[120px] truncate text-[12px] font-medium text-ink lg:block">
+        <span className="hidden max-w-[120px] truncate text-caption font-medium text-ink lg:block">
           {user.display_name}
         </span>
         <Icon name="chevron-down" size={13} className="hidden text-faint lg:block" />
@@ -54,14 +54,14 @@ export function UserMenu({ user }: { user: User }) {
           className="absolute right-0 top-11 z-50 w-[256px] overflow-hidden rounded-md border border-line bg-surface shadow-pop animate-pop-in"
         >
           <div className="flex items-center gap-3 border-b border-line px-4 py-3.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[12px] font-semibold text-primary">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-caption font-semibold text-primary">
               {initials(user.display_name)}
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-[13px] font-medium text-ink">
+              <span className="block truncate text-small font-medium text-ink">
                 {user.display_name}
               </span>
-              <span className="block truncate text-[11px] text-faint">{user.email}</span>
+              <span className="block truncate text-micro text-faint">{user.email}</span>
             </span>
           </div>
           <div className="p-1.5">
@@ -69,7 +69,7 @@ export function UserMenu({ user }: { user: User }) {
               href="/settings"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex h-8 items-center gap-2 rounded-sm px-2.5 text-[12px] text-muted transition-colors hover:bg-surface-hover hover:text-ink"
+              className="flex h-8 items-center gap-2 rounded-sm px-2.5 text-caption text-muted transition-colors hover:bg-surface-hover hover:text-ink"
             >
               <Icon name="settings" size={15} />
               账户与偏好
@@ -78,7 +78,7 @@ export function UserMenu({ user }: { user: User }) {
               href="/workspaces"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex h-8 items-center gap-2 rounded-sm px-2.5 text-[12px] text-muted transition-colors hover:bg-surface-hover hover:text-ink"
+              className="flex h-8 items-center gap-2 rounded-sm px-2.5 text-caption text-muted transition-colors hover:bg-surface-hover hover:text-ink"
             >
               <Icon name="layers" size={15} />
               我的工作区
@@ -90,7 +90,7 @@ export function UserMenu({ user }: { user: User }) {
                 setOpen(false);
                 window.dispatchEvent(new Event("kb:assistant-show"));
               }}
-              className="flex h-8 w-full items-center gap-2 rounded-sm px-2.5 text-[12px] text-muted transition-colors hover:bg-surface-hover hover:text-ink"
+              className="flex h-8 w-full items-center gap-2 rounded-sm px-2.5 text-caption text-muted transition-colors hover:bg-surface-hover hover:text-ink"
             >
               <Icon name="sparkles" size={15} />
               显示 AI 助手
@@ -102,7 +102,7 @@ export function UserMenu({ user }: { user: User }) {
               role="menuitem"
               onClick={logout}
               disabled={pending}
-              className="flex h-8 w-full items-center gap-2 rounded-sm px-2.5 text-[12px] text-muted transition-colors hover:bg-danger/5 hover:text-danger disabled:opacity-60"
+              className="flex h-8 w-full items-center gap-2 rounded-sm px-2.5 text-caption text-muted transition-colors hover:bg-danger/5 hover:text-danger disabled:opacity-60"
             >
               <Icon name="logout" size={15} />
               {pending ? "正在退出…" : "退出登录"}

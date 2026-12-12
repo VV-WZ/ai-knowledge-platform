@@ -30,22 +30,22 @@ export function ZoomModal({
       : "";
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-ink/70 p-3 backdrop-blur-sm md:p-8">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-ink/70 p-3  md:p-8">
       <button type="button" aria-label="关闭放大" className="absolute inset-0" onClick={onClose} />
-      <div className="relative flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-white/15 bg-surface shadow-2xl">
+      <div className="relative flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-white/15 bg-surface shadow-modal">
         <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="rounded-full bg-ink px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-paper">
+            <span className="rounded-full bg-ink px-2 py-0.5 text-micro font-semibold text-paper">
               {TITLE[block.type] ?? "放大"}
             </span>
-            <span className="truncate text-[12px] text-muted">{label || caption}</span>
+            <span className="truncate text-caption text-muted">{label || caption}</span>
           </div>
           <div className="flex items-center gap-1.5">
             {span ? (
               <button
                 type="button"
                 onClick={onEvidence}
-                className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-line px-2.5 text-[11px] text-muted hover:bg-surface-hover"
+                className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-line px-2.5 text-micro text-muted hover:bg-surface-hover"
               >
                 <Icon name="shield" size={12} />
                 原文证据
@@ -72,7 +72,7 @@ export function ZoomModal({
               {caption || label || "该内容块没有可放大的文本内容。"}
             </p>
           ) : null}
-          <p className="mt-4 text-center text-[11px] leading-5 text-faint">
+          <p className="mt-4 text-center text-micro leading-5 text-faint">
             {span
               ? "页图裁剪预览当前未提供；需要核对版式时可点「原文证据」打开原始 PDF 对应页。"
               : "该内容块没有关联原文位置。"}

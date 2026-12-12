@@ -34,17 +34,8 @@ export default async function SettingsPage() {
   const bookmarkedDatasets = bookmarksResult.ok ? bookmarksResult.data : [];
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-6 md:px-6 md:py-8">
+    <div className="mx-auto max-w-[1400px] px-4 py-6 md:px-6 md:py-8">
       <PageHeader
-        eyebrow={
-          <>
-            <span className="mono text-[10px] uppercase tracking-[0.18em] text-faint">
-              E 连接与管理
-            </span>
-            <span className="text-line">/</span>
-            <span>可搜索的控制平面</span>
-          </>
-        }
         title="设置"
         description={
           me?.is_admin
@@ -82,7 +73,7 @@ export default async function SettingsPage() {
                 <div>
                   <dt className="text-caption text-faint">语言 / 时区</dt>
                   <dd className="mt-0.5 text-ink">
-                    {me.locale} · {me.timezone}
+                    {me.locale} | {me.timezone}
                   </dd>
                 </div>
                 <div>
@@ -90,8 +81,17 @@ export default async function SettingsPage() {
                   <dd className="mt-0.5 text-ink">{formatDateTime(me.created_at)}</dd>
                 </div>
                 <div className="sm:col-span-2">
-                  <dt className="text-caption text-faint">用户 ID</dt>
-                  <dd className="mono mt-0.5 break-all text-[11px] text-muted">{me.id}</dd>
+                  <dt className="text-caption text-faint">账号标识</dt>
+                  <dd className="mt-0.5">
+                    <details className="group">
+                      <summary className="cursor-pointer list-none text-small text-muted hover:text-ink">
+                        展开高级信息
+                      </summary>
+                      <span className="mono mt-1 block break-all text-micro text-faint">
+                        {me.id}
+                      </span>
+                    </details>
+                  </dd>
                 </div>
               </dl>
             ) : (
@@ -111,26 +111,38 @@ export default async function SettingsPage() {
             <ThemePreference />
             <p className="mt-3 text-caption text-muted">
               Paper 亮色 / Night Lab 暗色 / 跟随系统。高对比 Focus 主题由{" "}
-              <code className="mono text-[11px]">prefers-contrast: more</code> 自动启用，
+              <code className="mono text-micro">prefers-contrast: more</code> 自动启用，
               并禁用装饰性动画。
-            </p>
-            <p className="mt-2 text-caption text-faint">
-              令牌实现：--ink / --paper / --surface / --signal / --amber / --cinnabar /
-              --iris / --sage；Tailwind 通过 rgb 变量支持透明度。
             </p>
           </CardContent>
         </Card>
       </div>
+
+      <GapNotice
+        className="mt-4"
+        title="设置项端点尚未提供"
+        description="用户偏好、通知、审计与管理员控制尚未在当前 OpenAPI 中暴露，因此设置页不渲染可编辑但无法保存的表单。"
+        endpoints={[
+          "GET /api/v1/users/me/settings",
+          "PATCH /api/v1/users/me/settings",
+          "GET /api/v1/notifications",
+          "GET /api/v1/admin/audit-logs",
+          "GET /api/v1/admin/users",
+        ]}
+        fields={[
+          "UserOut 不包含 settings / preferences",
+          "缺少通知已读状态与任务日志聚合字段",
+        ]}
+      />
 
       <Card className="mt-4" id="dataset-bookmarks">
         <CardHeader>
           <div>
             <CardTitle>数据集收藏</CardTitle>
             <p className="mt-1 text-small text-muted">
-              GET /datasets?bookmarked=true 的真实收藏列表；收藏按用户隔离。
+              只显示当前账号收藏的数据集，按收藏时间排序。
             </p>
           </div>
-          <Badge>{bookmarkedDatasets.length} 个</Badge>
         </CardHeader>
         <CardContent>
           {!bookmarksResult.ok ? (
@@ -161,7 +173,7 @@ export default async function SettingsPage() {
                       {dataset.name}
                     </Link>
                     <p className="mt-0.5 text-caption text-faint">
-                      {dataset.task ?? "任务未标注"} · 许可 {dataset.license ?? "未标注"} ·{" "}
+                      {dataset.task ?? "任务未标注"} | 许可 {dataset.license ?? "未标注"} |{" "}
                       {dataset.access_restriction ?? "访问限制未标注"}
                     </p>
                   </div>
@@ -191,13 +203,16 @@ export default async function SettingsPage() {
             error={readyResult.ok ? undefined : readyResult.error}
           />
           {capabilities ? (
-            <div className="rounded-sm border border-line bg-paper/50 px-3 py-3">
+            <div className="lg:border-l lg:border-line lg:pl-6">
               <p className="text-caption font-medium text-ink">能力明细</p>
-              <ul className="mt-2 space-y-1.5">
+              <ul className="mt-2 divide-y divide-line">
                 {capabilities.items.map((item) => (
-                  <li key={item.name} className="flex items-start justify-between gap-2 text-caption">
+                  <li
+                    key={item.name}
+                    className="flex items-start justify-between gap-2 py-1.5 text-caption"
+                  >
                     <span className="text-muted">
-                      <span className="mono text-[11px] text-ink">{item.name}</span>
+                      <span className="mono text-micro text-ink">{item.name}</span>
                       <span className="block text-faint">{item.detail}</span>
                     </span>
                     <StatusBadge status={item.status} />
@@ -217,10 +232,9 @@ export default async function SettingsPage() {
           <div>
             <CardTitle>API Token</CardTitle>
             <p className="mt-1 text-small text-muted">
-              GET /auth/tokens 的真实列表；列表不返回明文，创建时才返回一次。
+              当前账号的访问令牌列表，明文只在创建响应中出现一次。
             </p>
           </div>
-          <Badge>{tokens.length} 个</Badge>
         </CardHeader>
         <CardContent className={tokensResult.ok ? "p-0" : undefined}>
           {!tokensResult.ok ? (
@@ -260,7 +274,7 @@ export default async function SettingsPage() {
                     <TD className="text-caption text-muted">
                       {token.expires_at ? formatDateTime(token.expires_at) : "永不过期"}
                     </TD>
-                    <TD className="mono text-[11px] text-faint">{token.id}</TD>
+                    <TD className="mono text-micro text-faint">{token.id}</TD>
                   </TR>
                 ))}
               </TBody>
@@ -268,23 +282,6 @@ export default async function SettingsPage() {
           )}
         </CardContent>
       </Card>
-
-      <GapNotice
-        className="mt-4"
-        title="设置项端点尚未提供"
-        description="用户偏好、通知、审计与管理员控制尚未在当前 OpenAPI 中暴露，因此设置页不渲染可编辑但无法保存的表单。"
-        endpoints={[
-          "GET /api/v1/users/me/settings",
-          "PATCH /api/v1/users/me/settings",
-          "GET /api/v1/notifications",
-          "GET /api/v1/admin/audit-logs",
-          "GET /api/v1/admin/users",
-        ]}
-        fields={[
-          "UserOut 不包含 settings / preferences",
-          "缺少通知已读状态与任务日志聚合字段",
-        ]}
-      />
     </div>
   );
 }

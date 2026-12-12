@@ -28,7 +28,7 @@ export function LensPlaceholder({
       <PageHeader
         eyebrow={
           <>
-            <span className="mono text-[10px] uppercase tracking-[0.18em] text-faint">
+            <span className="mono text-micro text-faint">
               工作区镜头
             </span>
             <span className="text-line">/</span>

@@ -36,9 +36,9 @@ export function NotebookDock({
     <section
       {...dropHandlers}
       className={cn(
-        "rounded-md border bg-surface px-3 py-2.5 transition-all duration-120",
+        "rounded-md border bg-surface px-3 py-2.5 transition-colors duration-120",
         dragActive
-          ? "scale-[1.01] border-2 border-signal bg-signal/[0.14] shadow-[0_0_0_4px_rgb(var(--signal-rgb)/0.16)]"
+          ? "border-signal bg-signal/[0.12]"
           : "border-line",
       )}
     >
@@ -54,15 +54,15 @@ export function NotebookDock({
           <Icon name="notebook" size={15} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-1.5 whitespace-nowrap text-[12px] font-semibold text-ink">
+          <p className="flex flex-wrap items-center gap-1.5 whitespace-nowrap text-caption font-semibold text-ink">
             {title}
             {dragActive ? (
-              <span className="rounded-full bg-signal px-1.5 py-0.5 text-[9px] font-medium text-white">
+              <span className="rounded-full bg-signal px-1.5 py-0.5 text-micro font-medium text-white">
                 松开收藏
               </span>
             ) : null}
           </p>
-          <p className="mt-0.5 line-clamp-2 text-[10px] leading-4 text-faint">
+          <p className="mt-0.5 line-clamp-2 text-micro leading-4 text-faint">
             {dragActive ? "投放区已高亮：松开后写入当前笔记本末尾。" : hint}
           </p>
         </div>
@@ -72,17 +72,17 @@ export function NotebookDock({
           <select
             value={notebookId ?? ""}
             onChange={(event) => setNotebookId(event.target.value)}
-            className="focus-ring h-7 min-w-0 flex-1 rounded-sm border border-line bg-surface px-1.5 text-[11px] text-ink"
+            className="focus-ring h-7 min-w-0 flex-1 rounded-sm border border-line bg-surface px-1.5 text-micro text-ink"
             aria-label="选择笔记本"
           >
             {notebooks.map((notebook) => (
               <option key={notebook.id} value={notebook.id}>
-                {notebook.title} · {notebook.entry_count}
+                {notebook.title} | {notebook.entry_count}
               </option>
             ))}
           </select>
         ) : (
-          <span className="flex-1 text-[10px] text-faint">
+          <span className="flex-1 text-micro text-faint">
             {creating ? "正在创建笔记本…" : "尚未创建笔记本"}
           </span>
         )}
@@ -90,7 +90,7 @@ export function NotebookDock({
           type="button"
           disabled={busy || creating}
           onClick={() => void createNotebook()}
-          className="focus-ring inline-flex h-7 items-center gap-1 rounded-sm border border-dashed border-line px-2 text-[10px] text-muted hover:border-signal/40 hover:text-signal disabled:opacity-50"
+          className="focus-ring inline-flex h-7 items-center gap-1 rounded-sm border border-dashed border-line px-2 text-micro text-muted hover:border-signal/40 hover:text-signal disabled:opacity-50"
         >
           <Icon name="plus" size={11} />
           新建
@@ -98,7 +98,7 @@ export function NotebookDock({
         {notebookId ? (
           <Link
             href={`/w/${workspaceId}/notes?notebook=${notebookId}`}
-            className="focus-ring inline-flex h-7 items-center gap-1 rounded-sm bg-ink px-2 text-[10px] font-medium text-paper"
+            className="focus-ring inline-flex h-7 items-center gap-1 rounded-sm bg-ink px-2 text-micro font-medium text-paper"
           >
             <Icon name="arrow-right" size={11} />
             打开
@@ -106,12 +106,12 @@ export function NotebookDock({
         ) : null}
       </div>
       {dragActive ? (
-        <p className="mt-1.5 rounded-sm bg-signal px-2 py-1 text-center text-[10px] font-semibold text-white">
+        <p className="mt-1.5 rounded-sm bg-signal px-2 py-1 text-center text-micro font-semibold text-white">
           松手即可收藏到当前笔记本，自动识别卡片类型
         </p>
       ) : null}
-      {error ? <p className="mt-1.5 text-[10px] text-cinnabar">{error}</p> : null}
-      {notice ? <p className="mt-1.5 text-[10px] text-signal">{notice}</p> : null}
+      {error ? <p className="mt-1.5 text-micro text-cinnabar">{error}</p> : null}
+      {notice ? <p className="mt-1.5 text-micro text-signal">{notice}</p> : null}
     </section>
   );
 }

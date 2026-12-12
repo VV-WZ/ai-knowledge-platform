@@ -96,7 +96,7 @@ export function FeasibilityChecker({
                 {item.display_name}
                 <StatusBadge status={item.available ? "ok" : "unavailable"} />
               </span>
-              <span className="mono mt-0.5 block text-[10px] text-faint">{item.engine}</span>
+              <span className="mono mt-0.5 block text-micro text-faint">{item.engine}</span>
             </button>
           );
         })}
@@ -163,7 +163,7 @@ export function FeasibilityChecker({
           )}
           <details className="mt-2 text-caption text-muted">
             <summary className="cursor-pointer text-faint">查看 requirements / limits</summary>
-            <pre className="mono mt-2 overflow-x-auto rounded-xs bg-surface p-2 text-[11px] text-muted">
+            <pre className="mono mt-2 overflow-x-auto rounded-xs bg-surface p-2 text-micro text-muted">
               {JSON.stringify(
                 { requirements: result.requirements, limits: result.limits },
                 null,

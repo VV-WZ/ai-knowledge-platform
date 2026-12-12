@@ -36,7 +36,7 @@ export function Markdown({
       blocks.push(
         <pre
           key={`code-${index}`}
-          className="scroll-thin overflow-x-auto rounded-md border border-line bg-paper px-3 py-2.5 text-[12px] leading-6 text-ink"
+          className="scroll-thin overflow-x-auto rounded-md border border-line bg-paper px-3 py-2.5 text-caption leading-6 text-ink"
         >
           <code className="font-mono">{code.join("\n")}</code>
         </pre>,
@@ -50,10 +50,10 @@ export function Markdown({
       const content = inline(heading[2]);
       const size =
         level <= 1
-          ? "text-[19px] leading-7"
+          ? "text-h3 leading-7"
           : level === 2
-            ? "text-[17px] leading-7"
-            : "text-[15px] leading-6";
+            ? "text-h3 leading-7"
+            : "text-body leading-6";
       blocks.push(
         <p key={`h-${index}`} className={cn("mt-4 font-semibold text-ink first:mt-0", size)}>
           {content}
@@ -78,7 +78,7 @@ export function Markdown({
       blocks.push(
         <blockquote
           key={`q-${index}`}
-          className="border-l-2 border-signal/50 bg-surface-subtle py-2 pl-3 pr-2 text-[13px] leading-6 text-muted"
+          className="border-l-2 border-signal/50 bg-surface-subtle py-2 pl-3 pr-2 text-small leading-6 text-muted"
         >
           {inline(quote.join("\n"))}
         </blockquote>,
@@ -104,7 +104,7 @@ export function Markdown({
         <Tag
           key={`list-${index}`}
           className={cn(
-            "space-y-1.5 pl-5 text-[14px] leading-6 text-ink",
+            "space-y-1.5 pl-5 text-body text-ink",
             ordered ? "list-decimal" : "list-disc",
           )}
         >
@@ -130,7 +130,7 @@ export function Markdown({
       index += 1;
     }
     blocks.push(
-      <p key={`p-${index}`} className="whitespace-pre-wrap text-[14px] leading-7 text-ink">
+      <p key={`p-${index}`} className="whitespace-pre-wrap text-body text-ink">
         {inline(paragraph.join("\n"))}
       </p>,
     );

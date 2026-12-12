@@ -49,7 +49,7 @@ export function WorkspaceSwitcher({ workspaces }: { workspaces: Workspace[] }) {
           className="absolute right-0 top-11 z-50 w-[300px] overflow-hidden rounded-md border border-line bg-surface shadow-pop animate-pop-in"
         >
           <div className="border-b border-line px-3 py-2.5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">
+            <p className="text-micro font-semibold text-faint">
               工作区
             </p>
           </div>
@@ -78,13 +78,13 @@ export function WorkspaceSwitcher({ workspaces }: { workspaces: Workspace[] }) {
                     <span className="min-w-0 flex-1">
                       <span
                         className={cn(
-                          "block truncate text-[13px] font-medium",
+                          "block truncate text-small font-medium",
                           active ? "text-primary" : "text-ink",
                         )}
                       >
                         {workspace.name}
                       </span>
-                      <span className="block text-[11px] text-faint">
+                      <span className="block text-micro text-faint">
                         {templateLabel(workspace.template)}
                       </span>
                     </span>
@@ -99,7 +99,7 @@ export function WorkspaceSwitcher({ workspaces }: { workspaces: Workspace[] }) {
               href="/workspaces"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex h-8 items-center gap-2 rounded-sm px-2.5 text-[12px] text-muted transition-colors hover:bg-surface-hover hover:text-ink"
+              className="flex h-8 items-center gap-2 rounded-sm px-2.5 text-caption text-muted transition-colors hover:bg-surface-hover hover:text-ink"
             >
               <Icon name="grid" size={14} />
               全部工作区
@@ -108,7 +108,7 @@ export function WorkspaceSwitcher({ workspaces }: { workspaces: Workspace[] }) {
               href="/workspaces?new=1"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex h-8 items-center gap-2 rounded-sm px-2.5 text-[12px] text-primary transition-colors hover:bg-primary-soft"
+              className="flex h-8 items-center gap-2 rounded-sm px-2.5 text-caption text-primary transition-colors hover:bg-primary-soft"
             >
               <Icon name="plus" size={14} />
               新建工作区

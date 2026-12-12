@@ -29,9 +29,9 @@ export default async function NotebooksPage() {
     <div className="mx-auto max-w-5xl px-5 py-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[10px] uppercase tracking-[0.2em] text-faint">D 沉淀 / 笔记</p>
-          <h1 className="mt-1 font-display text-[26px] font-semibold text-ink">个人笔记本</h1>
-          <p className="mt-1 max-w-2xl text-[13px] leading-6 text-muted">
+          <p className="text-micro text-faint">D 沉淀 / 笔记</p>
+          <h1 className="mt-1 font-display text-h2 font-semibold text-ink">个人笔记本</h1>
+          <p className="mt-1 max-w-2xl text-small leading-6 text-muted">
             跨工作区聚合的笔记入口。收藏与拖拽入口位于各工作区的解读页和导图工作台。
           </p>
         </div>
@@ -46,7 +46,7 @@ export default async function NotebooksPage() {
           action={
             <Link
               href="/workspaces"
-              className="inline-flex h-9 items-center rounded-sm bg-ink px-4 text-[13px] font-medium text-paper"
+              className="inline-flex h-9 items-center rounded-sm bg-ink px-4 text-small font-medium text-paper"
             >
               选择工作区
             </Link>
@@ -63,10 +63,10 @@ export default async function NotebooksPage() {
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="truncate font-display text-[16px] font-semibold text-ink">
+                  <p className="truncate font-display text-body font-semibold text-ink">
                     {notebook.title}
                   </p>
-                  <p className="mt-0.5 truncate text-[10px] text-faint">
+                  <p className="mt-0.5 truncate text-micro text-faint">
                     {workspaceNames.get(notebook.workspace_id) ?? notebook.workspace_id}
                   </p>
                 </div>
@@ -77,7 +77,7 @@ export default async function NotebooksPage() {
                 />
               </div>
               {notebook.description ? (
-                <p className="mt-1.5 line-clamp-2 text-[11px] leading-5 text-muted">
+                <p className="mt-1.5 line-clamp-2 text-micro leading-5 text-muted">
                   {notebook.description}
                 </p>
               ) : null}

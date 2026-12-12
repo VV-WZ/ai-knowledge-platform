@@ -163,10 +163,10 @@ export function ReaderAskPanel({
             <Icon name="sparkles" size={13} />
           </span>
           <div className="min-w-0">
-            <p className="text-[12px] font-semibold text-ink">AI 问答</p>
-            <p className="truncate text-[10px] text-faint">
+            <p className="text-caption font-semibold text-ink">AI 问答</p>
+            <p className="truncate text-micro text-faint">
               {sourceId ? `范围：${sourceTitle ?? "当前资料"}` : "范围：整个工作区"}
-              {currentPage ? ` · 读到 p.${currentPage}` : ""}
+              {currentPage ? ` | 读到 p.${currentPage}` : ""}
             </p>
           </div>
         </div>
@@ -177,7 +177,7 @@ export function ReaderAskPanel({
               setTurns([]);
               setThreadId(null);
             }}
-            className="focus-ring rounded-sm px-1.5 py-1 text-[11px] text-faint hover:bg-surface-hover hover:text-ink"
+            className="focus-ring rounded-sm px-1.5 py-1 text-micro text-faint hover:bg-surface-hover hover:text-ink"
           >
             新对话
           </button>
@@ -188,8 +188,8 @@ export function ReaderAskPanel({
         {turns.length === 0 ? (
           <div className="space-y-3">
             <div className="rounded-md border border-dashed border-line bg-paper/60 px-3 py-3">
-              <p className="text-[12px] font-medium text-ink">边读边问，回答带原文页码</p>
-              <p className="mt-1 text-[11px] leading-5 text-muted">
+              <p className="text-caption font-medium text-ink">边读边问，回答带原文页码</p>
+              <p className="mt-1 text-micro leading-5 text-muted">
                 回答是否来自真实模型会明确标注；引用始终来自已解析原文，点击页码跳回中间原文。
               </p>
             </div>
@@ -207,7 +207,7 @@ export function ReaderAskPanel({
                       input?.focus();
                     }, 20);
                   }}
-                  className="block w-full rounded-sm border border-line bg-surface px-2.5 py-1.5 text-left text-[11px] text-muted transition-colors hover:border-signal/30 hover:text-ink"
+                  className="block w-full rounded-sm border border-line bg-surface px-2.5 py-1.5 text-left text-micro text-muted transition-colors hover:border-signal/30 hover:text-ink"
                 >
                   {item}
                 </button>
@@ -219,49 +219,49 @@ export function ReaderAskPanel({
         {turns.map((turn) => (
           <div key={turn.id} className="space-y-2.5">
             <div className="flex justify-end">
-              <div className="max-w-[92%] rounded-lg rounded-br-sm bg-ink px-3 py-2 text-[12px] leading-5 text-paper">
+              <div className="max-w-[92%] rounded-lg rounded-br-sm bg-ink px-3 py-2 text-caption leading-5 text-paper">
                 {turn.question}
               </div>
             </div>
 
             {turn.pending ? (
-              <div className="flex items-center gap-2 rounded-md border border-line bg-paper px-3 py-2 text-[11px] text-muted">
+              <div className="flex items-center gap-2 rounded-md border border-line bg-paper px-3 py-2 text-micro text-muted">
                 <Icon name="clock" size={13} className="text-amber" />
                 正在检索原文并组织回答…
               </div>
             ) : turn.error ? (
-              <div className="rounded-md border border-cinnabar/30 bg-cinnabar/5 px-3 py-2 text-[11px] leading-5 text-cinnabar">
+              <div className="rounded-md border border-cinnabar/30 bg-cinnabar/5 px-3 py-2 text-micro leading-5 text-cinnabar">
                 {turn.error}
               </div>
             ) : turn.answer ? (
               <div className="space-y-2">
                 <div className="flex items-center gap-1.5">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-iris/10 text-[9px] font-semibold text-iris">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-iris/10 text-micro font-semibold text-iris">
                     AI
                   </span>
                   <span
                     className={cn(
-                      "rounded-full border px-1.5 py-0.5 text-[9px] font-medium",
+                      "rounded-full border px-1.5 py-0.5 text-micro font-medium",
                       MODE_TONE[turn.answer.mode],
                     )}
                   >
                     {MODE_LABEL[turn.answer.mode]}
                   </span>
                   {turn.answer.mode === "model" && turn.answer.model ? (
-                    <span className="truncate text-[9px] text-faint">{turn.answer.model}</span>
+                    <span className="truncate text-micro text-faint">{turn.answer.model}</span>
                   ) : null}
-                  <span className="mono ml-auto text-[9px] text-faint">
+                  <span className="mono ml-auto text-micro text-faint">
                     {turn.answer.latency_ms} ms
                   </span>
                 </div>
 
                 {turn.answer.mode === "demo" ? (
-                  <p className="rounded-sm border border-amber/30 bg-amber/10 px-2 py-1.5 text-[10px] leading-4 text-amber">
+                  <p className="rounded-sm border border-amber/30 bg-amber/10 px-2 py-1.5 text-micro leading-4 text-amber">
                     演示模式：回答由检索片段拼装，未调用模型；下方引用仍是真实原文。
                   </p>
                 ) : null}
 
-                <Markdown text={turn.answer.answer} className="text-[13px]" />
+                <Markdown text={turn.answer.answer} className="text-small" />
 
                 <div className="flex items-center gap-2">
                   <button
@@ -269,20 +269,20 @@ export function ReaderAskPanel({
                     onClick={() =>
                       void copyText(turn.id, `${turn.answer?.answer ?? ""}`)
                     }
-                    className="focus-ring inline-flex h-6 items-center gap-1 rounded-sm px-1.5 text-[10px] text-faint hover:bg-surface-hover hover:text-ink"
+                    className="focus-ring inline-flex h-6 items-center gap-1 rounded-sm px-1.5 text-micro text-faint hover:bg-surface-hover hover:text-ink"
                   >
                     <Icon name="copy" size={12} />
                     {copied === turn.id ? "已复制" : "复制"}
                   </button>
                   {turn.answer.persisted === false ? (
-                    <span className="text-[9px] text-amber">历史未落库</span>
+                    <span className="text-micro text-amber">历史未落库</span>
                   ) : null}
                 </div>
 
                 {turn.answer.citations.length > 0 ? (
                   <div className="space-y-1.5">
-                    <p className="text-[10px] uppercase tracking-[0.12em] text-faint">
-                      引用证据 · {turn.answer.citations.length}
+                    <p className="text-micro text-faint">
+                      引用证据 | {turn.answer.citations.length}
                     </p>
                     {turn.answer.citations.map((citation) => (
                       <div
@@ -290,10 +290,10 @@ export function ReaderAskPanel({
                         className="rounded-md border border-line bg-paper/70 px-2.5 py-2"
                       >
                         <div className="flex items-center gap-1.5">
-                          <span className="mono rounded-xs bg-ink px-1 py-0.5 text-[9px] text-paper">
+                          <span className="mono rounded-xs bg-ink px-1 py-0.5 text-micro text-paper">
                             {citation.rank}
                           </span>
-                          <span className="min-w-0 flex-1 truncate text-[10px] font-medium text-ink">
+                          <span className="min-w-0 flex-1 truncate text-micro font-medium text-ink">
                             {citation.source_title}
                           </span>
                           {citation.page ? (
@@ -301,16 +301,16 @@ export function ReaderAskPanel({
                               type="button"
                               data-citation-page={citation.page ?? undefined}
                               onClick={() => onJumpToPage(citation.page as number)}
-                              className="focus-ring inline-flex shrink-0 items-center gap-1 rounded-full border border-signal/30 bg-signal/5 px-1.5 py-0.5 text-[9px] font-medium text-signal hover:bg-signal/10"
+                              className="focus-ring inline-flex shrink-0 items-center gap-1 rounded-full border border-signal/30 bg-signal/5 px-1.5 py-0.5 text-micro font-medium text-signal hover:bg-signal/10"
                             >
                               <Icon name="arrow-right" size={10} />
                               p.{citation.page}
                             </button>
                           ) : (
-                            <span className="text-[9px] text-faint">{citation.location}</span>
+                            <span className="text-micro text-faint">{citation.location}</span>
                           )}
                         </div>
-                        <p className="mt-1 line-clamp-4 text-[10px] leading-4 text-muted">
+                        <p className="mt-1 line-clamp-4 text-micro leading-4 text-muted">
                           {citation.quote}
                         </p>
                       </div>
@@ -338,16 +338,16 @@ export function ReaderAskPanel({
             rows={2}
             maxLength={2000}
             placeholder="就当前资料提问，Enter 发送，Shift+Enter 换行"
-            className="w-full resize-none border-0 bg-transparent px-1 py-0.5 text-[12px] leading-5 text-ink outline-none placeholder:text-faint"
+            className="w-full resize-none border-0 bg-transparent px-1 py-0.5 text-caption leading-5 text-ink outline-none placeholder:text-faint"
           />
           <div className="flex items-center justify-between gap-2 pl-1">
-            <span className="text-[9px] text-faint">
-              {sourceId ? "仅检索当前资料" : "整个工作区"} · 引用来自 source_spans
+            <span className="text-micro text-faint">
+              {sourceId ? "仅检索当前资料" : "整个工作区"} | 引用来自 source_spans
             </span>
             <button
               type="submit"
               disabled={loading || !question.trim()}
-              className="focus-ring inline-flex h-7 items-center gap-1 rounded-sm bg-signal px-2.5 text-[11px] font-medium text-white disabled:cursor-not-allowed disabled:opacity-40"
+              className="focus-ring inline-flex h-7 items-center gap-1 rounded-sm bg-signal px-2.5 text-micro font-medium text-white disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Icon name="send" size={12} />
               {loading ? "检索中" : "提问"}

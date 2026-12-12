@@ -716,16 +716,16 @@ export function MindmapWorkbench({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <Icon name="network" size={15} className="text-iris" />
-            <h1 className="truncate text-[15px] font-semibold text-ink">知识图谱</h1>
+            <h1 className="truncate text-body font-semibold text-ink">知识图谱</h1>
             {graph ? (
-              <span className="mono shrink-0 rounded-full border border-line px-1.5 py-0.5 text-[9px] text-muted">
-                {graph.nodes.length} 节点 · {graph.edges.length} 关系
+              <span className="mono shrink-0 rounded-full border border-line px-1.5 py-0.5 text-micro text-muted">
+                {graph.nodes.length} 节点 | {graph.edges.length} 关系
               </span>
             ) : null}
           </div>
-          <p className="mt-0.5 truncate text-[10px] text-faint">
+          <p className="mt-0.5 truncate text-micro text-faint">
             {graph?.map.title ?? "还没有导图"}
-            {" · "}
+            {" | "}
             节点类型用左侧色条区分，点节点查看详情并定位来源
           </p>
         </div>
@@ -735,12 +735,12 @@ export function MindmapWorkbench({
               value={mapId ?? ""}
               disabled={busy}
               onChange={(event) => void switchMap(event.target.value)}
-              className="focus-ring h-8 max-w-[200px] rounded-sm border border-line bg-surface px-2 text-[11px] text-ink"
+              className="focus-ring h-8 max-w-[200px] rounded-sm border border-line bg-surface px-2 text-micro text-ink"
               aria-label="选择导图"
             >
               {maps.map((item) => (
                 <option key={item.id} value={item.id}>
-                  {item.title} · {item.node_count} 节点
+                  {item.title} | {item.node_count} 节点
                 </option>
               ))}
             </select>
@@ -768,7 +768,7 @@ export function MindmapWorkbench({
               type="button"
               onClick={() => void setLayout("structured")}
               className={cn(
-                "rounded-xs px-2 py-1 text-[10px]",
+                "rounded-xs px-2 py-1 text-micro",
                 mode === "structured" ? "bg-ink text-paper" : "text-muted",
               )}
             >
@@ -778,7 +778,7 @@ export function MindmapWorkbench({
               type="button"
               onClick={() => void setLayout("free")}
               className={cn(
-                "rounded-xs px-2 py-1 text-[10px]",
+                "rounded-xs px-2 py-1 text-micro",
                 mode === "free" ? "bg-ink text-paper" : "text-muted",
               )}
             >
@@ -860,7 +860,7 @@ export function MindmapWorkbench({
               {(generateKind === "deck"
                 ? (generateOptions?.decks ?? []).map((deck) => ({
                     id: deck.id,
-                    label: `${deck.title} · ${deck.page_count} 页`,
+                    label: `${deck.title} | ${deck.page_count} 页`,
                   }))
                 : (generateOptions?.sources ?? []).map((source) => ({
                     id: source.id,
@@ -980,7 +980,7 @@ export function MindmapWorkbench({
                           className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-caption text-ink hover:bg-surface-hover"
                         >
                           <span className="min-w-0 flex-1 truncate">{node.title}</span>
-                          <span className="mono text-[10px] text-faint">
+                          <span className="mono text-micro text-faint">
                             {node.node_type}
                           </span>
                         </button>
@@ -1048,7 +1048,7 @@ export function MindmapWorkbench({
                     className={cn(
                       "h-1.5 w-1.5 rounded-full",
                       saveState === "saving"
-                        ? "animate-pulse bg-amber"
+                        ? "animate-pulse bg-amber motion-reduce:animate-none"
                         : saveState === "error"
                           ? "bg-cinnabar"
                           : "bg-signal",
@@ -1056,8 +1056,8 @@ export function MindmapWorkbench({
                   />
                   {saveLabel}
                 </span>
-                <span className="mono text-[10px] text-faint">
-                  v{graph.version} · r{graph.latest_revision_no}
+                <span className="mono text-micro text-faint">
+                  v{graph.version} | r{graph.latest_revision_no}
                 </span>
               </span>
             </div>
@@ -1098,7 +1098,7 @@ export function MindmapWorkbench({
                 聚焦选中（F）
               </Button>
               <span className="ml-auto text-caption text-faint">
-                {graph.nodes.length} 节点 · {graph.edges.length} 关系线
+                {graph.nodes.length} 节点 | {graph.edges.length} 关系线
               </span>
             </div>
 
@@ -1138,8 +1138,8 @@ export function MindmapWorkbench({
             />
             </div>
 
-            <p className="mt-1.5 shrink-0 truncate text-[9px] text-faint">
-              拖拽画布平移 · 滚轮缩放 · Enter 同级 · Tab 子级 · Space/F2 编辑 · Delete 删除 · F 聚焦 · Ctrl/⌘ F 搜索
+            <p className="mt-1.5 shrink-0 truncate text-micro text-faint">
+              拖拽画布平移，滚轮缩放；键盘：Enter 同级、Tab 子级、Space/F2 编辑、Delete 删除、F 聚焦、Ctrl/⌘ F 搜索
             </p>
           </div>
 
@@ -1147,7 +1147,7 @@ export function MindmapWorkbench({
             <button
               type="button"
               aria-label="关闭检查器"
-              className="fixed inset-0 top-14 z-30 bg-ink/30 backdrop-blur-[1px] xl:hidden"
+              className="fixed inset-0 top-14 z-30 bg-ink/30  xl:hidden"
               onClick={() => {
                 setSelectedId(null);
                 setSelectedEdgeId(null);
@@ -1159,12 +1159,12 @@ export function MindmapWorkbench({
             className={cn(
               "w-[340px] shrink-0 flex-col overflow-hidden border-l border-line bg-surface",
               inspectorOpen
-                ? "fixed inset-y-0 right-0 top-14 z-40 flex w-[90vw] max-w-sm shadow-2xl xl:static xl:z-auto xl:w-[340px] xl:max-w-none"
+                ? "fixed inset-y-0 right-0 top-14 z-40 flex w-[90vw] max-w-sm shadow-modal xl:static xl:z-auto xl:w-[340px] xl:max-w-none"
                 : "hidden",
             )}
           >
             <div className="flex h-10 shrink-0 items-center justify-between border-b border-line px-3 xl:hidden">
-              <span className="text-[11px] font-semibold text-ink">节点详情</span>
+              <span className="text-micro font-semibold text-ink">节点详情</span>
               <button
                 type="button"
                 onClick={() => {
@@ -1237,10 +1237,10 @@ export function MindmapWorkbench({
                     <div className="mb-3 rounded-md border border-dashed border-line bg-paper/60 px-3 py-2">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="text-[9px] uppercase tracking-[0.16em] text-faint">
+                          <p className="text-micro text-faint">
                             收藏节点
                           </p>
-                          <p className="mt-0.5 truncate text-[12px] font-semibold text-ink">
+                          <p className="mt-0.5 truncate text-caption font-semibold text-ink">
                             {selectedNode.title}
                           </p>
                         </div>
@@ -1258,7 +1258,7 @@ export function MindmapWorkbench({
                               );
                               event.dataTransfer.effectAllowed = "copy";
                             }}
-                            className="inline-flex h-7 cursor-grab items-center gap-1 rounded-full border border-line bg-surface px-2 text-[10px] text-muted hover:border-signal/50 hover:text-signal active:cursor-grabbing"
+                            className="inline-flex h-7 cursor-grab items-center gap-1 rounded-full border border-line bg-surface px-2 text-micro text-muted hover:border-signal/50 hover:text-signal active:cursor-grabbing"
                             title="拖到智能笔记本投放区收藏"
                           >
                             ⠿ 拖拽
@@ -1272,7 +1272,7 @@ export function MindmapWorkbench({
                                 id: selectedNode.id,
                               })
                             }
-                            className="inline-flex h-7 items-center gap-1 rounded-full bg-ink px-2 text-[10px] font-medium text-paper hover:bg-ink/90 disabled:opacity-50"
+                            className="inline-flex h-7 items-center gap-1 rounded-full bg-ink px-2 text-micro font-medium text-paper hover:bg-ink/90 disabled:opacity-50"
                           >
                             <Icon name="star" size={11} />
                             收藏
@@ -1318,7 +1318,7 @@ export function MindmapWorkbench({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 px-4">
           <div className="w-full max-w-md rounded-md border border-line bg-surface shadow-modal">
             <div className="border-b border-line px-5 py-3">
-              <h2 className="text-[15px] font-semibold text-ink">选择关系类型</h2>
+              <h2 className="text-body font-semibold text-ink">选择关系类型</h2>
               <p className="mt-0.5 text-caption text-muted">
                 关系线会写入 mindmap_edges，并立即生成新版本。
               </p>
@@ -1334,7 +1334,7 @@ export function MindmapWorkbench({
                   <span className="block font-medium">
                     {RELATION_LABELS[relation]}
                   </span>
-                  <span className="mono text-[10px] text-faint">{relation}</span>
+                  <span className="mono text-micro text-faint">{relation}</span>
                 </button>
               ))}
             </div>
@@ -1380,7 +1380,7 @@ function EdgePanel({
   return (
     <div className="rounded-md border border-iris/30 bg-surface px-4 py-3">
       <div className="flex items-center justify-between">
-        <p className="text-caption font-semibold uppercase tracking-wider text-iris">
+        <p className="text-caption font-semibold text-iris">
           关系线
         </p>
         <button type="button" onClick={onClose} className="text-faint hover:text-ink">
@@ -1398,7 +1398,7 @@ function EdgePanel({
         >
           {RELATIONS.map((value) => (
             <option key={value} value={value}>
-              {RELATION_LABELS[value]} · {value}
+              {RELATION_LABELS[value]} | {value}
             </option>
           ))}
         </select>
@@ -1471,7 +1471,7 @@ function HistoryPanel({
               <span className="min-w-0 flex-1 text-caption text-muted">
                 <span className="block">{new Date(revision.created_at).toLocaleString("zh-CN")}</span>
                 <span className="text-faint">
-                  {revision.node_count} 节点 · {revision.edge_count} 关系线
+                  {revision.node_count} 节点 | {revision.edge_count} 关系线
                 </span>
               </span>
               {revision.revision_no === currentRevision ? (

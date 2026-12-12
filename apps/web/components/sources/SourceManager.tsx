@@ -6,6 +6,7 @@ import { DragEvent, useEffect, useMemo, useRef, useState } from "react";
 
 import { Icon } from "@/components/icons";
 import { StatusBadge } from "@/components/ui/Badge";
+import { buttonClass } from "@/components/ui/Button";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
 import {
@@ -225,7 +226,7 @@ async function uploadOne(
     }),
   });
   if (!written.ok) throw new Error(written.error);
-  onStage("done", 100, `已解析 ${extraction.pages.length} 页 · ${extraction.characters} 字符`);
+  onStage("done", 100, `已解析 ${extraction.pages.length} 页 | ${extraction.characters} 字符`);
 }
 
 export function SourceManager({
@@ -241,6 +242,7 @@ export function SourceManager({
 }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const sortRef = useRef<HTMLDetailsElement | null>(null);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<(typeof STATUS_GROUPS)[number]["key"]>("all");
   const [sort, setSort] = useState<(typeof SORTS)[number]["key"]>("newest");
@@ -294,6 +296,8 @@ export function SourceManager({
       return sort === "oldest" ? left - right : right - left;
     });
   }, [query, sort, sources, status]);
+
+  const effectiveView = view === "card" && visible.length >= 3 ? "card" : "table";
 
   function patchUpload(id: string, patch: Partial<UploadItem>) {
     setUploads((items) => items.map((item) => (item.id === id ? { ...item, ...patch } : item)));
@@ -389,7 +393,7 @@ export function SourceManager({
         <div className="absolute right-1 top-8 z-40 w-44 overflow-hidden rounded-md border border-line bg-surface py-1 shadow-lg">
           <Link
             href={sourceHref(source)}
-            className="flex items-center gap-2 px-3 py-1.5 text-[11px] text-ink hover:bg-surface-hover"
+            className="flex items-center gap-2 px-3 py-1.5 text-micro text-ink hover:bg-surface-hover"
             onClick={() => setMenuId(null)}
           >
             <Icon name="presentation" size={13} />
@@ -397,7 +401,7 @@ export function SourceManager({
           </Link>
           <a
             href={`/api/backend/api/v1/sources/${source.id}/download`}
-            className="flex items-center gap-2 px-3 py-1.5 text-[11px] text-ink hover:bg-surface-hover"
+            className="flex items-center gap-2 px-3 py-1.5 text-micro text-ink hover:bg-surface-hover"
             onClick={() => setMenuId(null)}
           >
             <Icon name="download" size={13} />
@@ -405,7 +409,7 @@ export function SourceManager({
           </a>
           <Link
             href={`/w/${workspaceId}/ask`}
-            className="flex items-center gap-2 px-3 py-1.5 text-[11px] text-ink hover:bg-surface-hover"
+            className="flex items-center gap-2 px-3 py-1.5 text-micro text-ink hover:bg-surface-hover"
             onClick={() => setMenuId(null)}
           >
             <Icon name="sparkles" size={13} />
@@ -417,7 +421,7 @@ export function SourceManager({
               setMenuId(null);
               setDeleteTarget(source);
             }}
-            className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[11px] text-cinnabar hover:bg-cinnabar/5"
+            className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-micro text-cinnabar hover:bg-cinnabar/5"
           >
             <Icon name="trash" size={13} />
             删除资料
@@ -443,13 +447,13 @@ export function SourceManager({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-[22px] font-semibold text-ink">资料管理</h1>
-            <span className="rounded-full border border-line bg-surface px-2 py-0.5 text-[10px] text-muted">
+            <h1 className="font-display text-h2 font-semibold text-ink">资料管理</h1>
+            <span className="rounded-full border border-line bg-surface px-2 py-0.5 text-micro text-muted">
               {workspaceName}
             </span>
           </div>
-          <p className="mt-1 text-[12px] leading-5 text-muted">
-            上传、解析与阅读进度都来自真实接口；支持 PDF / TXT / MD，单文件 25 MB。
+          <p className="mt-1 text-caption leading-5 text-muted">
+            上传、解析与阅读进度都来自真实接口；解析失败会保留原因，不会静默重试。
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -459,10 +463,10 @@ export function SourceManager({
                 key={mode}
                 type="button"
                 onClick={() => setView(mode)}
-                aria-pressed={view === mode}
+                aria-pressed={effectiveView === mode}
                 className={cn(
-                  "inline-flex h-7 items-center gap-1 rounded-xs px-2 text-[11px] font-medium transition-colors",
-                  view === mode ? "bg-ink text-paper" : "text-muted hover:text-ink",
+                  "inline-flex h-8 items-center gap-1 rounded-xs px-2 text-micro font-medium transition-colors",
+                  effectiveView === mode ? "bg-ink text-paper" : "text-muted hover:text-ink",
                 )}
               >
                 <Icon name={mode === "card" ? "columns" : "list"} size={12} />
@@ -473,9 +477,9 @@ export function SourceManager({
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            className="inline-flex h-9 items-center gap-1.5 rounded-sm bg-signal px-3 text-[12px] font-medium text-white hover:bg-signal/90"
+            className={buttonClass("primary", "md")}
           >
-            <Icon name="upload" size={14} />
+            <Icon name="upload" size={15} />
             上传资料
           </button>
           <input
@@ -493,7 +497,7 @@ export function SourceManager({
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <dl className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-3 border-y border-line py-3">
         {[
           { label: "资料总数", value: String(sources.length), icon: "file-text" as const },
           { label: "已解析", value: String(stats.ready), icon: "check-circle" as const },
@@ -504,20 +508,15 @@ export function SourceManager({
             icon: "database" as const,
           },
         ].map((item) => (
-          <div
-            key={item.label}
-            className="flex items-center gap-2.5 rounded-md border border-line bg-surface px-3 py-2.5"
-          >
-            <span className="flex h-7 w-7 items-center justify-center rounded-sm bg-surface-hover text-muted">
-              <Icon name={item.icon} size={14} />
-            </span>
+          <div key={item.label} className="flex items-center gap-2">
+            <Icon name={item.icon} size={14} className="text-faint" />
             <div>
-              <p className="text-[10px] text-faint">{item.label}</p>
-              <p className="mono text-[14px] font-semibold text-ink">{item.value}</p>
+              <dt className="text-caption text-faint">{item.label}</dt>
+              <dd className="mono text-small font-medium text-ink">{item.value}</dd>
             </div>
           </div>
         ))}
-      </div>
+      </dl>
 
       <div className="mt-4 flex flex-col gap-2 rounded-lg border border-line bg-surface px-3 py-2.5 lg:flex-row lg:items-center">
         <label className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-sm border border-line bg-paper/60 px-2">
@@ -526,13 +525,13 @@ export function SourceManager({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="搜索标题、文件名或类型"
-            className="min-w-0 flex-1 bg-transparent text-[12px] text-ink outline-none placeholder:text-faint"
+            className="min-w-0 flex-1 bg-transparent text-caption text-ink outline-none placeholder:text-faint"
           />
           {query ? (
             <button
               type="button"
               onClick={() => setQuery("")}
-              className="text-[10px] text-faint hover:text-ink"
+              className="text-micro text-faint hover:text-ink"
             >
               清空
             </button>
@@ -544,8 +543,9 @@ export function SourceManager({
               key={group.key}
               type="button"
               onClick={() => setStatus(group.key)}
+              aria-pressed={status === group.key}
               className={cn(
-                "inline-flex h-7 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[10px] font-medium transition-colors",
+                "inline-flex h-8 shrink-0 items-center gap-1 rounded-sm border px-2.5 text-micro font-medium transition-colors focus-ring",
                 status === group.key
                   ? "border-ink bg-ink text-paper"
                   : "border-line bg-surface text-muted hover:text-ink",
@@ -560,25 +560,39 @@ export function SourceManager({
             </button>
           ))}
         </div>
-        <label className="flex h-8 shrink-0 items-center gap-1.5 rounded-sm border border-line bg-surface px-2">
-          <Icon name="sort" size={12} className="text-faint" />
-          <select
-            value={sort}
-            onChange={(event) => setSort(event.target.value as typeof sort)}
-            className="bg-transparent text-[11px] text-ink outline-none"
-            aria-label="排序"
-          >
+        <details ref={sortRef} className="relative shrink-0">
+          <summary className="focus-ring flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-sm border border-line bg-surface px-2 text-micro text-ink [&::-webkit-details-marker]:hidden">
+            <Icon name="sort" size={12} className="text-faint" />
+            <span>{SORTS.find((option) => option.key === sort)?.label}</span>
+            <Icon name="chevron-down" size={12} className="text-faint" />
+          </summary>
+          <div className="absolute right-0 z-20 mt-1 w-36 rounded-md border border-line bg-surface p-1 shadow-pop">
             {SORTS.map((option) => (
-              <option key={option.key} value={option.key}>
+              <button
+                key={option.key}
+                type="button"
+                aria-pressed={sort === option.key}
+                onClick={() => {
+                  setSort(option.key);
+                  sortRef.current?.removeAttribute("open");
+                }}
+                className={cn(
+                  "flex w-full items-center justify-between rounded-xs px-2 py-1.5 text-left text-micro transition-colors",
+                  sort === option.key
+                    ? "bg-primary-soft font-medium text-primary"
+                    : "text-muted hover:bg-surface-hover hover:text-ink",
+                )}
+              >
                 {option.label}
-              </option>
+                {sort === option.key ? <Icon name="check" size={12} /> : null}
+              </button>
             ))}
-          </select>
-        </label>
+          </div>
+        </details>
       </div>
 
       {pageError ? (
-        <div className="mt-3 flex items-center justify-between gap-2 rounded-md border border-cinnabar/30 bg-cinnabar/5 px-3 py-2 text-[11px] text-cinnabar">
+        <div className="mt-3 flex items-center justify-between gap-2 rounded-md border border-cinnabar/30 bg-cinnabar/5 px-3 py-2 text-micro text-cinnabar">
           <span>{pageError}</span>
           <button type="button" onClick={() => setPageError("")} className="text-cinnabar/70">
             关闭
@@ -591,10 +605,10 @@ export function SourceManager({
           <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-surface-hover text-faint">
             <Icon name="file-text" size={18} />
           </span>
-          <p className="mt-3 text-[13px] font-medium text-ink">
+          <p className="mt-3 text-small font-medium text-ink">
             {sources.length === 0 ? "还没有资料" : "没有符合筛选条件的资料"}
           </p>
-          <p className="mt-1 text-[11px] text-muted">
+          <p className="mt-1 text-micro text-muted">
             {sources.length === 0
               ? "把 PDF / TXT / MD 拖进页面，或点右上角上传。"
               : "试试清空搜索或切换状态筛选。"}
@@ -603,9 +617,9 @@ export function SourceManager({
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-sm border border-line bg-surface px-3 text-[11px] text-ink hover:border-signal/40"
+              className={cn(buttonClass("secondary", "sm"), "mt-3")}
             >
-              <Icon name="upload" size={12} />
+              <Icon name="upload" size={13} />
               选择文件
             </button>
           ) : (
@@ -615,13 +629,13 @@ export function SourceManager({
                 setQuery("");
                 setStatus("all");
               }}
-              className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-sm border border-line bg-surface px-3 text-[11px] text-ink"
+              className={cn(buttonClass("primary", "sm"), "mt-3")}
             >
               清空筛选
             </button>
           )}
         </div>
-      ) : view === "card" ? (
+      ) : effectiveView === "card" ? (
         <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {visible.map((source) => {
             const meta = readMeta(source);
@@ -640,17 +654,17 @@ export function SourceManager({
                     )}
                   >
                     <Icon name="file-text" size={16} />
-                    <span className="mono text-[9px] font-semibold tracking-wide">{kind}</span>
+                    <span className="mono text-micro font-semibold ">{kind}</span>
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start gap-1">
-                      <h3 className="line-clamp-2 flex-1 text-[13px] font-semibold leading-5 text-ink">
+                      <h3 className="line-clamp-2 flex-1 text-small font-semibold leading-5 text-ink">
                         {source.title}
                       </h3>
                       <button
                         type="button"
                         onClick={() => setMenuId(menuId === source.id ? null : source.id)}
-                        className="focus-ring flex h-6 w-6 shrink-0 items-center justify-center rounded-sm text-faint hover:bg-surface-hover hover:text-ink"
+                        className="focus-ring flex h-10 w-10 shrink-0 items-center justify-center rounded-sm text-faint hover:bg-surface-hover hover:text-ink md:h-8 md:w-8"
                         aria-label="资料操作"
                       >
                         <Icon name="dots" size={14} />
@@ -658,28 +672,28 @@ export function SourceManager({
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-1">
                       <StatusBadge status={source.status} />
-                      <span className="mono rounded-full border border-line px-1.5 py-0.5 text-[9px] text-muted">
+                      <span className="mono rounded-full border border-line px-1.5 py-0.5 text-micro text-muted">
                         {formatBytes(meta.size)}
                       </span>
                       {source.index_status !== "ready" ? (
-                        <span className="text-[9px] text-faint">
+                        <span className="text-micro text-faint">
                           {INDEX_LABELS[source.index_status] ?? source.index_status}
                         </span>
                       ) : null}
                     </div>
-                    <p className="mt-1.5 truncate text-[10px] text-faint">
-                      {formatDate(source.created_at)} · {workspaceName}
+                    <p className="mt-1.5 truncate text-micro text-faint">
+                      {formatDate(source.created_at)} | {workspaceName}
                     </p>
                   </div>
                 </div>
                 <div className="mt-auto border-t border-line px-3 py-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] text-faint">
+                    <span className="text-micro text-faint">
                       {progress
-                        ? `阅读进度 · 第 ${progress.pageIndex + 1}/${progress.pageTotal} 页`
+                        ? `阅读进度 | 第 ${progress.pageIndex + 1}/${progress.pageTotal} 页`
                         : "阅读进度"}
                     </span>
-                    <span className="mono text-[10px] text-muted">
+                    <span className="mono text-micro text-muted">
                       {progress ? `${progress.percent}%` : "未开始"}
                     </span>
                   </div>
@@ -689,17 +703,18 @@ export function SourceManager({
                   <div className="mt-2 flex items-center gap-2">
                     <Link
                       href={sourceHref(source)}
-                      className="inline-flex h-7 flex-1 items-center justify-center gap-1 rounded-sm border border-line bg-surface text-[11px] font-medium text-ink hover:border-signal/40 hover:text-signal"
+                      className={cn(buttonClass("secondary", "sm"), "flex-1")}
                     >
-                      <Icon name="book-open" size={12} />
+                      <Icon name="book-open" size={13} />
                       {progress ? "继续阅读" : "生成解读"}
                     </Link>
                     <a
                       href={`/api/backend/api/v1/sources/${source.id}/download`}
-                      className="inline-flex h-7 items-center gap-1 rounded-sm px-2 text-[10px] text-muted hover:bg-surface-hover hover:text-ink"
+                      className="focus-ring inline-flex h-8 w-8 items-center justify-center rounded-sm text-muted hover:bg-surface-hover hover:text-ink"
                       title="下载原文"
+                      aria-label="下载原文"
                     >
-                      <Icon name="download" size={12} />
+                      <Icon name="download" size={13} />
                     </a>
                   </div>
                 </div>
@@ -734,26 +749,26 @@ export function SourceManager({
                       <div className="flex min-w-0 items-center gap-2">
                         <span
                           className={cn(
-                            "mono flex h-9 w-7 shrink-0 items-center justify-center rounded-xs border bg-gradient-to-b text-[8px] font-semibold",
+                            "mono flex h-9 w-7 shrink-0 items-center justify-center rounded-xs border bg-gradient-to-b text-micro font-semibold",
                             coverTone(kind),
                           )}
                         >
                           {kind}
                         </span>
                         <div className="min-w-0">
-                          <p className="line-clamp-1 text-[12px] font-medium text-ink">
+                          <p className="line-clamp-1 text-caption font-medium text-ink">
                             {source.title}
                           </p>
-                          <p className="mono text-[9px] text-faint">
+                          <p className="mono text-micro text-faint">
                             {meta.filename ?? "file"}
                           </p>
                         </div>
                       </div>
                     </TD>
                     <TD className="hidden sm:table-cell">
-                      <span className="text-[11px] text-muted">{kind}</span>
+                      <span className="text-micro text-muted">{kind}</span>
                     </TD>
-                    <TD className="mono hidden md:table-cell text-[11px] text-muted">
+                    <TD className="mono hidden md:table-cell text-micro text-muted">
                       {formatBytes(meta.size)}
                     </TD>
                     <TD>
@@ -761,15 +776,15 @@ export function SourceManager({
                         <StatusBadge status={source.status} />
                       </span>
                     </TD>
-                    <TD className="hidden whitespace-nowrap text-[11px] text-muted lg:table-cell">
+                    <TD className="hidden whitespace-nowrap text-micro text-muted lg:table-cell">
                       {formatDate(source.created_at)}
                     </TD>
-                    <TD className="hidden xl:table-cell text-[11px] text-muted">
+                    <TD className="hidden xl:table-cell text-micro text-muted">
                       {workspaceName}
                     </TD>
                     <TD>
                       <div className="w-24">
-                        <div className="flex items-center justify-between text-[9px] text-faint">
+                        <div className="flex items-center justify-between text-micro text-faint">
                           <span>{progress ? `${progress.pageIndex + 1}/${progress.pageTotal}` : "未开始"}</span>
                           <span className="mono">{progress ? `${progress.percent}%` : "—"}</span>
                         </div>
@@ -780,25 +795,27 @@ export function SourceManager({
                       <div className="flex items-center justify-end gap-1">
                         <Link
                           href={sourceHref(source)}
-                          className="inline-flex h-7 items-center gap-1 rounded-sm border border-line px-2 text-[10px] text-ink hover:border-signal/40 hover:text-signal"
+                          className={buttonClass("secondary", "sm")}
                         >
-                          <Icon name="book-open" size={11} />
+                          <Icon name="book-open" size={13} />
                           阅读
                         </Link>
                         <a
                           href={`/api/backend/api/v1/sources/${source.id}/download`}
-                          className="flex h-7 w-7 items-center justify-center rounded-sm text-muted hover:bg-surface-hover hover:text-ink"
+                          className="focus-ring flex h-8 w-8 items-center justify-center rounded-sm text-muted hover:bg-surface-hover hover:text-ink"
                           title="下载"
+                          aria-label="下载原文"
                         >
-                          <Icon name="download" size={12} />
+                          <Icon name="download" size={13} />
                         </a>
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(source)}
-                          className="flex h-7 w-7 items-center justify-center rounded-sm text-muted hover:bg-cinnabar/10 hover:text-cinnabar"
+                          className="focus-ring flex h-8 w-8 items-center justify-center rounded-sm text-muted hover:bg-cinnabar/10 hover:text-cinnabar"
                           title="删除"
+                          aria-label="删除资料"
                         >
-                          <Icon name="trash" size={12} />
+                          <Icon name="trash" size={13} />
                         </button>
                       </div>
                     </TD>
@@ -810,7 +827,7 @@ export function SourceManager({
         </div>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed border-line bg-surface/50 px-3 py-2.5 text-[10px] text-faint">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed border-line bg-surface/50 px-3 py-2.5 text-micro text-faint">
         <span className="inline-flex items-center gap-1.5">
           <Icon name="upload" size={12} />
           拖拽 PDF / TXT / MD 到页面任意位置即可上传，进度实时显示。
@@ -819,25 +836,24 @@ export function SourceManager({
       </div>
 
       {dragActive ? (
-        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-ink/25 p-6 backdrop-blur-[1px]">
-          <div className="flex w-full max-w-lg flex-col items-center rounded-xl border-2 border-dashed border-signal bg-surface px-8 py-12 text-center shadow-2xl">
+        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-6">
+          <div className="flex w-full max-w-lg flex-col items-center rounded-xl border-2 border-dashed border-signal bg-surface px-8 py-12 text-center">
             <Icon name="upload" size={26} className="text-signal" />
-            <p className="mt-3 text-[15px] font-semibold text-ink">松开以上传资料</p>
-            <p className="mt-1 text-[11px] text-muted">支持多个文件 · PDF / TXT / MD · 单文件 25 MB</p>
+            <p className="mt-3 text-body font-semibold text-ink">松开以上传资料</p>
           </div>
         </div>
       ) : null}
 
       {uploads.length > 0 ? (
-        <div className="fixed bottom-4 right-4 z-50 w-[min(360px,calc(100vw-2rem))] overflow-hidden rounded-lg border border-line bg-surface shadow-xl">
+        <div className="fixed bottom-4 right-4 z-50 w-[min(360px,calc(100vw-2rem))] overflow-hidden rounded-lg bg-surface shadow-modal">
           <div className="flex items-center justify-between border-b border-line px-3 py-2">
-            <span className="text-[11px] font-semibold text-ink">
-              上传队列 · {uploads.filter((item) => item.stage !== "done").length} 个进行中
+            <span className="text-micro font-semibold text-ink">
+              上传队列 | {uploads.filter((item) => item.stage !== "done").length} 个进行中
             </span>
             <button
               type="button"
               onClick={() => setUploads((items) => items.filter((item) => item.stage !== "done"))}
-              className="text-[10px] text-faint hover:text-ink"
+              className="text-micro text-faint hover:text-ink"
             >
               收起已完成
             </button>
@@ -846,10 +862,10 @@ export function SourceManager({
             {uploads.map((item) => (
               <div key={item.id} className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate text-[10px] text-ink">{item.name}</span>
+                  <span className="min-w-0 flex-1 truncate text-micro text-ink">{item.name}</span>
                   <span
                     className={cn(
-                      "shrink-0 text-[9px]",
+                      "shrink-0 text-micro",
                       item.stage === "error" ? "text-cinnabar" : item.stage === "done" ? "text-sage" : "text-faint",
                     )}
                   >
@@ -872,26 +888,26 @@ export function SourceManager({
           <button
             type="button"
             aria-label="取消删除"
-            className="absolute inset-0 bg-ink/35 backdrop-blur-[1px]"
+            className="absolute inset-0 bg-ink/35"
             onClick={() => setDeleteTarget(null)}
           />
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-source-title"
-            className="relative w-full max-w-sm rounded-lg border border-line bg-surface p-4 shadow-2xl"
+            className="relative w-full max-w-sm rounded-lg bg-surface p-4 shadow-modal"
           >
-            <h2 id="delete-source-title" className="text-[14px] font-semibold text-ink">
+            <h2 id="delete-source-title" className="text-small font-semibold text-ink">
               删除这份资料？
             </h2>
-            <p className="mt-1.5 text-[11px] leading-5 text-muted">
+            <p className="mt-1.5 text-micro leading-5 text-muted">
               “{deleteTarget.title}”及其解析分页、解读与引用会一并删除。此操作不可撤销。
             </p>
             <div className="mt-3 flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setDeleteTarget(null)}
-                className="inline-flex h-8 items-center rounded-sm border border-line px-3 text-[11px] text-ink"
+                className={buttonClass("secondary", "sm")}
               >
                 取消
               </button>
@@ -899,9 +915,9 @@ export function SourceManager({
                 type="button"
                 onClick={() => void removeSource()}
                 disabled={deleting}
-                className="inline-flex h-8 items-center gap-1.5 rounded-sm bg-cinnabar px-3 text-[11px] font-medium text-white disabled:opacity-50"
+                className={buttonClass("danger", "sm")}
               >
-                <Icon name="trash" size={12} />
+                <Icon name="trash" size={13} />
                 {deleting ? "删除中" : "确认删除"}
               </button>
             </div>

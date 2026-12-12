@@ -34,7 +34,7 @@ export function Topbar({
 
         <Link
           href="/w"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-[13px] font-semibold text-white md:hidden"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-small font-semibold text-white md:hidden"
           aria-label="知识平台"
         >
           知

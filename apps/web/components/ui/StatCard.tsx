@@ -34,7 +34,7 @@ export function StatCard({
           </span>
         ) : null}
       </div>
-      <p className="mono mt-2 text-[24px] font-medium leading-8 text-ink">{value}</p>
+      <p className="mono mt-2 text-h2 font-medium leading-8 text-ink">{value}</p>
       {hint ? <p className="mt-1 text-caption text-faint">{hint}</p> : null}
     </div>
   );

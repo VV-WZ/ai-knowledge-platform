@@ -507,7 +507,7 @@ export function MemoryWorkbench() {
 
       {notice ? (
         <div
-          className={`mt-4 rounded-sm border px-4 py-3 text-[13px] ${
+          className={`mt-4 rounded-sm border px-4 py-3 text-small ${
             notice.tone === "ok"
               ? "border-sage/30 bg-sage/10 text-sage"
               : notice.tone === "warn"
@@ -525,7 +525,7 @@ export function MemoryWorkbench() {
       ) : null}
 
       {undoFact ? (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line bg-surface px-4 py-2 text-[13px] text-muted">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line bg-surface px-4 py-2 text-small text-muted">
           <span className="truncate">已删除「{undoFact.content.slice(0, 48)}」</span>
           <Button variant="accent" size="sm" onClick={() => void undoDelete()}>
             撤销删除
@@ -555,7 +555,7 @@ export function MemoryWorkbench() {
             <CardContent className="space-y-3">
               <div className="grid gap-2 sm:grid-cols-4">
                 <select
-                  className="h-9 rounded-sm border border-line bg-surface px-2 text-[13px] text-ink"
+                  className="h-9 rounded-sm border border-line bg-surface px-2 text-small text-ink"
                   value={workspaceFilter}
                   onChange={(event) => setWorkspaceFilter(event.target.value)}
                 >
@@ -567,7 +567,7 @@ export function MemoryWorkbench() {
                   ))}
                 </select>
                 <select
-                  className="h-9 rounded-sm border border-line bg-surface px-2 text-[13px] text-ink"
+                  className="h-9 rounded-sm border border-line bg-surface px-2 text-small text-ink"
                   value={scopeFilter}
                   onChange={(event) => setScopeFilter(event.target.value)}
                 >
@@ -576,7 +576,7 @@ export function MemoryWorkbench() {
                   <option value="workspace">工作区级</option>
                 </select>
                 <select
-                  className="h-9 rounded-sm border border-line bg-surface px-2 text-[13px] text-ink"
+                  className="h-9 rounded-sm border border-line bg-surface px-2 text-small text-ink"
                   value={categoryFilter}
                   onChange={(event) => setCategoryFilter(event.target.value)}
                 >
@@ -588,7 +588,7 @@ export function MemoryWorkbench() {
                   ))}
                 </select>
                 <input
-                  className="h-9 rounded-sm border border-line bg-surface px-3 text-[13px] text-ink outline-none focus:border-signal"
+                  className="h-9 rounded-sm border border-line bg-surface px-3 text-small text-ink outline-none focus:border-signal"
                   placeholder="搜索记忆内容…"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
@@ -632,7 +632,7 @@ export function MemoryWorkbench() {
                       {editingId === fact.id ? (
                         <div className="mt-2 space-y-2">
                           <textarea
-                            className="min-h-20 w-full rounded-sm border border-line bg-surface px-3 py-2 text-[13px] leading-6 text-ink outline-none focus:border-signal"
+                            className="min-h-20 w-full rounded-sm border border-line bg-surface px-3 py-2 text-small leading-6 text-ink outline-none focus:border-signal"
                             value={editingText}
                             onChange={(event) => setEditingText(event.target.value)}
                           />
@@ -651,7 +651,7 @@ export function MemoryWorkbench() {
                           </div>
                         </div>
                       ) : (
-                        <p className="mt-2 whitespace-pre-wrap break-words text-[13px] leading-6 text-ink">
+                        <p className="mt-2 whitespace-pre-wrap break-words text-small leading-6 text-ink">
                           {fact.content}
                         </p>
                       )}
@@ -717,28 +717,28 @@ export function MemoryWorkbench() {
               <Badge tone="muted">v{profile?.version ?? 1}</Badge>
             </CardHeader>
             <CardContent className="grid gap-4 md:grid-cols-2">
-              <label className="text-[13px] text-muted">
+              <label className="text-small text-muted">
                 学习偏好
                 <textarea
-                  className="mt-1 min-h-28 w-full rounded-sm border border-line bg-surface px-3 py-2 text-[13px] leading-6 text-ink outline-none focus:border-signal"
+                  className="mt-1 min-h-28 w-full rounded-sm border border-line bg-surface px-3 py-2 text-small leading-6 text-ink outline-none focus:border-signal"
                   placeholder="例如：先看结构图，再看公式推导"
                   value={prefText}
                   onChange={(event) => setPrefText(event.target.value)}
                 />
               </label>
-              <label className="text-[13px] text-muted">
+              <label className="text-small text-muted">
                 长期学习目标
                 <textarea
-                  className="mt-1 min-h-28 w-full rounded-sm border border-line bg-surface px-3 py-2 text-[13px] leading-6 text-ink outline-none focus:border-signal"
+                  className="mt-1 min-h-28 w-full rounded-sm border border-line bg-surface px-3 py-2 text-small leading-6 text-ink outline-none focus:border-signal"
                   placeholder="例如：完成 MSRS-SLAM 复现与实验对比"
                   value={goalText}
                   onChange={(event) => setGoalText(event.target.value)}
                 />
               </label>
-              <label className="text-[13px] text-muted md:col-span-2">
+              <label className="text-small text-muted md:col-span-2">
                 画像摘要
                 <textarea
-                  className="mt-1 min-h-20 w-full rounded-sm border border-line bg-surface px-3 py-2 text-[13px] leading-6 text-ink outline-none focus:border-signal"
+                  className="mt-1 min-h-20 w-full rounded-sm border border-line bg-surface px-3 py-2 text-small leading-6 text-ink outline-none focus:border-signal"
                   placeholder="可选：用一段话描述你的学习方式"
                   value={summaryText}
                   onChange={(event) => setSummaryText(event.target.value)}
@@ -768,7 +768,7 @@ export function MemoryWorkbench() {
             <CardContent className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 <select
-                  className="h-9 rounded-sm border border-line bg-surface px-2 text-[13px] text-ink"
+                  className="h-9 rounded-sm border border-line bg-surface px-2 text-small text-ink"
                   value={actionWorkspace}
                   onChange={(event) => setActionWorkspace(event.target.value)}
                 >
@@ -797,7 +797,7 @@ export function MemoryWorkbench() {
               </div>
 
               {preview && preview.operations.length === 0 ? (
-                <p className="text-[13px] text-muted">没有发现可整理的候选，当前记忆保持原样。</p>
+                <p className="text-small text-muted">没有发现可整理的候选，当前记忆保持原样。</p>
               ) : null}
 
               {preview?.operations.map((op, index) => (
@@ -819,15 +819,15 @@ export function MemoryWorkbench() {
                       </Badge>
                     ) : null}
                   </div>
-                  <p className="mt-1 text-[12px] leading-5 text-muted">{op.reason}</p>
+                  <p className="mt-1 text-caption leading-5 text-muted">{op.reason}</p>
                   {op.result ? (
-                    <p className="mt-1 rounded-xs bg-surface px-2 py-1.5 text-[12px] leading-5 text-ink">
+                    <p className="mt-1 rounded-xs bg-surface px-2 py-1.5 text-caption leading-5 text-ink">
                       合并后：{op.result}
                     </p>
                   ) : null}
                   <div className="mt-2 space-y-1">
                     {op.facts.map((fact) => (
-                      <div key={fact.id} className="flex items-start gap-2 text-[12px] text-muted">
+                      <div key={fact.id} className="flex items-start gap-2 text-caption text-muted">
                         <Badge tone={fact.locked ? "signal" : "muted"}>
                           {fact.locked ? "用户保存" : "自动"}
                         </Badge>
@@ -839,7 +839,7 @@ export function MemoryWorkbench() {
               ))}
 
               {applyResult ? (
-                <div className="rounded-sm border border-sage/30 bg-sage/10 px-3 py-2 text-[12px] text-sage">
+                <div className="rounded-sm border border-sage/30 bg-sage/10 px-3 py-2 text-caption text-sage">
                   已应用 {applyResult.applied} 条，跳过 {applyResult.skipped} 条。
                   {applyResult.results.map((item, index) => (
                     <p key={index}>
@@ -863,12 +863,12 @@ export function MemoryWorkbench() {
             </CardHeader>
             <CardContent className="space-y-2">
               {session?.note ? (
-                <p className="rounded-xs bg-paper px-2 py-2 text-[12px] leading-5 text-muted">
+                <p className="rounded-xs bg-paper px-2 py-2 text-caption leading-5 text-muted">
                   {session.note}
                 </p>
               ) : null}
               {groupedEvents.length === 0 ? (
-                <p className="text-[13px] text-muted">还没有学习痕迹。</p>
+                <p className="text-small text-muted">还没有学习痕迹。</p>
               ) : (
                 groupedEvents.map((event) => (
                   <div key={event.id} className="rounded-xs border border-line px-3 py-2">
@@ -876,7 +876,7 @@ export function MemoryWorkbench() {
                       <Badge tone="muted">{SURFACE_LABELS[event.surface] ?? event.surface}</Badge>
                       <span className="text-caption text-faint">{formatTime(event.occurred_at)}</span>
                     </div>
-                    <p className="mt-1 text-[12px] text-muted">{event.event_type}</p>
+                    <p className="mt-1 text-caption text-muted">{event.event_type}</p>
                     {event.workspace_name ? (
                       <p className="text-caption text-faint">{event.workspace_name}</p>
                     ) : null}
@@ -895,14 +895,14 @@ export function MemoryWorkbench() {
             </CardHeader>
             <CardContent className="space-y-2">
               <textarea
-                className="min-h-24 w-full rounded-sm border border-line bg-surface px-3 py-2 text-[13px] leading-6 text-ink outline-none focus:border-signal"
+                className="min-h-24 w-full rounded-sm border border-line bg-surface px-3 py-2 text-small leading-6 text-ink outline-none focus:border-signal"
                 placeholder="例如：MSRS-SLAM 的多传感器融合是本周复习重点"
                 value={newContent}
                 onChange={(event) => setNewContent(event.target.value)}
               />
               <div className="grid grid-cols-2 gap-2">
                 <select
-                  className="h-9 rounded-sm border border-line bg-surface px-2 text-[13px] text-ink"
+                  className="h-9 rounded-sm border border-line bg-surface px-2 text-small text-ink"
                   value={newCategory}
                   onChange={(event) => setNewCategory(event.target.value as MemoryCategory)}
                 >
@@ -913,7 +913,7 @@ export function MemoryWorkbench() {
                   ))}
                 </select>
                 <select
-                  className="h-9 rounded-sm border border-line bg-surface px-2 text-[13px] text-ink"
+                  className="h-9 rounded-sm border border-line bg-surface px-2 text-small text-ink"
                   value={newScope}
                   onChange={(event) => setNewScope(event.target.value as "account" | "workspace")}
                 >
@@ -923,7 +923,7 @@ export function MemoryWorkbench() {
               </div>
               {newScope === "workspace" ? (
                 <select
-                  className="h-9 w-full rounded-sm border border-line bg-surface px-2 text-[13px] text-ink"
+                  className="h-9 w-full rounded-sm border border-line bg-surface px-2 text-small text-ink"
                   value={actionWorkspace}
                   onChange={(event) => setActionWorkspace(event.target.value)}
                 >
@@ -935,7 +935,7 @@ export function MemoryWorkbench() {
                   ))}
                 </select>
               ) : null}
-              <label className="flex items-center gap-2 text-[12px] text-muted">
+              <label className="flex items-center gap-2 text-caption text-muted">
                 <input
                   type="checkbox"
                   checked={newLocked}
@@ -958,7 +958,7 @@ export function MemoryWorkbench() {
             </CardHeader>
             <CardContent className="space-y-2">
               <select
-                className="h-9 w-full rounded-sm border border-line bg-surface px-2 text-[13px] text-ink"
+                className="h-9 w-full rounded-sm border border-line bg-surface px-2 text-small text-ink"
                 value={actionWorkspace}
                 onChange={(event) => setActionWorkspace(event.target.value)}
               >

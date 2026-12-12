@@ -90,7 +90,7 @@ components/ui/ProgressBar.tsx
 
 | # | 问题 | 级别 | 反 AI 模板感 | 依据 | 预期改进 |
 | --- | --- | --- | --- | --- | --- |
-| S1 | 主色 `--primary #4f46e5` 与 `--iris #6366f1` 正是默认 Tailwind indigo。Open Design `craft/anti-ai-slop.md:18-22` 把它列为 **P0 级 AI 痕迹**（"exactly `#6366f1`, `#4f46e5` … Indigo is the textbook AI tell"） | P1 | **是（系统级最强信号）** | `globals.css:31-32,54`；`anti-ai-slop.md:18-22` | 保留令牌名换值：`--primary` → 更沉的墨蓝/靛青，`--iris` → 与主色拉开色相；一次性替换，不新增令牌名。需产品确认（`DESIGN.md` 附录 A2） |
+| S1 | 主色 `--primary #4f46e5` 与 `--iris #6366f1` 正是默认 Tailwind indigo。Open Design `craft/anti-ai-slop.md:18-22` 把它列为 **P0 级 AI 痕迹**（"exactly `#6366f1`, `#4f46e5` … Indigo is the textbook AI tell"） | P1 | **是（系统级最强信号）** | `globals.css:31-32,54`；`anti-ai-slop.md:18-22` | **决策（2026-12-13）：保留靛蓝是有意决策，不换色。** 令牌名与取值一律不动，`DESIGN.md` 的颜色章节继续以 `#4f46e5` / `#6366f1` 为准；本条不再作为待施工项，后续审查不得据此改色。 |
 | S2 | 字号令牌未落地：**612 处** `text-[Npx]` 任意值，**52 个文件** | P1 | 是（无级差的字号堆叠是模板感来源） | `Select-String 'text-\[[0-9]' -AllMatches` 统计 | 全部换成 8 档 `text-*`，最小 11px |
 | S3 | 大写 + 追踪字距的「眉标 / 标签」遍布全站：全站 `uppercase` **56 处 / 29 文件**，sloplint 判为 `FAIL 54/67` 的 **35 处** | P1 | **是**（Hallmark Floor 第 9 条明令禁止） | §1.2 原始命中 + `Select-String 'uppercase'` | 去掉 `uppercase` 与 `tracking-*`，11–12px 正常大小写 |
 | S4 | 中文标题使用负字距且行高低于 CJK 下限（32/40 = 1.25） | P1 | 是（中文行贴行是最典型的「机器排版」） | `globals.css:200`、`ui/PageHeader.tsx:37`（`tracking-tight` + `leading-tight`）；`craft/typography.md:40-56` | 中文标题字距归 0、行高 ≥1.3（32→44px） |

@@ -18,6 +18,7 @@ import {
   NODE_COLORS,
   NODE_TYPE_LABELS,
   RELATION_COLORS,
+  RELATION_DASH,
   RELATION_LABELS,
   type MindmapLayout,
 } from "@/components/mindmap/layout";
@@ -399,7 +400,7 @@ export const MindmapCanvas = forwardRef<CanvasHandle, Props>(function MindmapCan
                 fill="none"
                 stroke={color}
                 strokeWidth={selectedEdgeId === edge.id ? 2.6 : 1.8}
-                strokeDasharray="5 4"
+                strokeDasharray={RELATION_DASH[edge.relation_type]}
                 opacity={selectedEdgeId === edge.id ? 1 : 0.8}
               />
               <circle cx={labelX} cy={labelY + 6} r={2.5} fill={color} />
@@ -419,7 +420,7 @@ export const MindmapCanvas = forwardRef<CanvasHandle, Props>(function MindmapCan
               width: 84,
               height: 28,
             }}
-            title={`${RELATION_LABELS[edge.relation_type] ?? edge.relation_type}${edge.label ? ` · ${edge.label}` : ""}`}
+            title={`${RELATION_LABELS[edge.relation_type] ?? edge.relation_type}${edge.label ? ` | ${edge.label}` : ""}`}
             onClick={(event) => {
               event.stopPropagation();
               onSelectEdge(edge.id);
@@ -428,7 +429,7 @@ export const MindmapCanvas = forwardRef<CanvasHandle, Props>(function MindmapCan
           >
             {edge.label || RELATION_LABELS[edge.relation_type] ? (
               <span
-                className="pointer-events-none inline-flex max-w-[84px] -translate-y-1 items-center truncate rounded-xs border border-line bg-paper/95 px-1.5 py-0.5 text-[10px] text-muted"
+                className="pointer-events-none inline-flex max-w-[84px] -translate-y-1 items-center truncate rounded-xs border border-line bg-paper/95 px-1.5 py-0.5 text-micro text-muted"
                 style={{ borderColor: color }}
               >
                 {edge.label || RELATION_LABELS[edge.relation_type]}
@@ -457,6 +458,11 @@ export const MindmapCanvas = forwardRef<CanvasHandle, Props>(function MindmapCan
             <div
               key={node.id}
               data-node
+              role="button"
+              tabIndex={0}
+              aria-label={`节点 ${node.title}`}
+              aria-pressed={isSelected}
+              title={node.title}
               className={cn(
                 "absolute select-none rounded-md border px-3 py-2 shadow-subtle transition-[box-shadow,border-color,background-color] duration-120",
                 isRoot
@@ -477,6 +483,12 @@ export const MindmapCanvas = forwardRef<CanvasHandle, Props>(function MindmapCan
                 height: rect.h,
               }}
               onPointerDown={(event) => beginNodeDrag(event, node)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onSelectNode(node.id);
+                }
+              }}
               onClick={(event) => {
                 event.stopPropagation();
                 if (suppressClickRef.current) {
@@ -502,7 +514,7 @@ export const MindmapCanvas = forwardRef<CanvasHandle, Props>(function MindmapCan
               <div className="flex items-center gap-1.5">
                 <span
                   className={cn(
-                    "mono text-[9px] uppercase tracking-wider",
+                    "mono text-micro ",
                     isRoot ? "text-paper/60" : "text-faint",
                   )}
                 >
@@ -511,7 +523,7 @@ export const MindmapCanvas = forwardRef<CanvasHandle, Props>(function MindmapCan
                 {node.source_span_id ? (
                   <span
                     className={cn(
-                      "inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border text-[8px]",
+                      "inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border text-micro",
                       isRoot ? "border-paper/40 text-paper/70" : "border-signal/40 text-signal",
                     )}
                     title="已关联证据 source_span"
@@ -522,7 +534,7 @@ export const MindmapCanvas = forwardRef<CanvasHandle, Props>(function MindmapCan
                 {node.link ? (
                   <span
                     className={cn(
-                      "mono text-[9px]",
+                      "mono text-micro",
                       isRoot ? "text-paper/60" : "text-iris",
                     )}
                     title={node.link}
@@ -533,7 +545,7 @@ export const MindmapCanvas = forwardRef<CanvasHandle, Props>(function MindmapCan
                 {(node.tags ?? []).length > 0 ? (
                   <span
                     className={cn(
-                      "mono ml-auto text-[9px]",
+                      "mono ml-auto text-micro",
                       isRoot ? "text-paper/60" : "text-faint",
                     )}
                   >
@@ -571,7 +583,7 @@ export const MindmapCanvas = forwardRef<CanvasHandle, Props>(function MindmapCan
                     onStartEdit(null);
                   }}
                   className={cn(
-                    "mt-0.5 w-full rounded-xs border px-1 py-0.5 text-[13px] font-medium outline-none",
+                    "mt-0.5 w-full rounded-xs border px-1 py-0.5 text-small font-medium outline-none",
                     isRoot
                       ? "border-paper/40 bg-paper/10 text-paper"
                       : "border-signal/50 bg-surface text-ink",
@@ -580,7 +592,7 @@ export const MindmapCanvas = forwardRef<CanvasHandle, Props>(function MindmapCan
               ) : (
                 <p
                   className={cn(
-                    "mt-0.5 line-clamp-2 text-[13px] font-medium leading-5",
+                    "mt-0.5 line-clamp-2 text-small font-medium leading-5",
                     isRoot ? "text-paper" : "text-ink",
                   )}
                   title={node.title}
@@ -598,7 +610,7 @@ export const MindmapCanvas = forwardRef<CanvasHandle, Props>(function MindmapCan
                   }}
                   onPointerDown={(event) => event.stopPropagation()}
                   className={cn(
-                    "absolute -right-2.5 top-1/2 flex h-5 min-w-5 -translate-y-1/2 items-center justify-center rounded-full border px-1 text-[9px] font-semibold shadow-subtle transition-colors",
+                    "absolute -right-2.5 top-1/2 flex h-5 min-w-5 -translate-y-1/2 items-center justify-center rounded-full border px-1 text-micro font-semibold shadow-subtle transition-colors",
                     isRoot
                       ? "border-ink/30 bg-paper text-ink hover:bg-surface-hover"
                       : "border-line bg-surface text-muted hover:border-line-strong hover:text-ink",
@@ -616,16 +628,16 @@ export const MindmapCanvas = forwardRef<CanvasHandle, Props>(function MindmapCan
 
       <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-1.5">
         {mode === "structured" ? (
-          <span className="rounded-xs border border-line bg-paper/90 px-2 py-1 text-[10px] text-muted">
+          <span className="rounded-xs border border-line bg-paper/90 px-2 py-1 text-micro text-muted">
             结构模式：拖到另一节点可改父子
           </span>
         ) : (
-          <span className="rounded-xs border border-line bg-paper/90 px-2 py-1 text-[10px] text-muted">
+          <span className="rounded-xs border border-line bg-paper/90 px-2 py-1 text-micro text-muted">
             自由模式：拖到空白保存坐标，拖到节点改父子
           </span>
         )}
         {edgeMode ? (
-          <span className="rounded-xs border border-cinnabar/40 bg-cinnabar/10 px-2 py-1 text-[10px] text-cinnabar">
+          <span className="rounded-xs border border-cinnabar/40 bg-cinnabar/10 px-2 py-1 text-micro text-cinnabar">
             连线模式：依次点击起点与终点
           </span>
         ) : null}

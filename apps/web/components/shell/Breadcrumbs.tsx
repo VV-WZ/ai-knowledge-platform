@@ -84,13 +84,13 @@ export function Breadcrumbs({ workspaces }: { workspaces: Workspace[] }) {
           <span key={`${crumb.href}-${index}`} className="flex min-w-0 items-center gap-1.5">
             <Icon name="chevron-right" size={12} className="shrink-0 text-faint" />
             {last ? (
-              <span className={cn("max-w-[220px] truncate text-[13px] font-medium text-ink")}>
+              <span className={cn("max-w-[220px] truncate text-small font-medium text-ink")}>
                 {crumb.label}
               </span>
             ) : (
               <Link
                 href={crumb.href}
-                className="max-w-[180px] truncate rounded-xs px-0.5 text-[13px] text-muted transition-colors hover:text-ink focus-ring"
+                className="max-w-[180px] truncate rounded-xs px-0.5 text-small text-muted transition-colors hover:text-ink focus-ring"
               >
                 {crumb.label}
               </Link>

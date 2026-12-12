@@ -39,7 +39,7 @@ export function AiAssistantMenu() {
         type="button"
         onClick={() => setOpen((value) => !value)}
         className={cn(
-          "flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface pl-1 pr-2.5 text-[12px] font-medium text-ink transition-colors hover:border-line-strong hover:bg-surface-hover focus-ring",
+          "flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface pl-1 pr-2.5 text-caption font-medium text-ink transition-colors hover:border-line-strong hover:bg-surface-hover focus-ring",
           open && "border-line-strong bg-surface-hover",
         )}
         aria-label="AI 研究助手"
@@ -60,8 +60,8 @@ export function AiAssistantMenu() {
           <div className="flex items-start gap-3 border-b border-line bg-primary-soft/60 px-4 py-4">
             <TeacherMascot size={52} className="mt-0.5" />
             <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-semibold text-ink">AI 研究助手</p>
-              <p className="mt-0.5 text-[11px] leading-5 text-muted">
+              <p className="text-small font-semibold text-ink">AI 研究助手</p>
+              <p className="mt-0.5 text-micro leading-5 text-muted">
                 基于工作区里已解析的资料回答，并标注来源。
               </p>
             </div>
@@ -85,8 +85,8 @@ export function AiAssistantMenu() {
                 <Icon name="message" size={15} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[12px] font-medium text-ink">向当前工作区提问</span>
-                <span className="block text-[11px] text-faint">带引用与原文定位</span>
+                <span className="block text-caption font-medium text-ink">向当前工作区提问</span>
+                <span className="block text-micro text-faint">带引用与原文定位</span>
               </span>
               <Icon name="chevron-right" size={14} className="text-faint" />
             </Link>
@@ -99,8 +99,8 @@ export function AiAssistantMenu() {
                 <Icon name="upload" size={15} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[12px] font-medium text-ink">上传一份新资料</span>
-                <span className="block text-[11px] text-faint">PDF / TXT / MD</span>
+                <span className="block text-caption font-medium text-ink">上传一份新资料</span>
+                <span className="block text-micro text-faint">PDF / TXT / MD</span>
               </span>
               <Icon name="chevron-right" size={14} className="text-faint" />
             </Link>
@@ -113,8 +113,8 @@ export function AiAssistantMenu() {
                 <Icon name="notebook" size={15} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[12px] font-medium text-ink">整理智能笔记</span>
-                <span className="block text-[11px] text-faint">沉淀自己的理解</span>
+                <span className="block text-caption font-medium text-ink">整理智能笔记</span>
+                <span className="block text-micro text-faint">沉淀自己的理解</span>
               </span>
               <Icon name="chevron-right" size={14} className="text-faint" />
             </Link>
@@ -128,11 +128,11 @@ export function AiAssistantMenu() {
                 setHidden(true);
                 setOpen(false);
               }}
-              className="rounded-xs px-1.5 py-1 text-[11px] text-faint transition-colors hover:text-ink focus-ring"
+              className="rounded-xs px-1.5 py-1 text-micro text-faint transition-colors hover:text-ink focus-ring"
             >
               隐藏助手
             </button>
-            <span className="text-[10px] text-faint">可在账户菜单重新显示</span>
+            <span className="text-micro text-faint">可在账户菜单重新显示</span>
           </div>
         </div>
       ) : null}

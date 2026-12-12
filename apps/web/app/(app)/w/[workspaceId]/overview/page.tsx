@@ -168,7 +168,7 @@ export default async function WorkspaceOverviewPage({
                               {item.title}
                             </span>
                             <span className="text-caption text-faint">
-                              {activityLabel(item.kind)} · {formatDateTime(item.occurred_at)}
+                              {activityLabel(item.kind)} | {formatDateTime(item.occurred_at)}
                             </span>
                           </span>
                           <Icon
@@ -208,11 +208,11 @@ export default async function WorkspaceOverviewPage({
                       className="text-faint transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                     />
                   </div>
-                  <p className="mono mt-3 text-2xl font-medium text-ink">
+                  <p className="mono mt-3 text-h2 font-medium text-ink">
                     {lens.countKey ? count(lens.countKey) : "—"}
                   </p>
                   <p className="mt-0.5 text-caption text-faint">
-                    {lens.countKey ? `${lens.hint} · 真实计数` : "列表端点未提供"}
+                    {lens.countKey ? `${lens.hint} | 真实计数` : "列表端点未提供"}
                   </p>
                 </Link>
               ))}
@@ -261,19 +261,19 @@ function InspectorContent({
   return (
     <div className="space-y-5">
       <section>
-        <h3 className="text-caption font-semibold uppercase tracking-wider text-faint">
+        <h3 className="text-caption font-semibold text-faint">
           工作区
         </h3>
         <dl className="mt-2 space-y-2 text-small">
           <div className="flex justify-between gap-3">
             <dt className="text-muted">ID</dt>
-            <dd className="mono max-w-[180px] truncate text-[11px] text-ink" title={workspace?.id}>
+            <dd className="mono max-w-[180px] truncate text-micro text-ink" title={workspace?.id}>
               {workspace?.id ?? workspaceId}
             </dd>
           </div>
           <div className="flex justify-between gap-3">
             <dt className="text-muted">负责人</dt>
-            <dd className="mono max-w-[180px] truncate text-[11px] text-ink">
+            <dd className="mono max-w-[180px] truncate text-micro text-ink">
               {workspace?.owner_id ?? "—"}
             </dd>
           </div>
@@ -293,7 +293,7 @@ function InspectorContent({
       </section>
 
       <section>
-        <h3 className="text-caption font-semibold uppercase tracking-wider text-faint">
+        <h3 className="text-caption font-semibold text-faint">
           镜头计数
         </h3>
         <ul className="mt-2 space-y-1.5 text-small">
@@ -314,7 +314,7 @@ function InspectorContent({
       </section>
 
       <section>
-        <h3 className="text-caption font-semibold uppercase tracking-wider text-faint">
+        <h3 className="text-caption font-semibold text-faint">
           流水线
         </h3>
         <ul className="mt-2 space-y-2">

@@ -34,14 +34,14 @@ export function PageHeader({
         ) : null}
         <h1
           className={cn(
-            "text-[26px] font-semibold leading-tight tracking-tight text-ink sm:text-[30px]",
+            "text-h2 font-semibold leading-tight text-ink sm:text-h1",
             display && "font-display",
           )}
         >
           {title}
         </h1>
         {description ? (
-          <p className="mt-2 max-w-3xl text-pretty text-sm leading-6 text-muted">
+          <p className="mt-2 max-w-3xl text-pretty text-body text-muted">
             {description}
           </p>
         ) : null}
@@ -73,7 +73,7 @@ export function SectionHeader({
       )}
     >
       <div>
-        <h2 className="text-[17px] font-semibold leading-6 text-ink">{title}</h2>
+        <h2 className="text-h3 font-semibold leading-6 text-ink">{title}</h2>
         {description ? (
           <p className="mt-1 text-small text-muted">{description}</p>
         ) : null}

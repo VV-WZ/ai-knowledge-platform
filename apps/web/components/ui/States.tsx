@@ -37,7 +37,7 @@ export function EmptyState({
           <Icon name={icon} size={22} />
         </span>
       )}
-      <h3 className="mt-4 text-[15px] font-semibold text-ink">{title}</h3>
+      <h3 className="mt-4 text-body font-semibold text-ink">{title}</h3>
       {description ? (
         <p className="mt-2 max-w-md text-pretty text-small leading-5 text-muted">
           {description}
@@ -73,7 +73,7 @@ export function ErrorState({
           <Icon name="alert" size={18} />
         </span>
         <div className="min-w-0">
-          <h3 className="text-[15px] font-semibold text-ink">{title}</h3>
+          <h3 className="text-body font-semibold text-ink">{title}</h3>
           {message ? (
             <p className="mt-1 break-words text-small leading-5 text-muted">
               {message}

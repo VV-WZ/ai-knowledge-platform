@@ -92,18 +92,18 @@ export function CommentsPanel({
       <button
         type="button"
         aria-label="关闭批注"
-        className="absolute inset-0 bg-ink/30 backdrop-blur-[1px]"
+        className="absolute inset-0 bg-ink/30 "
         onClick={onClose}
       />
-      <aside className="relative flex h-full w-full max-w-sm flex-col border-l border-line bg-surface shadow-2xl">
+      <aside className="relative flex h-full w-full max-w-sm flex-col border-l border-line bg-surface shadow-modal">
         <header className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.16em] text-faint">页面批注</p>
-            <h2 className="mt-1 font-display text-lg font-semibold text-ink">
+            <p className="text-micro text-faint">页面批注</p>
+            <h2 className="mt-1 font-display text-h3 font-semibold text-ink">
               {page.title}
             </h2>
-            <p className="mt-1 text-[11px] text-muted">
-              {comments.length} 条批注 · 第 {page.order_index + 1} 页
+            <p className="mt-1 text-micro text-muted">
+              {comments.length} 条批注 | 第 {page.order_index + 1} 页
             </p>
           </div>
           <button
@@ -118,11 +118,11 @@ export function CommentsPanel({
 
         <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
           {loading ? (
-            <p className="text-[12px] text-muted">正在加载批注…</p>
+            <p className="text-caption text-muted">正在加载批注…</p>
           ) : comments.length === 0 ? (
             <div className="rounded-md border border-dashed border-line px-4 py-8 text-center">
               <Icon name="message" size={22} className="mx-auto text-faint" />
-              <p className="mt-2 text-[12px] text-muted">还没有批注，写下第一条阅读记录。</p>
+              <p className="mt-2 text-caption text-muted">还没有批注，写下第一条阅读记录。</p>
             </div>
           ) : (
             comments.map((comment) => {
@@ -137,11 +137,11 @@ export function CommentsPanel({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-medium text-ink">
+                    <span className="text-micro font-medium text-ink">
                       {comment.author_name}
                       {mine ? "（我）" : ""}
                     </span>
-                    <time className="text-[10px] text-faint">
+                    <time className="text-micro text-faint">
                       {new Date(comment.created_at).toLocaleString("zh-CN", {
                         month: "2-digit",
                         day: "2-digit",
@@ -150,12 +150,12 @@ export function CommentsPanel({
                       })}
                     </time>
                   </div>
-                  <p className="mt-1.5 whitespace-pre-wrap text-[13px] leading-6 text-ink/85">
+                  <p className="mt-1.5 whitespace-pre-wrap text-small leading-6 text-ink/85">
                     {comment.content}
                   </p>
                   <div className="mt-2 flex items-center gap-2">
                     {comment.status === "resolved" ? (
-                      <span className="rounded-full bg-sage/15 px-2 py-0.5 text-[10px] text-sage">
+                      <span className="rounded-full bg-sage/15 px-2 py-0.5 text-micro text-sage">
                         已解决
                       </span>
                     ) : null}
@@ -164,14 +164,14 @@ export function CommentsPanel({
                         <button
                           type="button"
                           onClick={() => resolve(comment)}
-                          className="text-[10px] text-muted hover:text-signal"
+                          className="text-micro text-muted hover:text-signal"
                         >
                           {comment.status === "resolved" ? "重新打开" : "标记解决"}
                         </button>
                         <button
                           type="button"
                           onClick={() => remove(comment)}
-                          className="ml-auto inline-flex items-center gap-1 text-[10px] text-faint hover:text-cinnabar"
+                          className="ml-auto inline-flex items-center gap-1 text-micro text-faint hover:text-cinnabar"
                         >
                           <Icon name="trash" size={11} />
                           删除
@@ -183,7 +183,7 @@ export function CommentsPanel({
               );
             })
           )}
-          {error ? <p className="text-[11px] text-cinnabar">{error}</p> : null}
+          {error ? <p className="text-micro text-cinnabar">{error}</p> : null}
         </div>
 
         <form onSubmit={submit} className="border-t border-line px-4 py-3">
@@ -192,14 +192,14 @@ export function CommentsPanel({
             onChange={(event) => setDraft(event.target.value)}
             rows={3}
             placeholder="添加批注，例如：这里与第 3 页的公式对应…"
-            className="w-full resize-none rounded-sm border border-line bg-surface px-3 py-2 text-[13px] leading-6 text-ink outline-none placeholder:text-faint focus:border-signal/50 focus:ring-2 focus:ring-signal/15"
+            className="w-full resize-none rounded-sm border border-line bg-surface px-3 py-2 text-small leading-6 text-ink outline-none placeholder:text-faint focus:border-signal/50 focus:ring-2 focus:ring-signal/15"
           />
           <div className="mt-2 flex items-center justify-between">
-            <span className="text-[10px] text-faint">批注保存在当前工作区</span>
+            <span className="text-micro text-faint">批注保存在当前工作区</span>
             <button
               type="submit"
               disabled={!draft.trim() || submitting}
-              className="inline-flex h-8 items-center gap-1.5 rounded-sm bg-signal px-3 text-[12px] font-medium text-white transition hover:bg-signal/90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1.5 rounded-sm bg-signal px-3 text-caption font-medium text-white transition hover:bg-signal/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Icon name="plus" size={13} />
               添加批注

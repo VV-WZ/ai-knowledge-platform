@@ -1,6 +1,9 @@
 # 视觉设计规范
 
-> 版本：v0.1
+> **已降级为历史文档（2026-12-13）。** 本文件描述的是 v0.1「墨与信号」方案，其中 `--ink #101826`、`--signal #2A9D8F`、宋体标题等取值与当前实现冲突，**不再作为实现依据**。
+> 唯一有效的视觉规范是仓库根目录 [DESIGN.md](../../DESIGN.md)；令牌以 `apps/web/app/globals.css` 与 `apps/web/tailwind.config.ts` 为准。本文件仅保留用于追溯设计演进，新增页面不得引用本文件的色板与字体。
+
+> 版本：v0.1（历史）
 > 日期：2026-12-07
 > 设计语言：**墨与信号 / Ink & Signal** —— 像纸一样安静、像仪器一样精确、像信号一样有生命
 > 配套：[PRD](../prd/product-requirements.md)、[信息架构](./information-architecture.md)、[交互规范](./interaction-spec.md)

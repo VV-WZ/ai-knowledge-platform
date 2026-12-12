@@ -27,7 +27,7 @@ function Brand({ collapsed = false }: { collapsed?: boolean }) {
       className="flex h-14 shrink-0 items-center gap-2.5 px-3.5 focus-ring"
       aria-label="知识平台首页"
     >
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-[16px] font-semibold text-white shadow-subtle">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-body font-semibold text-white shadow-subtle">
         知
       </span>
       <span
@@ -36,8 +36,8 @@ function Brand({ collapsed = false }: { collapsed?: boolean }) {
           collapsed ? "pointer-events-none w-0 opacity-0" : "opacity-100",
         )}
       >
-        <span className="block text-[14px] font-semibold leading-5 text-ink">知识平台</span>
-        <span className="mono block text-[10px] uppercase tracking-[0.12em] text-faint">
+        <span className="block text-small font-semibold leading-5 text-ink">知识平台</span>
+        <span className="mono block text-micro text-faint">
           Research Workspace
         </span>
       </span>
@@ -62,7 +62,7 @@ function NavLink({
         title={collapsed ? item.label : item.hint}
         aria-disabled="true"
         className={cn(
-          "flex h-9 shrink-0 items-center gap-2.5 rounded-sm px-2.5 text-[13px] text-faint opacity-70",
+          "flex h-9 shrink-0 items-center gap-2.5 rounded-sm px-2.5 text-small text-faint opacity-70",
           collapsed && "justify-center px-0",
         )}
       >
@@ -84,7 +84,7 @@ function NavLink({
       title={collapsed ? item.label : undefined}
       onClick={onNavigate}
       className={cn(
-        "group relative flex h-9 shrink-0 items-center gap-2.5 rounded-sm px-2.5 text-[13px] transition-colors duration-120 focus-ring",
+        "group relative flex h-9 shrink-0 items-center gap-2.5 rounded-sm px-2.5 text-small transition-colors duration-120 focus-ring",
         active
           ? "bg-primary-soft font-medium text-primary"
           : "text-muted hover:bg-surface-hover hover:text-ink",
@@ -158,7 +158,7 @@ function SidebarBody({
         {groups.map((group) => (
           <div key={group.label}>
             {!collapsed ? (
-              <p className="mb-1 px-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-faint">
+              <p className="mb-1 px-2 text-micro font-semibold text-faint">
                 {group.label}
               </p>
             ) : (
@@ -185,7 +185,7 @@ function SidebarBody({
             type="button"
             onClick={onToggle}
             className={cn(
-              "mb-1 flex h-8 w-full items-center gap-2 rounded-sm px-2.5 text-[12px] text-muted transition-colors hover:bg-surface-hover hover:text-ink focus-ring",
+              "mb-1 flex h-8 w-full items-center gap-2 rounded-sm px-2.5 text-caption text-muted transition-colors hover:bg-surface-hover hover:text-ink focus-ring",
               collapsed && "justify-center px-0",
             )}
             title={collapsed ? "展开侧栏" : "收起侧栏"}
@@ -209,7 +209,7 @@ function SidebarBody({
             collapsed && "justify-center",
           )}
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[11px] font-semibold text-primary">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-micro font-semibold text-primary">
             {initials(user.display_name)}
           </span>
           <span
@@ -218,10 +218,10 @@ function SidebarBody({
               collapsed ? "hidden" : "block",
             )}
           >
-            <span className="block truncate text-[12px] font-medium text-ink">
+            <span className="block truncate text-caption font-medium text-ink">
               {user.display_name}
             </span>
-            <span className="block truncate text-[10px] text-faint">
+            <span className="block truncate text-micro text-faint">
               {workspaces.length} 个工作区
             </span>
           </span>
@@ -303,7 +303,7 @@ export function Sidebar({
         <div className="fixed inset-0 z-50 md:hidden" role="presentation">
           <button
             type="button"
-            className="absolute inset-0 bg-ink/25 backdrop-blur-[1px] animate-fade-in"
+            className="absolute inset-0 bg-ink/25 animate-fade-in"
             aria-label="关闭导航"
             onClick={() => setMobileOpen(false)}
           />

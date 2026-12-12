@@ -34,7 +34,7 @@ export function WorkspaceChrome({
       <>
         <WorkspaceHeader workspace={workspace} stats={stats} />
         <LensBar workspaceId={workspace.id} />
-        <div className="mx-auto max-w-[1440px] px-4 py-6 md:px-6">{children}</div>
+        <div className="mx-auto max-w-[1400px] px-4 py-6 md:px-6">{children}</div>
       </>
     );
   }
@@ -46,9 +46,9 @@ export function WorkspaceChrome({
           <Link
             href={`${base}/overview`}
             className="focus-ring flex min-w-0 items-center gap-1.5 rounded-sm text-caption text-muted transition-colors hover:text-ink"
-            title={`${workspace.name} · 返回总览`}
+            title={`${workspace.name} | 返回总览`}
           >
-            <span className="mono flex h-5 w-5 shrink-0 items-center justify-center rounded-xs bg-ink text-[10px] font-semibold text-paper">
+            <span className="mono flex h-5 w-5 shrink-0 items-center justify-center rounded-xs bg-ink text-micro font-semibold text-paper">
               {workspace.name.slice(0, 1)}
             </span>
             <span className="hidden max-w-[150px] truncate font-medium text-ink sm:inline">
@@ -70,7 +70,7 @@ export function WorkspaceChrome({
                   title={lens.hint}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "focus-ring inline-flex h-8 shrink-0 items-center gap-1.5 rounded-sm px-2 text-[12px] font-medium transition-colors",
+                    "focus-ring inline-flex h-8 shrink-0 items-center gap-1.5 rounded-sm px-2 text-caption font-medium transition-colors",
                     active
                       ? "bg-signal/10 text-signal"
                       : "text-muted hover:bg-surface-hover hover:text-ink",
@@ -79,7 +79,7 @@ export function WorkspaceChrome({
                   <Icon name={lens.icon} size={15} />
                   <span className="whitespace-nowrap">{lens.label}</span>
                   {lens.unavailable ? (
-                    <span className="mono text-[9px] text-amber">未开放</span>
+                    <span className="mono text-micro text-amber">未开放</span>
                   ) : null}
                 </Link>
               );

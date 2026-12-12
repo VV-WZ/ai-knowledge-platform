@@ -49,7 +49,7 @@ export default async function WorkspacesPage({
       <PageHeader
         eyebrow={
           <>
-            <span className="mono text-[10px] uppercase tracking-[0.18em] text-faint">
+            <span className="mono text-micro text-faint">
               B 项目
             </span>
             <span className="text-line">/</span>
@@ -114,7 +114,7 @@ export default async function WorkspacesPage({
             )}
           >
             {label}
-            <span className="mono text-[10px] text-faint">{amount}</span>
+            <span className="mono text-micro text-faint">{amount}</span>
           </Link>
         ))}
         <span className="ml-auto text-caption text-faint">

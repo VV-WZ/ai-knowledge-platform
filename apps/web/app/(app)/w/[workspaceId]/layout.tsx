@@ -31,7 +31,7 @@ export default async function WorkspaceLayout({
           action={
             <a
               href={`/w/${workspaceId}/overview`}
-              className="inline-flex h-9 items-center rounded-sm border border-line bg-surface px-4 text-sm text-ink hover:bg-surface-hover"
+              className="inline-flex h-9 items-center rounded-sm border border-line bg-surface px-4 text-body text-ink hover:bg-surface-hover"
             >
               重试
             </a>

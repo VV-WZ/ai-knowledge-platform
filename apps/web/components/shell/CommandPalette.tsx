@@ -159,7 +159,7 @@ export function CommandPalette({
           </span>
         ) : null}
         {trigger === "button" ? (
-          <kbd className="mono hidden rounded-xs border border-line bg-surface-subtle px-1.5 py-0.5 text-[10px] text-faint xl:inline-block">
+          <kbd className="mono hidden rounded-xs border border-line bg-surface-subtle px-1.5 py-0.5 text-micro text-faint xl:inline-block">
             Ctrl K
           </kbd>
         ) : null}
@@ -167,7 +167,7 @@ export function CommandPalette({
 
       {open ? (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center bg-ink/25 px-4 pt-[12vh] backdrop-blur-[2px] animate-fade-in"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-ink/25 px-4 pt-[12vh] animate-fade-in"
           role="presentation"
           onMouseDown={() => setOpen(false)}
         >
@@ -186,9 +186,9 @@ export function CommandPalette({
                 onChange={(event) => setQuery(event.target.value)}
                 onKeyDown={onInputKeyDown}
                 placeholder="搜索工作区、页面、命令…"
-                className="h-8 min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-faint"
+                className="h-8 min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-faint"
               />
-              <kbd className="mono rounded-xs border border-line bg-surface-subtle px-1.5 py-0.5 text-[10px] text-faint">
+              <kbd className="mono rounded-xs border border-line bg-surface-subtle px-1.5 py-0.5 text-micro text-faint">
                 Esc
               </kbd>
             </div>
@@ -205,7 +205,7 @@ export function CommandPalette({
                   return (
                     <div key={item.id}>
                       {showGroup ? (
-                        <p className="px-2 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">
+                        <p className="px-2 pb-1 pt-3 text-micro font-semibold text-faint">
                           {item.group}
                         </p>
                       ) : null}
@@ -238,7 +238,7 @@ export function CommandPalette({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-surface-subtle px-4 py-2 text-caption text-faint">
-              <span>↑↓ 选择 · Enter 打开 · Esc 关闭</span>
+              <span>↑↓ 选择 | Enter 打开 | Esc 关闭</span>
               <span>只检索导航与真实工作区</span>
             </div>
           </div>

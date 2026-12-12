@@ -122,7 +122,7 @@ export default function ImportPage() {
   const fileHint = useMemo(
     () =>
       file
-        ? `${file.name} · ${(file.size / 1024).toFixed(1)} KB`
+        ? `${file.name} ｜ ${(file.size / 1024).toFixed(1)} KB`
         : "单文件上限 25 MB；支持 PDF / TXT / MD",
     [file],
   );
@@ -152,7 +152,7 @@ export default function ImportPage() {
     const sourceId = await uploadFile(target, file, name);
     const detail = await loadDetail(sourceId);
     setResult(detail);
-    setMessage(`${detail.status} · 等待浏览器提取`);
+    setMessage(`${detail.status} ｜ 等待浏览器提取`);
   }
 
   async function extractInBrowser() {
@@ -183,7 +183,7 @@ export default function ImportPage() {
     });
     if (!response.ok) throw new Error(response.error);
     setResult(response.data);
-    setMessage(`${response.data.status} · ${extraction.pages.length} 页 / ${extraction.characters} 字符`);
+    setMessage(`${response.data.status} ｜ ${extraction.pages.length} 页 / ${extraction.characters} 字符`);
   }
 
   async function run(action: () => Promise<void>) {
@@ -206,7 +206,7 @@ export default function ImportPage() {
       <PageHeader
         eyebrow={
           <>
-            <span className="mono text-[10px] uppercase tracking-[0.18em] text-faint">
+            <span className="mono text-micro text-faint">
               资料导入
             </span>
             <span className="text-line">/</span>
@@ -238,10 +238,10 @@ export default function ImportPage() {
               <StatusBadge status={busy ? "parsing" : "ready"} />
             </CardHeader>
             <CardContent className="space-y-4">
-              <label className="block space-y-1.5 text-sm">
+              <label className="block space-y-1.5 text-body">
                 <span className="text-muted">工作区</span>
                 <select
-                  className="focus-ring h-9 w-full rounded-sm border border-line bg-surface px-3 text-sm text-ink"
+                  className="focus-ring h-9 w-full rounded-sm border border-line bg-surface px-3 text-body text-ink"
                   value={workspaceId}
                   onChange={(event) => setWorkspaceId(event.target.value)}
                 >
@@ -254,10 +254,10 @@ export default function ImportPage() {
                 </select>
               </label>
 
-              <label className="block space-y-1.5 text-sm">
+              <label className="block space-y-1.5 text-body">
                 <span className="text-muted">标题（可选）</span>
                 <input
-                  className="focus-ring h-9 w-full rounded-sm border border-line bg-surface px-3 text-sm text-ink"
+                  className="focus-ring h-9 w-full rounded-sm border border-line bg-surface px-3 text-body text-ink"
                   value={title}
                   onChange={(event) => setTitle(event.target.value)}
                   placeholder="默认使用文件名或网页标题"
@@ -265,13 +265,13 @@ export default function ImportPage() {
               </label>
 
               <div className="rounded-sm border border-dashed border-line bg-paper px-4 py-4">
-                <label className="flex cursor-pointer flex-col items-start gap-2 text-sm">
+                <label className="flex cursor-pointer flex-col items-start gap-2 text-body">
                   <span className="flex items-center gap-2 font-medium text-ink">
                     <Icon name="file" size={16} />
                     选择资料文件
                   </span>
                   <input
-                    className="w-full text-small text-muted file:mr-3 file:rounded-sm file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-sm file:text-ink"
+                    className="w-full text-small text-muted file:mr-3 file:rounded-sm file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-small file:text-ink"
                     type="file"
                     accept=".pdf,.txt,.md"
                     onChange={(event) => setFile(event.target.files?.[0] ?? null)}
@@ -323,7 +323,7 @@ export default function ImportPage() {
               ) : result ? (
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-[15px] font-semibold text-ink">{result.title}</h2>
+                    <h2 className="text-body font-semibold text-ink">{result.title}</h2>
                     <StatusBadge status={result.status} />
                   </div>
                   {result.status === "pending_manual" ? (
@@ -383,7 +383,7 @@ export default function ImportPage() {
                     <ul className="space-y-1.5 border-t border-line pt-3 text-caption text-amber">
                       {result.artifact.warnings.map((warning, index) => (
                         <li key={`${warning.code}-${index}`}>
-                          {warning.code} · {warning.message}
+                          {warning.code} ｜ {warning.message}
                         </li>
                       ))}
                     </ul>
@@ -399,7 +399,7 @@ export default function ImportPage() {
                         >
                           {item.title}
                           {item.page ? (
-                            <span className="mono text-caption text-faint"> · p.{item.page}</span>
+                            <span className="mono text-caption text-faint"> ｜ p.{item.page}</span>
                           ) : null}
                         </li>
                       ))}
@@ -407,7 +407,7 @@ export default function ImportPage() {
                   ) : null}
                   {result.artifact?.error?.message ? (
                     <p className="text-caption text-cinnabar">
-                      {result.artifact.error.code} · {result.artifact.error.message}
+                      {result.artifact.error.code} ｜ {result.artifact.error.message}
                     </p>
                   ) : null}
                 </div>

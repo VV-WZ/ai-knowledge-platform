@@ -44,7 +44,7 @@ export function CardTitle({
   ...props
 }: HTMLAttributes<HTMLHeadingElement>) {
   return (
-    <h3 className={cn("text-[15px] font-semibold text-ink", className)} {...props}>
+    <h3 className={cn("text-body font-semibold text-ink", className)} {...props}>
       {children}
     </h3>
   );

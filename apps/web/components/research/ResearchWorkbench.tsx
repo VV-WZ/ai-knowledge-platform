@@ -159,14 +159,14 @@ export function ResearchWorkbench({
             <button
               type="button"
               onClick={() => setStatusFilter(null)}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-sm border px-3 text-[13px] ${
+              className={`inline-flex h-8 items-center gap-1.5 rounded-sm border px-3 text-small ${
                 statusFilter === null
                   ? "border-signal/30 bg-signal/10 text-signal"
                   : "border-line bg-surface text-muted hover:text-ink"
               }`}
             >
               全部
-              <span className="mono text-[11px]">{issues.total}</span>
+              <span className="mono text-micro">{issues.total}</span>
             </button>
             {RESEARCH_STATUS_ORDER.map((status) => {
               const count = issues.status_counts?.[status] ?? 0;
@@ -175,14 +175,14 @@ export function ResearchWorkbench({
                   key={status}
                   type="button"
                   onClick={() => setStatusFilter(statusFilter === status ? null : status)}
-                  className={`inline-flex h-8 items-center gap-1.5 rounded-sm border px-3 text-[13px] ${
+                  className={`inline-flex h-8 items-center gap-1.5 rounded-sm border px-3 text-small ${
                     statusFilter === status
                       ? "border-signal/30 bg-signal/10 text-signal"
                       : "border-line bg-surface text-muted hover:text-ink"
                   }`}
                 >
                   {researchStatusLabel(status)}
-                  <span className="mono text-[11px]">{count}</span>
+                  <span className="mono text-micro">{count}</span>
                 </button>
               );
             })}
@@ -196,7 +196,7 @@ export function ResearchWorkbench({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="按问题文本筛选"
-              className="h-10 w-full rounded-sm border border-line bg-surface pl-9 pr-3 text-sm text-ink placeholder:text-faint focus-ring"
+              className="h-10 w-full rounded-sm border border-line bg-surface pl-9 pr-3 text-body text-ink placeholder:text-faint focus-ring"
             />
           </div>
 
@@ -225,7 +225,7 @@ export function ResearchWorkbench({
                         </Badge>
                         <span className="text-caption text-faint">v{issue.version}</span>
                       </div>
-                      <h3 className="mt-2 text-pretty text-[15px] font-medium leading-6 text-ink">
+                      <h3 className="mt-2 text-pretty text-body font-medium leading-6 text-ink">
                         {issue.question}
                       </h3>
                       {issue.conclusion ? (
@@ -238,11 +238,11 @@ export function ResearchWorkbench({
                     </div>
                     <div className="flex shrink-0 items-center gap-3 text-right">
                       <div>
-                        <p className="mono text-[15px] text-ink">{issue.evidence_counts?.supports ?? 0}</p>
+                        <p className="mono text-body text-ink">{issue.evidence_counts?.supports ?? 0}</p>
                         <p className="text-caption text-faint">支持文献</p>
                       </div>
                       <div>
-                        <p className="mono text-[15px] text-ink">{issue.search_run_count}</p>
+                        <p className="mono text-body text-ink">{issue.search_run_count}</p>
                         <p className="text-caption text-faint">检索次数</p>
                       </div>
                       <Icon name="chevron-right" size={18} className="text-faint" />
@@ -278,12 +278,12 @@ export function ResearchWorkbench({
                   onChange={(event) => setQuestion(event.target.value)}
                   rows={3}
                   placeholder="例如：动态环境下稀疏传感器 SLAM 是否已有可靠方案？"
-                  className="w-full rounded-sm border border-line bg-paper px-3 py-2 text-sm text-ink placeholder:text-faint focus-ring"
+                  className="w-full rounded-sm border border-line bg-paper px-3 py-2 text-body text-ink placeholder:text-faint focus-ring"
                 />
                 <select
                   value={sourceId}
                   onChange={(event) => setSourceId(event.target.value)}
-                  className="h-9 w-full rounded-sm border border-line bg-surface px-2 text-sm text-ink focus-ring"
+                  className="h-9 w-full rounded-sm border border-line bg-surface px-2 text-body text-ink focus-ring"
                 >
                   <option value="">不关联资料</option>
                   {sources.map((source) => (
@@ -313,7 +313,7 @@ export function ResearchWorkbench({
               <select
                 value={sourceId}
                 onChange={(event) => setSourceId(event.target.value)}
-                className="h-9 w-full rounded-sm border border-line bg-surface px-2 text-sm text-ink focus-ring"
+                className="h-9 w-full rounded-sm border border-line bg-surface px-2 text-body text-ink focus-ring"
               >
                 <option value="">选择一份已解析资料</option>
                 {sources.map((source) => (

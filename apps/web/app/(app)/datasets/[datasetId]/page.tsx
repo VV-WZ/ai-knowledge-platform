@@ -30,7 +30,7 @@ function Fact({
         className={[
           "break-words text-right",
           missing ? "text-amber" : "text-muted",
-          mono ? "mono text-[11px]" : "",
+          mono ? "mono text-micro" : "",
         ].join(" ")}
       >
         {value}
@@ -53,8 +53,8 @@ export default async function DatasetDetailPage({
         <PageHeader
           eyebrow={
             <>
-              <span className="mono text-[10px] uppercase tracking-[0.18em] text-faint">
-                D 沉淀 · 自制索引
+              <span className="mono text-micro text-faint">
+                D 沉淀 ｜ 自制索引
               </span>
               <span className="text-line">/</span>
               <span>数据集详情</span>
@@ -120,8 +120,8 @@ export default async function DatasetDetailPage({
       <PageHeader
         eyebrow={
           <>
-            <span className="mono text-[10px] uppercase tracking-[0.18em] text-faint">
-              D 沉淀 · 自制索引
+            <span className="mono text-micro text-faint">
+              D 沉淀 ｜ 自制索引
             </span>
             <span className="text-line">/</span>
             <span>数据集详情</span>

@@ -31,7 +31,7 @@ export function GapNotice({
           <Icon name="alert" size={18} />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="text-[15px] font-semibold text-ink">{title}</h3>
+          <h3 className="text-body font-semibold text-ink">{title}</h3>
           <p className="mt-1 text-pretty text-small leading-5 text-muted">
             {description}
           </p>
@@ -41,7 +41,7 @@ export function GapNotice({
               <ul className="mt-1.5 space-y-1">
                 {endpoints.map((endpoint) => (
                   <li key={endpoint}>
-                    <code className="mono inline-block rounded-xs border border-line bg-surface px-1.5 py-0.5 text-[11px] text-muted">
+                    <code className="mono inline-block rounded-xs border border-line bg-surface px-1.5 py-0.5 text-micro text-muted">
                       {endpoint}
                     </code>
                   </li>

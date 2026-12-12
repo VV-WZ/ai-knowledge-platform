@@ -48,7 +48,7 @@ export function InspectorShell({
         >
           <Icon name="panel-right" size={15} />
           打开{title}
-          <kbd className="mono ml-auto rounded-xs border border-line bg-paper px-1 py-0.5 text-[9px] text-faint">
+          <kbd className="mono ml-auto rounded-xs border border-line bg-paper px-1 py-0.5 text-micro text-faint">
             Ctrl B
           </kbd>
         </Button>

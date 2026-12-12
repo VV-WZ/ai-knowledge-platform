@@ -317,7 +317,7 @@ export function ResearchDetail({
                     value={keywords}
                     onChange={(event) => setKeywords(event.target.value)}
                     placeholder="留空则由问题文本自动生成关键词"
-                    className="h-9 w-full rounded-sm border border-line bg-paper px-3 text-sm text-ink placeholder:text-faint focus-ring"
+                    className="h-9 w-full rounded-sm border border-line bg-paper px-3 text-body text-ink placeholder:text-faint focus-ring"
                   />
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
@@ -565,7 +565,7 @@ export function ResearchDetail({
                   value={askQuestion}
                   onChange={(event) => setAskQuestion(event.target.value)}
                   placeholder="例如：这些方法在动态场景下的主要失败模式是什么？"
-                  className="h-9 min-w-[240px] flex-1 rounded-sm border border-line bg-paper px-3 text-sm text-ink placeholder:text-faint focus-ring"
+                  className="h-9 min-w-[240px] flex-1 rounded-sm border border-line bg-paper px-3 text-body text-ink placeholder:text-faint focus-ring"
                 />
                 <Button type="submit" variant="secondary" disabled={asking || !askQuestion.trim()}>
                   <Icon name="message" size={15} />
@@ -574,7 +574,7 @@ export function ResearchDetail({
               </form>
               {answer ? (
                 <div className="mt-4 space-y-3 rounded-sm border border-line bg-paper px-4 py-3">
-                  <p className="whitespace-pre-wrap text-sm leading-6 text-ink">{answer.answer}</p>
+                  <p className="whitespace-pre-wrap text-body leading-6 text-ink">{answer.answer}</p>
                   <p className="text-caption text-faint">模型：{answer.model} · {answer.note}</p>
                   {answer.citations?.length ? (
                     <div className="space-y-1 border-t border-line pt-2">
@@ -619,7 +619,7 @@ export function ResearchDetail({
                   <select
                     value={status}
                     onChange={(event) => setStatus(event.target.value)}
-                    className="h-9 w-full rounded-sm border border-line bg-surface px-2 text-sm text-ink focus-ring"
+                    className="h-9 w-full rounded-sm border border-line bg-surface px-2 text-body text-ink focus-ring"
                   >
                     {RESEARCH_STATUS_ORDER.map((value) => (
                       <option key={value} value={value}>
@@ -634,7 +634,7 @@ export function ResearchDetail({
                     value={conclusion}
                     onChange={(event) => setConclusion(event.target.value)}
                     rows={4}
-                    className="w-full rounded-sm border border-line bg-paper px-3 py-2 text-sm text-ink placeholder:text-faint focus-ring"
+                    className="w-full rounded-sm border border-line bg-paper px-3 py-2 text-body text-ink placeholder:text-faint focus-ring"
                     placeholder="写出人工确认后的结论，并保留可追溯的文献链接。"
                   />
                 </div>
@@ -644,7 +644,7 @@ export function ResearchDetail({
                     value={rationale}
                     onChange={(event) => setRationale(event.target.value)}
                     rows={2}
-                    className="w-full rounded-sm border border-line bg-paper px-3 py-2 text-sm text-ink placeholder:text-faint focus-ring"
+                    className="w-full rounded-sm border border-line bg-paper px-3 py-2 text-body text-ink placeholder:text-faint focus-ring"
                   />
                 </div>
                 <Button type="submit" variant="primary" disabled={saving}>

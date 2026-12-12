@@ -54,16 +54,16 @@ export function RevisionsPanel({
   }
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-ink/40 p-3 backdrop-blur-sm md:p-8">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-ink/40 p-3  md:p-8">
       <button type="button" aria-label="关闭版本记录" className="absolute inset-0" onClick={onClose} />
-      <div className="relative flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-2xl">
+      <div className="relative flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-modal">
         <header className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.16em] text-faint">版本记录</p>
-            <h2 className="mt-1 font-display text-lg font-semibold text-ink">
+            <p className="text-micro text-faint">版本记录</p>
+            <h2 className="mt-1 font-display text-h3 font-semibold text-ink">
               {page.title}
             </h2>
-            <p className="mt-1 text-[11px] text-muted">当前 v{page.version} · 最近 20 个版本</p>
+            <p className="mt-1 text-micro text-muted">当前 v{page.version} | 最近 20 个版本</p>
           </div>
           <button
             type="button"
@@ -75,20 +75,20 @@ export function RevisionsPanel({
           </button>
         </header>
         <div className="flex-1 space-y-2 overflow-y-auto px-4 py-4">
-          {loading ? <p className="text-[12px] text-muted">正在加载版本…</p> : null}
-          {error ? <p className="text-[12px] text-cinnabar">{error}</p> : null}
+          {loading ? <p className="text-caption text-muted">正在加载版本…</p> : null}
+          {error ? <p className="text-caption text-cinnabar">{error}</p> : null}
           {revisions.map((revision) => (
             <div
               key={revision.id}
               className="flex items-center gap-3 rounded-md border border-line bg-paper/50 px-3 py-2.5"
             >
-              <span className="mono flex h-8 min-w-8 items-center justify-center rounded-sm bg-ink text-[11px] text-paper">
+              <span className="mono flex h-8 min-w-8 items-center justify-center rounded-sm bg-ink text-micro text-paper">
                 v{revision.revision_no}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[12px] font-medium text-ink">{revision.title}</p>
-                <p className="text-[10px] text-faint">
-                  {new Date(revision.created_at).toLocaleString("zh-CN")} ·{" "}
+                <p className="truncate text-caption font-medium text-ink">{revision.title}</p>
+                <p className="text-micro text-faint">
+                  {new Date(revision.created_at).toLocaleString("zh-CN")} |{" "}
                   {revision.block_count} 块
                 </p>
               </div>
@@ -96,14 +96,14 @@ export function RevisionsPanel({
                 type="button"
                 disabled={busy !== null || revision.revision_no === page.version}
                 onClick={() => restore(revision)}
-                className="inline-flex h-7 items-center gap-1 rounded-sm border border-line px-2 text-[10px] text-muted hover:border-signal/40 hover:text-signal disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex h-7 items-center gap-1 rounded-sm border border-line px-2 text-micro text-muted hover:border-signal/40 hover:text-signal disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {busy === revision.revision_no ? "恢复中…" : "恢复"}
               </button>
             </div>
           ))}
           {!loading && revisions.length === 0 ? (
-            <p className="text-[12px] text-muted">还没有版本记录。</p>
+            <p className="text-caption text-muted">还没有版本记录。</p>
           ) : null}
         </div>
       </div>

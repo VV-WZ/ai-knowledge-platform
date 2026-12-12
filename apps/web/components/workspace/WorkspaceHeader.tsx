@@ -27,7 +27,7 @@ export function WorkspaceHeader({
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-display text-[26px] font-semibold leading-9 text-ink sm:text-h1">
+              <h1 className="font-display text-h2 font-semibold leading-9 text-ink sm:text-h1">
                 {workspace.name}
               </h1>
               <StatusBadge status={workspace.status} />
@@ -42,7 +42,7 @@ export function WorkspaceHeader({
               {stats ? (
                 <span className="inline-flex items-center gap-1">
                   <Icon name="layers" size={12} />
-                  {stats.counts.sources ?? 0} 份资料 · {stats.counts.pages ?? 0} 页解读 ·{" "}
+                  {stats.counts.sources ?? 0} 份资料 | {stats.counts.pages ?? 0} 页解读 |{" "}
                   {stats.counts.mindmap_nodes ?? 0} 个节点
                 </span>
               ) : null}
@@ -51,14 +51,14 @@ export function WorkspaceHeader({
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Link
               href="/workspaces"
-              className="focus-ring inline-flex h-8 items-center gap-1.5 rounded-sm border border-line bg-surface px-3 text-[13px] text-muted transition-colors hover:bg-surface-hover hover:text-ink"
+              className="focus-ring inline-flex h-8 items-center gap-1.5 rounded-sm border border-line bg-surface px-3 text-small text-muted transition-colors hover:bg-surface-hover hover:text-ink"
             >
               <Icon name="chevron-left" size={14} />
               全部工作区
             </Link>
             <Link
               href="/settings#readiness"
-              className="focus-ring inline-flex h-8 items-center gap-1.5 rounded-sm border border-line bg-surface px-3 text-[13px] text-muted transition-colors hover:bg-surface-hover hover:text-ink"
+              className="focus-ring inline-flex h-8 items-center gap-1.5 rounded-sm border border-line bg-surface px-3 text-small text-muted transition-colors hover:bg-surface-hover hover:text-ink"
             >
               <Icon name="activity" size={14} />
               就绪矩阵

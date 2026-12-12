@@ -108,7 +108,7 @@ export function NodeInspector({
           <Badge tone="muted">掌握度：{masteryLabel(node.mastery)}</Badge>
           {node.collapsed ? <Badge tone="amber">已折叠</Badge> : null}
         </div>
-        <h3 className="mt-2 text-[15px] font-semibold leading-6 text-ink">{node.title}</h3>
+        <h3 className="mt-2 text-body font-semibold leading-6 text-ink">{node.title}</h3>
         <button
           type="button"
           onClick={onStartEdit}
@@ -127,9 +127,9 @@ export function NodeInspector({
           >
             <Icon name="presentation" size={15} className="text-signal" />
             <span className="min-w-0 flex-1 truncate">
-              第 {node.page.order_index + 1} 页 · {node.page.title}
+              第 {node.page.order_index + 1} 页 | {node.page.title}
             </span>
-            <span className="shrink-0 text-[10px] text-signal">定位原文</span>
+            <span className="shrink-0 text-micro text-signal">定位原文</span>
             <Icon name="chevron-right" size={13} className="text-signal" />
           </Link>
         ) : (
@@ -196,7 +196,7 @@ export function NodeInspector({
             type="button"
             onClick={() => onPatch({ color: null })}
             className={cn(
-              "focus-ring h-7 rounded-xs border px-2 text-[11px]",
+              "focus-ring h-7 rounded-xs border px-2 text-micro",
               !node.color ? "border-ink text-ink" : "border-line text-muted",
             )}
           >
@@ -208,7 +208,7 @@ export function NodeInspector({
               type="button"
               onClick={() => onPatch({ color: key })}
               className={cn(
-                "focus-ring inline-flex h-7 items-center gap-1.5 rounded-xs border px-2 text-[11px]",
+                "focus-ring inline-flex h-7 items-center gap-1.5 rounded-xs border px-2 text-micro",
                 node.color === key
                   ? "border-ink text-ink"
                   : "border-line text-muted hover:border-line-strong",
@@ -250,18 +250,18 @@ export function NodeInspector({
       </section>
 
       <section className="space-y-3 border-t border-line pt-4">
-        <h4 className="text-caption font-semibold uppercase tracking-wider text-faint">
+        <h4 className="text-caption font-semibold text-faint">
           证据与关联
         </h4>
         {node.source_span ? (
           <div className="rounded-sm border border-signal/25 bg-signal/5 px-3 py-2">
             <p className="text-caption font-medium text-signal">
-              证据锚点 · {node.source_span.kind}
+              证据锚点 | {node.source_span.kind}
             </p>
             <p className="mt-1 line-clamp-4 text-small text-ink">
               {node.source_span.quote || "该锚点没有引用文本"}
             </p>
-            <p className="mono mt-1 truncate text-[10px] text-faint" title={node.source_span.id}>
+            <p className="mono mt-1 truncate text-micro text-faint" title={node.source_span.id}>
               {node.source_span.id}
             </p>
           </div>
@@ -278,13 +278,13 @@ export function NodeInspector({
               value={pageId}
               onChange={(event) => setPageId(event.target.value)}
               placeholder="page_id"
-              className="mono focus-ring h-8 w-full rounded-xs border border-line bg-surface px-2 text-[11px] text-ink"
+              className="mono focus-ring h-8 w-full rounded-xs border border-line bg-surface px-2 text-micro text-ink"
             />
             <input
               value={spanId}
               onChange={(event) => setSpanId(event.target.value)}
               placeholder="source_span_id"
-              className="mono focus-ring h-8 w-full rounded-xs border border-line bg-surface px-2 text-[11px] text-ink"
+              className="mono focus-ring h-8 w-full rounded-xs border border-line bg-surface px-2 text-micro text-ink"
             />
             <div className="flex gap-1.5">
               <Button
@@ -311,7 +311,7 @@ export function NodeInspector({
                 清除
               </Button>
             </div>
-            <p className="text-[10px] leading-4 text-faint">
+            <p className="text-micro leading-4 text-faint">
               后端会校验目标属于当前工作区。
             </p>
           </div>
@@ -319,7 +319,7 @@ export function NodeInspector({
       </section>
 
       <section className="space-y-2 border-t border-line pt-4">
-        <h4 className="text-caption font-semibold uppercase tracking-wider text-faint">
+        <h4 className="text-caption font-semibold text-faint">
           跨分支关系线（{nodeEdges.length}）
         </h4>
         {nodeEdges.length === 0 ? (
@@ -338,7 +338,7 @@ export function NodeInspector({
                     onClick={() => onSelectEdge(edge.id)}
                     className="flex w-full items-center gap-1.5 rounded-xs px-1.5 py-1 text-left text-caption text-ink hover:bg-surface-hover"
                   >
-                    <span className="mono text-[10px] text-faint">
+                    <span className="mono text-micro text-faint">
                       {outgoing ? "→" : "←"}
                     </span>
                     <span className="shrink-0 text-signal">

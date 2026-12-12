@@ -197,7 +197,8 @@
   h3,
   h4 {
     text-wrap: balance;
-    letter-spacing: -0.011em;
+    /* 中文标题禁止负字距，层级只由字号与字重建立。 */
+    letter-spacing: 0;
   }
 
   ::selection {

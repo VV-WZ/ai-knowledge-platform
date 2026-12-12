@@ -78,7 +78,7 @@ export function CreateWorkspace({
           maxLength={120}
           required
           placeholder="例如：Attention Is All You Need"
-          className="h-10 w-full rounded-sm border border-line bg-surface px-3 text-sm text-ink outline-none transition-colors placeholder:text-faint focus:border-signal/50 focus:ring-2 focus:ring-signal/15"
+          className="h-10 w-full rounded-sm border border-line bg-surface px-3 text-body text-ink outline-none transition-colors placeholder:text-faint focus:border-signal/50 focus:ring-2 focus:ring-signal/15"
         />
       </div>
 
@@ -119,7 +119,7 @@ export function CreateWorkspace({
                   </span>
                   {active ? <Icon name="check" size={14} className="text-signal" /> : null}
                 </span>
-                <span className="mt-0.5 block text-[11px] leading-4 text-muted">
+                <span className="mt-0.5 block text-micro leading-4 text-muted">
                   {DESCRIPTIONS[item]}
                 </span>
               </button>

@@ -37,7 +37,7 @@ export function WorkspaceCard({
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="truncate text-[15px] font-semibold text-ink">
+            <span className="truncate text-body font-semibold text-ink">
               {workspace.name}
             </span>
             <StatusBadge status={workspace.status} showDot={false} />
@@ -71,7 +71,7 @@ export function WorkspaceCard({
           <Icon name="layers" size={17} />
         </span>
         <div className="flex items-center gap-2">
-          <span className="mono text-[10px] uppercase tracking-wider text-faint">
+          <span className="mono text-micro text-faint">
             {workspace.template}
           </span>
           <StatusBadge status={workspace.status} showDot={false} />
@@ -115,7 +115,7 @@ export function WorkspaceCard({
             (["parse", "index", "deck"] as const).map((key) => (
               <div
                 key={key}
-                className="flex items-center justify-between text-[11px] text-muted"
+                className="flex items-center justify-between text-micro text-muted"
               >
                 <span>
                   {key === "parse" ? "解析" : key === "index" ? "索引" : "解读"}
@@ -133,7 +133,7 @@ export function WorkspaceCard({
               </div>
             ))
           ) : (
-            <p className="text-[11px] text-faint">统计接口不可用</p>
+            <p className="text-micro text-faint">统计接口不可用</p>
           )}
         </div>
       </div>

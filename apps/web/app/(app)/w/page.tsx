@@ -85,20 +85,14 @@ export default async function WorkbenchPage() {
       <section className="overflow-hidden rounded-2xl border border-line bg-surface shadow-subtle">
         <div className="grid gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-center lg:p-8">
           <div className="min-w-0">
-            <p className="flex flex-wrap items-center gap-2 text-caption text-muted">
-              <span className="mono text-[10px] uppercase tracking-[0.16em] text-faint">
-                Workspace
-              </span>
-              <span className="text-line-strong">/</span>
-              <span>{todayLabel()}</span>
-            </p>
-            <h1 className="mt-3 text-[28px] font-semibold leading-tight tracking-tight text-ink sm:text-[34px]">
+            <h1 className="font-display text-h1 font-semibold text-ink">
               {greeting()}，{displayName}
             </h1>
-            <p className="mt-3 max-w-2xl text-pretty text-sm leading-6 text-muted">
+            <p className="mt-3 max-w-2xl text-pretty text-body leading-6 text-muted">
               把资料收进同一个工作区，让解读、问答、知识图谱与笔记共享同一条证据链。
               从上次停下的地方继续，或者上传一份新资料。
             </p>
+            <p className="mt-2 text-caption text-faint">{todayLabel()}</p>
 
             {workspaces.length > 0 ? (
               <dl className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -150,8 +144,8 @@ export default async function WorkbenchPage() {
             <div className="flex items-start gap-3">
               <TeacherMascot size={84} />
               <div className="pt-1">
-                <p className="text-[13px] font-semibold text-ink">AI 研究助手</p>
-                <p className="mt-1 text-[11px] leading-5 text-muted">
+                <p className="text-small font-semibold text-ink">AI 研究助手</p>
+                <p className="mt-1 text-micro leading-5 text-muted">
                   基于你的资料回答，保留引用与原文定位。
                 </p>
               </div>
@@ -162,7 +156,7 @@ export default async function WorkbenchPage() {
                   ? `/w/${primaryWorkspace.id}/ask`
                   : "/workspaces?new=1"
               }
-              className="mt-4 inline-flex items-center gap-1.5 self-start rounded-full bg-surface px-3 py-1.5 text-[11px] font-medium text-primary shadow-subtle transition-colors hover:bg-surface-hover"
+              className="mt-4 inline-flex items-center gap-1.5 self-start rounded-full bg-surface px-3 py-1.5 text-micro font-medium text-primary shadow-subtle transition-colors hover:bg-surface-hover"
             >
               {primaryWorkspace ? "开始一次文献问答" : "先创建工作区"}
               <Icon name="arrow-up-right" size={13} />
@@ -195,14 +189,14 @@ export default async function WorkbenchPage() {
                 title="继续阅读"
                 description="从最近产生的解读、问答与笔记继续。"
                 action={
-                  <span className="mono text-[11px] text-faint">
+                  <span className="mono text-micro text-faint">
                     {recent.length} 条记录
                   </span>
                 }
               />
               <div className="mt-3">
                 {recent.length > 0 ? (
-                  <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+                  <ul className="divide-y divide-line">
                     {recent.map((item) => (
                       <ActivityRow key={`${item.kind}-${item.id}`} item={item} />
                     ))}
@@ -275,7 +269,7 @@ export default async function WorkbenchPage() {
                     title="还在等第一份资料"
                     description="上传 PDF / TXT / MD，解析完成后就能生成解读与问答。"
                     action={
-                      <Link href="/import" className={buttonClass("primary", "md")}>
+                      <Link href="/import" className={buttonClass("secondary", "md")}>
                         <Icon name="upload" size={16} />
                         上传资料
                       </Link>
@@ -300,6 +294,10 @@ export default async function WorkbenchPage() {
                 }
               />
               <div className="mt-3 overflow-hidden rounded-lg border border-line bg-surface">
+                <div className="hidden items-center justify-between border-b border-line bg-surface-subtle px-4 py-2 text-caption text-faint sm:flex">
+                  <span>工作区</span>
+                  <span>内容量</span>
+                </div>
                 <ul className="divide-y divide-line">
                   {workspaces.slice(0, 6).map((workspace) => (
                     <WorkspaceRow
@@ -332,10 +330,10 @@ export default async function WorkbenchPage() {
                       >
                         <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60" />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[12px] font-medium text-ink">
+                          <span className="block truncate text-caption font-medium text-ink">
                             {workspace.name}
                           </span>
-                          <span className="block text-[11px] text-faint">
+                          <span className="block text-micro text-faint">
                             {formatDateTime(workspace.last_activity_at)}
                           </span>
                         </span>
@@ -343,7 +341,7 @@ export default async function WorkbenchPage() {
                     </li>
                   ))}
                 </ul>
-                <p className="mt-4 border-t border-line pt-3 text-[11px] leading-5 text-faint">
+                <p className="mt-4 border-t border-line pt-3 text-micro leading-5 text-faint">
                   这里只展示工作区的真实最后活动时间；详细事件流接入后会补充完整记录。
                 </p>
               </CardContent>
@@ -389,8 +387,8 @@ function StatItem({
         <Icon name={icon} size={14} />
       </span>
       <div>
-        <dt className="text-[10px] uppercase tracking-[0.08em] text-faint">{label}</dt>
-        <dd className="mono text-[14px] font-medium leading-5 text-ink">{value}</dd>
+        <dt className="text-caption text-muted">{label}</dt>
+        <dd className="mono text-small font-semibold leading-5 text-ink">{value}</dd>
       </div>
     </div>
   );
@@ -405,7 +403,7 @@ function UploadCard({ hasSources }: { hasSources: boolean }) {
             <Icon name="upload" size={20} />
           </span>
           <div className="min-w-0">
-            <h2 className="text-[16px] font-semibold text-ink">
+            <h2 className="text-body font-semibold text-ink">
               {hasSources ? "继续添加资料" : "从第一份资料开始"}
             </h2>
             <p className="mt-1 max-w-xl text-pretty text-small leading-5 text-muted">
@@ -414,11 +412,11 @@ function UploadCard({ hasSources }: { hasSources: boolean }) {
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <Link href="/import" className={buttonClass("primary", "md")}>
+          <Link href="/import" className={buttonClass("secondary", "md")}>
             <Icon name="upload" size={16} />
             上传资料
           </Link>
-          <Link href="/workspaces?new=1" className={buttonClass("secondary", "md")}>
+          <Link href="/workspaces?new=1" className={buttonClass("ghost", "md")}>
             新建工作区
           </Link>
         </div>
@@ -429,7 +427,7 @@ function UploadCard({ hasSources }: { hasSources: boolean }) {
 
 function Onboarding() {
   return (
-    <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+    <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
       <Card>
         <CardHeader>
           <div>
@@ -445,36 +443,48 @@ function Onboarding() {
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle>三步开始</CardTitle>
-        </CardHeader>
-        <CardContent className="pt-4">
-          <ol className="space-y-4">
-            {[
-              ["上传资料", "导入 PDF 或文档，系统会保存原文与解析结果。"],
-              ["生成解读", "把资料变成一页页可追溯的讲解与知识结构。"],
-              ["提问与沉淀", "带着来源提问，把结论收进笔记与研究问题。"],
-            ].map(([title, description], index) => (
-              <li key={title} className="flex gap-3">
-                <span className="mono flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[12px] font-semibold text-primary">
-                  {index + 1}
-                </span>
-                <span>
-                  <span className="block text-[13px] font-medium text-ink">{title}</span>
-                  <span className="mt-0.5 block text-[12px] leading-5 text-muted">
-                    {description}
+        <details className="group">
+          <summary className="focus-ring flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-5 py-4 [&::-webkit-details-marker]:hidden">
+            <span className="min-w-0">
+              <span className="block text-body font-semibold text-ink">三步开始</span>
+              <span className="mt-0.5 block text-caption text-muted">
+                上传资料、生成解读、提问与沉淀
+              </span>
+            </span>
+            <Icon
+              name="chevron-down"
+              size={16}
+              className="shrink-0 text-faint transition-transform duration-180 ease-signal motion-reduce:transition-none group-open:rotate-180"
+            />
+          </summary>
+          <CardContent className="pt-0">
+            <ol className="space-y-4">
+              {[
+                ["上传资料", "导入 PDF 或文档，系统会保存原文与解析结果。"],
+                ["生成解读", "把资料变成一页页可追溯的讲解与知识结构。"],
+                ["提问与沉淀", "带着来源提问，把结论收进笔记与研究问题。"],
+              ].map(([title, description], index) => (
+                <li key={title} className="flex gap-3">
+                  <span className="mono flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-caption font-semibold text-primary">
+                    {index + 1}
                   </span>
-                </span>
-              </li>
-            ))}
-          </ol>
-          <div className="mt-5 flex items-center gap-3 rounded-lg bg-surface-subtle p-3">
-            <TeacherMascot size={48} variant="head" />
-            <p className="text-[12px] leading-5 text-muted">
-              我是你的 AI 研究助手。准备好资料后，我会帮你把内容讲清楚，并标明每一条结论的来源。
-            </p>
-          </div>
-        </CardContent>
+                  <span>
+                    <span className="block text-small font-medium text-ink">{title}</span>
+                    <span className="mt-0.5 block text-caption leading-5 text-muted">
+                      {description}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <div className="mt-5 flex items-center gap-3 border-l-2 border-line pl-3">
+              <TeacherMascot size={48} variant="head" />
+              <p className="text-caption leading-5 text-muted">
+                我是你的 AI 研究助手。准备好资料后，我会帮你把内容讲清楚，并标明每一条结论的来源。
+              </p>
+            </div>
+          </CardContent>
+        </details>
       </Card>
     </div>
   );
@@ -491,22 +501,22 @@ function ActivityRow({ item }: { item: ActivityItem }) {
           <Icon name={ACTIVITY_ICONS[item.kind] ?? "activity"} size={16} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-medium text-ink">
+          <span className="block truncate text-small font-medium text-ink">
             {item.title}
           </span>
-          <span className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-faint">
+          <span className="mt-0.5 flex flex-wrap items-center gap-2 text-micro text-faint">
             <span>{activityLabel(item.kind)}</span>
-            <span className="text-line-strong">·</span>
+            <span className="text-line-strong">|</span>
             <span className="truncate">{item.workspace_name}</span>
           </span>
         </span>
-        <span className="mono hidden shrink-0 text-[11px] text-faint sm:inline">
+        <span className="mono hidden shrink-0 text-micro text-faint sm:inline">
           {formatDateTime(item.occurred_at)}
         </span>
         <Icon
           name="chevron-right"
           size={15}
-          className="shrink-0 text-faint transition-transform group-hover:translate-x-0.5"
+          className="shrink-0 text-faint transition-transform motion-reduce:transition-none group-hover:translate-x-0.5"
         />
       </Link>
     </li>
@@ -530,12 +540,12 @@ function SourceRow({
           <Icon name="file" size={16} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-medium text-ink">
+          <span className="block truncate text-small font-medium text-ink">
             {source.title}
           </span>
-          <span className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-faint">
+          <span className="mt-0.5 flex flex-wrap items-center gap-2 text-micro text-faint">
             <span className="truncate">{workspaceName}</span>
-            <span className="text-line-strong">·</span>
+            <span className="text-line-strong">|</span>
             <span className="mono">{formatDateTime(source.updated_at)}</span>
           </span>
         </span>
@@ -543,7 +553,7 @@ function SourceRow({
         <Icon
           name="chevron-right"
           size={15}
-          className="shrink-0 text-faint transition-transform group-hover:translate-x-0.5"
+          className="shrink-0 text-faint transition-transform motion-reduce:transition-none group-hover:translate-x-0.5"
         />
       </Link>
     </li>
@@ -568,18 +578,18 @@ function WorkspaceRow({
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="truncate text-[13px] font-medium text-ink">
+            <span className="truncate text-small font-medium text-ink">
               {workspace.name}
             </span>
             <StatusBadge status={workspace.status} showDot={false} />
           </span>
-          <span className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-faint">
+          <span className="mt-0.5 flex flex-wrap items-center gap-2 text-micro text-faint">
             <span>{templateLabel(workspace.template)}</span>
-            <span className="text-line-strong">·</span>
+            <span className="text-line-strong">|</span>
             <span className="mono">{formatDateTime(workspace.last_activity_at)}</span>
           </span>
         </span>
-        <span className="mono flex shrink-0 items-center gap-4 text-[11px] text-muted">
+        <span className="mono flex shrink-0 items-center gap-4 text-micro text-muted">
           <span>资料 {count(stats, "sources")}</span>
           <span>解读 {count(stats, "pages")}</span>
           <span className="hidden sm:inline">节点 {count(stats, "mindmap_nodes")}</span>
@@ -587,7 +597,7 @@ function WorkspaceRow({
         <Icon
           name="chevron-right"
           size={16}
-          className="hidden shrink-0 text-faint transition-transform group-hover:translate-x-0.5 sm:block"
+          className="hidden shrink-0 text-faint transition-transform motion-reduce:transition-none group-hover:translate-x-0.5 sm:block"
         />
       </Link>
     </li>
@@ -614,8 +624,8 @@ function QuickLink({
         <Icon name={icon} size={14} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[12px] font-medium text-ink">{label}</span>
-        <span className="block text-[10px] text-faint">{hint}</span>
+        <span className="block text-caption font-medium text-ink">{label}</span>
+        <span className="block text-micro text-faint">{hint}</span>
       </span>
       <Icon name="chevron-right" size={13} className="text-faint" />
     </Link>
